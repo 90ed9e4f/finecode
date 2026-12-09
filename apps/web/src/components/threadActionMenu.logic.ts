@@ -9,6 +9,8 @@ export type ThreadActionMenuId =
   | "new-thread-on-branch"
   | "filter-by-project"
   | "turn-into-project"
+  | "bind-jira-task"
+  | "convert-to-feature-task"
   | "project-settings"
   | "pin"
   | "unpin"
@@ -130,6 +132,12 @@ export interface ThreadActionMenuState {
   readonly canContinueElsewhere?: boolean;
   /** A No project thread with its own folder, on a server that can promote it. */
   readonly canTurnIntoProject?: boolean;
+  /** Whether the thread can be converted into a FineCode feature Jira task. */
+  readonly canConvertToFeatureTask?: boolean;
+  /** Whether the thread can bind/unbind a Jira task (1-to-1 per thread). */
+  readonly canBindJiraTask?: boolean;
+  /** Currently bound Jira issue key (if any), shown in the menu label. */
+  readonly boundJiraKey?: string | null;
 }
 
 /** Local navigation, read markers, and copying remain available to read-only clients. */
@@ -137,6 +145,7 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
   return ![
     "find",
     "new-thread-on-branch",
+    "convert-to-feature-task",
     "project-settings",
     "mark-unread",
     "share-guest",
@@ -281,6 +290,26 @@ export function buildThreadActionMenuItems(
             label: resolve(msg("Turn into project")),
             icon: "folder-plus",
             disabled: state.isRunning,
+          },
+        ]
+      : []),
+    ...(state.canBindJiraTask
+      ? [
+          {
+            id: "bind-jira-task" as const,
+            label: state.boundJiraKey
+              ? resolve(msg("Jira task ({key})…", { key: state.boundJiraKey }))
+              : resolve(msg("Bind Jira task…")),
+            icon: "link",
+          },
+        ]
+      : []),
+    ...(state.canConvertToFeatureTask
+      ? [
+          {
+            id: "convert-to-feature-task" as const,
+            label: resolve(msg("Create feature task from chat")),
+            icon: "git-branch",
           },
         ]
       : []),

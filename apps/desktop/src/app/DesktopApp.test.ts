@@ -32,6 +32,7 @@ import * as DesktopClerk from "./DesktopClerk.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopLegacyLocalStorage from "./DesktopLegacyLocalStorage.ts";
 import * as DesktopLifecycle from "./DesktopLifecycle.ts";
+import * as DesktopLocalBuildWatcher from "./DesktopLocalBuildWatcher.ts";
 import * as DesktopLinuxUrlHandler from "./DesktopLinuxUrlHandler.ts";
 import * as DesktopPreReadyPlatform from "./DesktopPreReadyPlatform.ts";
 import * as DesktopShutdown from "./DesktopShutdown.ts";
@@ -210,6 +211,16 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
           Layer.mock(DesktopClientSettings.DesktopClientSettings, {}),
           Layer.mock(DesktopConnectionCatalogStore.DesktopConnectionCatalogStore, {}),
           Layer.mock(DesktopIpc.DesktopIpc, {}),
+          Layer.mock(DesktopLocalBuildWatcher.DesktopLocalBuildWatcher, {
+            start: Effect.void,
+            getState: Effect.succeed({
+              enabled: false,
+              initialBuildId: null,
+              latestBuildId: null,
+              latestBuiltAt: null,
+              updateAvailable: false,
+            }),
+          }),
           Layer.mock(DesktopLocalEnvironmentAuth.DesktopLocalEnvironmentAuth, {
             getBearerToken: stub
               .record("token")

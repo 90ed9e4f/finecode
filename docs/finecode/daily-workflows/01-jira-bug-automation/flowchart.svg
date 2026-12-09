@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1430 1020" role="img" aria-labelledby="jira-bug-workflow-title jira-bug-workflow-desc" id="jira-bug-workflow-root"><title id="jira-bug-workflow-title">Jira Bug 处理流程</title><desc id="jira-bug-workflow-desc">沿有向箭头从发现工单到测试通过；菱形的每个出口标有条件，实机验收失败、高危扫描和测试打回均回到对应处理步骤。</desc><defs>
+      <style>#jira-bug-workflow-root .page { max-width:1490px;margin:auto }
+      #jira-bug-workflow-root text { font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;fill:#283143 }
+      #jira-bug-workflow-root .title { font-size:38px;font-weight:700 }
+      #jira-bug-workflow-root .stage { font-size:18px;font-weight:650;fill:#566176 }
+      #jira-bug-workflow-root .n { font-size:19px;font-weight:620 }
+      #jira-bug-workflow-root .sub { font-size:15px;fill:#566176 }
+      #jira-bug-workflow-root .box { fill:white;stroke:#9ca7b7;stroke-width:1.5 }
+      #jira-bug-workflow-root .diamond { fill:#fff5ed;stroke:#bb5c3d;stroke-width:1.6 }
+      #jira-bug-workflow-root .box.start, #jira-bug-workflow-root .box.end { fill:#30394b;stroke:#30394b }
+      #jira-bug-workflow-root .white { fill:white }
+      #jira-bug-workflow-root .box.hold { fill:#fbefe8;stroke:#c2775d }
+      #jira-bug-workflow-root .wire { fill:none;stroke:#495a70;stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round }
+      #jira-bug-workflow-root .wire.retry { stroke:#aa4b2b;stroke-dasharray:6 5 }
+      #jira-bug-workflow-root .label { font-size:15px;font-weight:600;paint-order:stroke;stroke:#f6f6f4;stroke-width:5;stroke-linejoin:round;fill:#495a70 }
+      #jira-bug-workflow-root .label.retry { fill:#9b3e22 }</style>
+<marker id="jira-bug-workflow-main" viewBox="0 0 9 8" markerWidth="8" markerHeight="7" refX="8" refY="4" orient="auto"><path d="M0 0L9 4L0 8Z" fill="#495a70"/></marker>
+<marker id="jira-bug-workflow-retry" viewBox="0 0 9 8" markerWidth="8" markerHeight="7" refX="8" refY="4" orient="auto"><path d="M0 0L9 4L0 8Z" fill="#aa4b2b"/></marker>
+</defs><rect width="1430" height="1020" fill="#f6f6f4"/>
+<text x="47" y="55" class="title" text-anchor="start">Jira Bug 处理流程</text>
+<text x="47" y="101" class="stage" text-anchor="start">01   从工单到本地扫描</text>
+<text x="811" y="101" class="stage" text-anchor="start">02   从分支合并到测试验收</text>
+<path d="M47 114H748 M811 114H1383" stroke="#c6cbd3" stroke-width="1.2"/>
+<path d="M330 170V190" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M330 258V276" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M330 344V369" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M330 441V469" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M330 527V546" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M330 614V645" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M330 695V722" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M330 768V793" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M455 310H515" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M623 339V373" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M205 580H148V419H175" class="wire retry" marker-end="url(#jira-bug-workflow-retry)"/>
+<path d="M205 827H109V694" class="wire retry" marker-end="url(#jira-bug-workflow-retry)"/>
+<path d="M109 636V389H175" class="wire retry" marker-end="url(#jira-bug-workflow-retry)"/>
+<path d="M455 827H775V238H858" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M1142 238H1170" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M1280 202V154H1000V201" class="wire retry" marker-end="url(#jira-bug-workflow-retry)"/>
+<path d="M1000 275V311" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M1000 361V392" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M1000 442V473" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M1000 523V554" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M1000 609V644" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M1000 710V754" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M1000 826V883" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M1134 790H1171" class="wire main" marker-end="url(#jira-bug-workflow-main)"/>
+<path d="M1280 825V970H30V224H175" class="wire retry" marker-end="url(#jira-bug-workflow-retry)"/>
+<rect x="227.0" y="130.0" width="206" height="40" rx="20" class="box start"/>
+<text x="330" y="156" class="n white" text-anchor="middle">检测到新 Jira 任务</text>
+<rect x="175.0" y="190.0" width="310" height="68" rx="8" class="box step"/>
+<text x="330" y="222" class="n" text-anchor="middle">创建 worktree 和处理会话</text>
+<text x="330" y="244" class="sub" text-anchor="middle">默认从 release 建立，特殊情况按指定分支</text>
+<text x="503" y="226" class="sub" text-anchor="start">会话名以任务编号开头</text>
+<polygon points="330,276.0 455.0,310 330,344.0 205.0,310" class="diamond"/>
+<text x="330" y="316" class="n" text-anchor="middle">复现后确认是 Bug？</text>
+<text x="466" y="300" class="label main" text-anchor="start">否</text>
+<text x="341" y="364" class="label main" text-anchor="start">是</text>
+<rect x="515.0" y="281.0" width="216" height="58" rx="8" class="box step"/>
+<text x="623" y="308" class="n" text-anchor="middle">评论说明判断依据</text>
+<text x="623" y="330" class="sub" text-anchor="middle">按 Jira 工作流流转</text>
+<rect x="499.0" y="373.0" width="248" height="52" rx="26" class="box end"/>
+<text x="623" y="405" class="n white" text-anchor="middle">清理 worktree、归档会话</text>
+<rect x="175.0" y="369.0" width="310" height="72" rx="8" class="box step"/>
+<text x="330" y="403" class="n" text-anchor="middle">修复并检查代码质量</text>
+<text x="330" y="425" class="sub" text-anchor="middle">按根因选择方案，修正检查发现的问题</text>
+<rect x="175.0" y="469.0" width="310" height="58" rx="8" class="box step"/>
+<text x="330" y="496" class="n" text-anchor="middle">构建并部署到 bi.release</text>
+<text x="330" y="518" class="sub" text-anchor="middle">按工单复现步骤进行实机验收</text>
+<polygon points="330,546.0 455.0,580 330,614.0 205.0,580" class="diamond"/>
+<text x="330" y="586" class="n" text-anchor="middle">实机验收通过？</text>
+<text x="177" y="570" class="label retry" text-anchor="start">否</text>
+<text x="341" y="637" class="label main" text-anchor="start">是</text>
+<rect x="175.0" y="645.0" width="310" height="50" rx="8" class="box step"/>
+<text x="330" y="676" class="n" text-anchor="middle">在 Jira 评论中附验收截图</text>
+<rect x="175.0" y="722.0" width="310" height="46" rx="8" class="box step"/>
+<text x="330" y="751" class="n" text-anchor="middle">用 OpenCodeReview 扫描改动</text>
+<polygon points="330,793.0 455.0,827 330,861.0 205.0,827" class="diamond"/>
+<text x="330" y="833" class="n" text-anchor="middle">发现高危问题？</text>
+<text x="176" y="817" class="label retry" text-anchor="start">是</text>
+<text x="478" y="816" class="label main" text-anchor="start">否，进入集成</text>
+<rect x="50.0" y="636.0" width="118" height="58" rx="8" class="box hold"/>
+<text x="109" y="671" class="n" text-anchor="middle">修复高危项</text>
+<polygon points="1000,201.0 1142.0,238 1000,275.0 858.0,238" class="diamond"/>
+<text x="1000" y="244" class="n" text-anchor="middle">本地 release 干净？</text>
+<text x="1148" y="228" class="label main" text-anchor="start">否</text>
+<text x="1011" y="297" class="label main" text-anchor="start">是</text>
+<rect x="1170.0" y="202.0" width="220" height="72" rx="8" class="box hold"/>
+<text x="1280" y="236" class="n" text-anchor="middle">暂停，通知你判断</text>
+<text x="1280" y="258" class="sub" text-anchor="middle">说明未提交改动，保留现场</text>
+<text x="1139" y="145" class="label retry" text-anchor="middle">按你的决定处理后复查</text>
+<rect x="844.0" y="311.0" width="312" height="50" rx="8" class="box step"/>
+<text x="1000" y="342" class="n" text-anchor="middle">将本轮修复合并到本地 release</text>
+<rect x="844.0" y="392.0" width="312" height="50" rx="8" class="box step"/>
+<text x="1000" y="423" class="n" text-anchor="middle">拉取远程最新改动并合并</text>
+<rect x="844.0" y="473.0" width="312" height="50" rx="8" class="box step"/>
+<text x="1000" y="504" class="n" text-anchor="middle">推送 release</text>
+<rect x="844.0" y="554.0" width="312" height="55" rx="8" class="box step"/>
+<text x="1000" y="587.5" class="n" text-anchor="middle">流转 Jira，等待测试验收</text>
+<text x="1011" y="633" class="label main" text-anchor="start">流转成功</text>
+<rect x="844.0" y="644.0" width="312" height="66" rx="8" class="box step"/>
+<text x="1000" y="675" class="n" text-anchor="middle">清理 worktree、归档会话</text>
+<text x="1000" y="697" class="sub" text-anchor="middle">本轮处理结束，由任务检测接收测试反馈</text>
+<polygon points="1000,754.0 1134.0,790 1000,826.0 866.0,790" class="diamond"/>
+<text x="1000" y="796" class="n" text-anchor="middle">测试验收通过？</text>
+<text x="1143" y="780" class="label main" text-anchor="start">否</text>
+<text x="1011" y="858" class="label main" text-anchor="start">是</text>
+<rect x="911.0" y="883.0" width="178" height="44" rx="22" class="box end"/>
+<text x="1000" y="911" class="n white" text-anchor="middle">验收完成</text>
+<rect x="1171.0" y="755.0" width="218" height="70" rx="8" class="box hold"/>
+<text x="1280" y="788" class="n" text-anchor="middle">测试打回</text>
+<text x="1280" y="810" class="sub" text-anchor="middle">读取最新 Jira 评论</text>
+<text x="496" y="960" class="label retry" text-anchor="middle">按新评论重新开工，用同一任务编号创建新 worktree 和会话</text>
+</svg>

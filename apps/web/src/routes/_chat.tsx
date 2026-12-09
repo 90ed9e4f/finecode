@@ -2,6 +2,12 @@ import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ThreadRouteView } from "../components/ThreadRouteView";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
+import { FineJiraBindThreadDialog } from "../components/finecode/FineJiraBindThreadDialog";
+import { FineJiraNotificationCoordinator } from "../components/finecode/FineJiraNotificationCoordinator";
+import { FineJiraWorkbenchDialog } from "../components/finecode/FineJiraWorkbenchDialog";
+import { FineKmsNotificationCoordinator } from "../components/finecode/FineKmsNotificationCoordinator";
+import { FineRadarGlobalDock } from "../components/finecode/FineRadarGlobalDock";
+import { NewPluginWizardDialog } from "../components/finecode/NewPluginWizardDialog";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
 import { SidebarInset } from "../components/ui/sidebar";
 import { resolveThreadRouteTarget } from "../threadRoutes";
@@ -24,8 +30,14 @@ function ChatRouteLayout() {
       ) : (
         <Outlet />
       )}
+      <FineRadarGlobalDock hidden={modalOpen} />
       {modalOpen ? <Outlet /> : null}
       <GlobalVoiceInputIndicator hidden={modalOpen} />
+      <NewPluginWizardDialog />
+      <FineJiraWorkbenchDialog />
+      <FineJiraBindThreadDialog />
+      <FineJiraNotificationCoordinator />
+      <FineKmsNotificationCoordinator />
     </>
   );
 }

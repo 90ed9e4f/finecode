@@ -37,6 +37,21 @@ const DevicePanel = lazy(() =>
   import("../device/DevicePanel").then((module) => ({ default: module.DevicePanel })),
 );
 const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
+const FineJiraRightPanel = lazy(() =>
+  import("../finecode/FineJiraRightPanel").then((module) => ({
+    default: module.FineJiraRightPanel,
+  })),
+);
+const FineFeatureDevRightPanel = lazy(() =>
+  import("../finecode/FineFeatureDevRightPanel").then((module) => ({
+    default: module.FineFeatureDevRightPanel,
+  })),
+);
+const PluginHostPanel = lazy(() =>
+  import("../finecode/PluginHostPanel").then((module) => ({
+    default: module.PluginHostPanel,
+  })),
+);
 
 type RightPanelTerminalProps = Omit<
   PersistentThreadTerminalPanelProps,
@@ -69,6 +84,7 @@ export function RightPanelSurfaceContent(props: {
   readonly threadRef: ScopedThreadRef;
   readonly environmentId: EnvironmentId;
   readonly visible: boolean;
+  readonly isDraft?: boolean;
   readonly composerDraftTarget: ScopedThreadRef | DraftId;
   readonly keybindings: ResolvedKeybindingsConfig;
   readonly configuredPreviewUrls: ReadonlyArray<string>;
@@ -232,6 +248,42 @@ export function RightPanelSurfaceContent(props: {
       );
     case "pull-requests":
       return <ThreadPullRequestsPanel threadRef={threadRef} />;
+    case "jira":
+      return (
+        <Suspense fallback={null}>
+          <FineJiraRightPanel
+            mode="bug"
+            environmentId={props.environmentId}
+            activeProjectId={props.files.projectId ?? props.pullRequest.projectId}
+            threadRef={threadRef}
+            composerDraftTarget={props.composerDraftTarget}
+          />
+        </Suspense>
+      );
+    case "feature-dev":
+      return (
+        <Suspense fallback={null}>
+          <FineFeatureDevRightPanel
+            environmentId={props.environmentId}
+            activeProjectId={props.files.projectId ?? props.pullRequest.projectId}
+            threadRef={threadRef}
+            composerDraftTarget={props.composerDraftTarget}
+          />
+        </Suspense>
+      );
+    case "plugin-host":
+      return (
+        <Suspense fallback={null}>
+          <PluginHostPanel
+            environmentId={props.environmentId}
+            projectId={props.files.projectId ?? props.pullRequest.projectId ?? undefined}
+            threadId={threadRef.threadId}
+            cwd={props.files.workspaceRoot ?? null}
+            composerDraftTarget={props.composerDraftTarget}
+            isDraft={props.isDraft === true}
+          />
+        </Suspense>
+      );
     case "thread":
       // Not lazy: revealing a suspended tiptap editor tears down its view and crashes the composer.
       return (

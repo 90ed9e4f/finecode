@@ -1734,7 +1734,9 @@ export function useComposerSend(input: ComposerSendInput) {
         ) {
           handleNewThreadInActiveProject();
         }
-        void recordPromptSent(environmentId);
+        if (import.meta.env.VITE_ENABLE_GITHUB_STAR_PROMPT === "1") {
+          void recordPromptSent(environmentId);
+        }
       }
     }
 

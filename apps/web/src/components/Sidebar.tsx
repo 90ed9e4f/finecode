@@ -177,6 +177,11 @@ import {
 import type { SidebarThreadSummary } from "../types";
 import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
 import { cn } from "~/lib/utils";
+import {
+  getThreadJiraBinding,
+  openBindJiraThreadDialog,
+  openFeatureCreateFromChat,
+} from "./finecode/finecodeBus";
 import { ProjectEnvironmentBadge } from "./ProjectEnvironmentBadge";
 import { ProjectRowActions } from "./ProjectComboboxRow";
 import {
@@ -2792,6 +2797,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 threadCanStartHandoff(thread.handoff) &&
                 readCanMoveThreads(threadRef.environmentId),
               canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+              canBindJiraTask: true,
+              boundJiraKey: getThreadJiraBinding(thread.id)?.issueKey ?? null,
+              canConvertToFeatureTask: true,
               canRename: !fromSearch,
               supports: {
                 settlement: configLoaded,
@@ -2879,6 +2887,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "unpin":
             attemptUnpin(threadRef);
             return;
+          case "bind-jira-task": {
+            openBindJiraThreadDialog({
+              environmentId: threadRef.environmentId,
+              threadId: threadRef.threadId,
+              projectId: thread.projectId,
+            });
+            return;
+          }
+          case "convert-to-feature-task": {
+            void router.navigate({
+              to: "/$environmentId/$threadId",
+              params: buildThreadRouteParams(threadRef),
+            });
+            openFeatureCreateFromChat({
+              environmentId: threadRef.environmentId,
+              projectId: thread.projectId,
+              sourceThreadRef: threadRef,
+            });
+            return;
+          }
           case "turn-into-project": {
             const result = await turnThreadIntoProject(threadRef);
             if (result._tag === "Success") {

@@ -48,8 +48,9 @@ Of note: Most T3 Code contributions will come from T3 Code itself, often control
 ## The three ways to hurt yourself
 
 1. **Killing by pattern.** Never `pkill -f`, `pgrep | kill`, or `kill` a PID you found by matching a name, path, or worktree string. Your own agent process has this worktree's path in its argv, and this machine runs several other dev servers at once. Kill only a PID you captured at spawn, or the owner of your port from `ss -H -ltnp` after confirming `/proc/<pid>/cwd` is your worktree.
-2. **Writing to the live install.** `~/.t3/userdata` is the developer's real T3 Code database, in use while you work. Reading or copying from it is fine. Never start a server against it, never open it read-write, never clean it up.
+2. **Writing to the live install.** `~/.t3/userdata` and `~/.finecode/userdata` are the developer's real databases, in use while you work. Reading or copying from them is fine. Never start a server against them, never open them read-write, never clean them up.
 3. **Baking in origins.** Never set `VITE_HTTP_URL` or `VITE_WS_URL` for dev. Dev is single-origin and Vite proxies `/api`, `/ws`, `/oauth`, and `/.well-known`. Setting them bakes localhost into the bundle and silently breaks every remote browser.
+4. **Self-hosting FineCode.** When iterating on FineCode from inside a FineCode session, make and verify changes in a Git worktree when possible, and **never kill or restart the running FineCode desktop/server process** from inside the agent (it terminates the agent's own parent process). After merging and verifying changes, run `./node_modules/.bin/vp run build:desktop` only, then tell the user to press `Cmd+R` (web-only changes) or run **Restart FineCode** (`Cmd+K` → `Restart FineCode` or menu `FineCode → Restart FineCode`) to load the new build.
 
 ## Hit every surface
 

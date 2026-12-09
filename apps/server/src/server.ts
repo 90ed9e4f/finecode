@@ -53,6 +53,13 @@ import * as ProcessLauncher from "./process/ProcessLauncher.ts";
 import * as SpawnWorker from "./process/SpawnWorker.ts";
 import * as NodePtyAdapter from "./terminal/NodePtyAdapter.ts";
 import * as PullRequestHttp from "./pullRequest/http.ts";
+import * as FineCodeHttp from "./finecode/http.ts";
+import * as FineDockerService from "./finecode/FineDockerService.ts";
+import * as FineHarnessService from "./finecode/FineHarnessService.ts";
+import * as FineJiraService from "./finecode/FineJiraService.ts";
+import * as FineKmsService from "./finecode/FineKmsService.ts";
+import * as FinePluginService from "./finecode/FinePluginService.ts";
+import * as FineSkillsService from "./finecode/FineSkillsService.ts";
 import * as SpeechModelStore from "./speech/SpeechModelStore.ts";
 import * as SpeechService from "./speech/SpeechService.ts";
 import * as CloudSpeech from "./speech/CloudSpeech.ts";
@@ -916,6 +923,7 @@ const layerMakeRoutes = Layer.mergeAll(
       Layer.provide(OrchestrationHttp.layer),
       Layer.provide(PullRequestHttp.layer),
       Layer.provide(ProjectHttp.layer),
+      Layer.provide(FineCodeHttp.layer),
       Layer.provide(speechHttpApiLayer),
       Layer.provide(ServerHttp.layerServerEnvironmentHttpApi),
       Layer.provide(WebhookRoute.layer.pipe(Layer.provide(RelayDeliveryProof.layer))),
@@ -948,6 +956,14 @@ const layerMakeRoutes = Layer.mergeAll(
   Layer.effectDiscard(
     ThreadHandoff.ThreadHandoff.pipe(Effect.flatMap((handoff) => handoff.start_())),
   ),
+  Layer.effectDiscard(
+    FineHarnessService.FineHarnessService.pipe(
+      Effect.flatMap((harness) => harness.ensureSeeded),
+      Effect.ignore,
+    ),
+  ),
+  Layer.effectDiscard(FineJiraService.startFineJiraPoller),
+  Layer.effectDiscard(FineKmsService.startFineKmsPoller),
 ).pipe(
   Layer.provide(
     PullRequestReviewGuideService.layer.pipe(Layer.provide(PullRequestReviewGuides.layer)),
@@ -989,6 +1005,16 @@ const layerMakeRoutes = Layer.mergeAll(
     ),
   ),
   Layer.provide(CloudSpeech.layer.pipe(Layer.provide(SecretResolver.layer))),
+  Layer.provide(
+    Layer.mergeAll(
+      Layer.mergeAll(FinePluginService.layer, FineSkillsService.layer).pipe(
+        Layer.provideMerge(FineHarnessService.layer),
+        Layer.provideMerge(FineDockerService.layer),
+      ),
+      FineJiraService.layer,
+      FineKmsService.layer,
+    ),
+  ),
   Layer.provide(layerServerSettings),
   Layer.provide(PreviewAutomationBroker.layer),
   Layer.provide(ServerSelfUpdate.layer.pipe(Layer.provide(layerDesktopAppUpdate))),

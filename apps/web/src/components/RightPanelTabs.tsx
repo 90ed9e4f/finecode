@@ -47,6 +47,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   Bot,
+  BugIcon,
   CircleDotIcon,
   Smartphone,
   ChevronDown,
@@ -54,8 +55,10 @@ import {
   ChevronRight,
   FileDiff,
   Files,
+  GitBranchIcon,
   Globe2,
   MessagesSquare,
+  PlugZapIcon,
   Plus,
   TerminalSquare,
   Volume2Icon,
@@ -125,6 +128,7 @@ import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
 import { surfaceShortcutKey } from "~/lib/surfaceShortcutKey";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { useFeatureUnreadCount, useJiraUnreadCount } from "./finecode/finecodeBus";
 
 export interface RightPanelTabsHandle {
   closeSelectedTabs: () => boolean;
@@ -174,6 +178,10 @@ export interface RightPanelTabsProps {
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
+  /** Absent where Jira bug workflow is not offered. */
+  onAddJira?: (() => void) | undefined;
+  /** Absent where Host debug is not offered. */
+  onAddPluginHost?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -183,6 +191,8 @@ export interface RightPanelTabsProps {
   pullRequestAvailable: boolean;
   pullRequestsAvailable: boolean;
   deviceAvailable: boolean;
+  jiraAvailable?: boolean;
+  pluginHostAvailable?: boolean;
   sideChatAvailable?: boolean;
   /** Overrides the default reason while side chats are available but cannot start. */
   sideChatDisabledReason?: string | null;
@@ -356,6 +366,8 @@ function RightPanelEmptyState(props: {
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
+  onAddJira?: (() => void) | undefined;
+  onAddPluginHost?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -365,6 +377,8 @@ function RightPanelEmptyState(props: {
   pullRequestAvailable: boolean;
   pullRequestsAvailable: boolean;
   deviceAvailable: boolean;
+  jiraAvailable: boolean;
+  pluginHostAvailable: boolean;
   sideChatAvailable: boolean;
   sideChatDisabledReason: string | null;
 }) {
@@ -430,6 +444,32 @@ function RightPanelEmptyState(props: {
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.device),
       onClick: props.onAddDevice,
     },
+    ...(props.onAddJira
+      ? [
+          {
+            label: msg("Bug fix"),
+            description: msg("Manage Jira bugs, JQL polling rules, and workflow transitions."),
+            icon: BugIcon,
+            shortcut: "J",
+            available: props.jiraAvailable,
+            disabledReason: "",
+            onClick: props.onAddJira,
+          },
+        ]
+      : []),
+    ...(props.onAddPluginHost
+      ? [
+          {
+            label: msg("Host debug"),
+            description: msg("Manage Docker hosts, plugin builds, hot deploy, and host logs."),
+            icon: PlugZapIcon,
+            shortcut: "H",
+            available: props.pluginHostAvailable,
+            disabledReason: "",
+            onClick: props.onAddPluginHost,
+          },
+        ]
+      : []),
     ...(props.onAddSideChat
       ? [
           {
@@ -630,6 +670,12 @@ function surfaceTitle(
       return `#${surface.number}`;
     case "pull-requests":
       return resolve(msg("Linked items"));
+    case "jira":
+      return resolve(msg("Bug fix"));
+    case "feature-dev":
+      return resolve(msg("Feature dev"));
+    case "plugin-host":
+      return resolve(msg("Host debug"));
     case "issue":
       // A git host numbers its issues; a tracker with keys of its own, such as Linear, names them.
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
@@ -731,6 +777,12 @@ function SurfaceIcon({
       );
     case "pull-requests":
       return <PullRequestGlyph.link className="size-3 shrink-0" />;
+    case "jira":
+      return <JiraTabIcon />;
+    case "feature-dev":
+      return <FeatureDevTabIcon />;
+    case "plugin-host":
+      return <PlugZapIcon className="size-3 shrink-0" />;
     case "issue":
       return <IssueSurfaceIcon surface={surface} environmentId={environmentId} />;
     case "thread":
@@ -746,6 +798,30 @@ function SurfaceIcon({
         <Smartphone className="size-3 shrink-0" />
       );
   }
+}
+
+function JiraTabIcon() {
+  const unreadCount = useJiraUnreadCount();
+  return (
+    <span className="relative inline-flex shrink-0 items-center justify-center">
+      <BugIcon className="size-3 shrink-0" />
+      {unreadCount > 0 ? (
+        <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-destructive" />
+      ) : null}
+    </span>
+  );
+}
+
+function FeatureDevTabIcon() {
+  const unreadCount = useFeatureUnreadCount();
+  return (
+    <span className="relative inline-flex shrink-0 items-center justify-center">
+      <GitBranchIcon className="size-3 shrink-0" />
+      {unreadCount > 0 ? (
+        <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-primary" />
+      ) : null}
+    </span>
+  );
 }
 
 const SIDE_CHAT_STATE_LABELS = {
@@ -1324,6 +1400,30 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       disabledReason: messages(SURFACE_DISABLED_REASONS.device),
       onClick: props.onAddDevice,
     },
+    ...(props.onAddJira
+      ? [
+          {
+            label: msg("Bug fix"),
+            icon: BugIcon,
+            shortcut: "J",
+            available: props.jiraAvailable === true,
+            disabledReason: "",
+            onClick: props.onAddJira,
+          },
+        ]
+      : []),
+    ...(props.onAddPluginHost
+      ? [
+          {
+            label: msg("Host debug"),
+            icon: PlugZapIcon,
+            shortcut: "H",
+            available: props.pluginHostAvailable === true,
+            disabledReason: "",
+            onClick: props.onAddPluginHost,
+          },
+        ]
+      : []),
     ...(props.onAddSideChat
       ? [
           {
@@ -1829,6 +1929,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddPullRequest={props.onAddPullRequest}
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}
+            onAddJira={props.onAddJira}
+            onAddPluginHost={props.onAddPluginHost}
             onAddSideChat={props.onAddSideChat}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}
@@ -1837,6 +1939,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             pullRequestAvailable={props.pullRequestAvailable}
             pullRequestsAvailable={props.pullRequestsAvailable}
             deviceAvailable={props.deviceAvailable}
+            jiraAvailable={props.jiraAvailable === true}
+            pluginHostAvailable={props.pluginHostAvailable === true}
             sideChatAvailable={props.sideChatAvailable === true}
             sideChatDisabledReason={props.sideChatDisabledReason ?? null}
           />

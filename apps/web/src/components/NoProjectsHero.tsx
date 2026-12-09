@@ -1,11 +1,12 @@
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { T, useGT } from "gt-react";
-import { MessageSquareDashedIcon, PlusIcon } from "lucide-react";
+import { MessageSquareDashedIcon, PackagePlusIcon, PlusIcon } from "lucide-react";
 
 import { openCommandPalette } from "../commandPaletteBus";
 import { isElectron } from "../env";
 import { useScratchProject } from "../hooks/useScratchProject";
 import { usePrimaryEnvironmentId } from "../state/environments";
+import { openNewPluginWizard } from "./finecode/finecodeBus";
 import { Button } from "./ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { SidebarInset } from "./ui/sidebar";
@@ -38,8 +39,16 @@ export function NoProjectsHero() {
                   ? gt("Add a project to start your first thread.")
                   : gt("Add a project, or start without one.")}
               </EmptyDescription>
-              <div className="mt-6 flex justify-center gap-2">
-                <Button size="sm" onClick={() => openCommandPalette({ open: "add-project" })}>
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
+                <Button size="sm" onClick={() => openNewPluginWizard(primaryEnvironmentId)}>
+                  <PackagePlusIcon className="size-4" />
+                  <T>New FanRuan plugin</T>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openCommandPalette({ open: "add-project" })}
+                >
                   <PlusIcon className="size-4" />
                   <T>Add project</T>
                 </Button>

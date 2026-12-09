@@ -37,6 +37,7 @@ import type { threadPullRequestPanelTarget } from "../pullRequest/pullRequestDet
 import type { useDeviceState } from "../../state/device";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { openDeviceSetupDialog } from "./ChatOverlayHosts";
+import { registerJiraPanelHost, registerPluginHostPanelHost } from "../finecode/finecodeBus";
 import { previewEnvironment } from "../../state/preview";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { ChatShortcutCommands } from "./useChatShortcuts";
@@ -158,6 +159,36 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().open(activeThreadRef, "pull-requests");
   };
   const addPullRequestsSurfaceStable = useStableCallback(addPullRequestsSurface);
+  const addJiraSurface = () => {
+    if (!activeThreadRef) return;
+    useRightPanelStore.getState().open(activeThreadRef, "jira");
+  };
+  const addJiraSurfaceStable = useStableCallback(addJiraSurface);
+  const toggleJiraSurface = () => {
+    if (!activeThreadRef) return;
+    useRightPanelStore.getState().toggle(activeThreadRef, "jira");
+  };
+  const toggleJiraSurfaceStable = useStableCallback(toggleJiraSurface);
+  const addFeatureDevSurface = () => {
+    if (!activeThreadRef) return;
+    useRightPanelStore.getState().open(activeThreadRef, "feature-dev");
+  };
+  const addFeatureDevSurfaceStable = useStableCallback(addFeatureDevSurface);
+  const toggleFeatureDevSurface = () => {
+    if (!activeThreadRef) return;
+    useRightPanelStore.getState().toggle(activeThreadRef, "feature-dev");
+  };
+  const toggleFeatureDevSurfaceStable = useStableCallback(toggleFeatureDevSurface);
+  const addPluginHostSurface = () => {
+    if (!activeThreadRef) return;
+    useRightPanelStore.getState().open(activeThreadRef, "plugin-host");
+  };
+  const addPluginHostSurfaceStable = useStableCallback(addPluginHostSurface);
+  const togglePluginHostSurface = () => {
+    if (!activeThreadRef) return;
+    useRightPanelStore.getState().toggle(activeThreadRef, "plugin-host");
+  };
+  const togglePluginHostSurfaceStable = useStableCallback(togglePluginHostSurface);
   const addDeviceSurface = () => {
     if (!activeThreadRef) return;
     if (!deviceState.onboardingCompleted || deviceState.hostStatus === "disabled") {
@@ -330,6 +361,33 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     [embedded, togglePreviewPanelStable],
   );
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Route Jira, Feature dev, and Host debug open requests to this thread's right-panel tabs.
+  useEffect(() => {
+    if (embedded || !activeThreadRef) return;
+    const unregisterJira = registerJiraPanelHost((request) => {
+      if (request.mode === "feature") {
+        addFeatureDevSurfaceStable();
+      } else {
+        addJiraSurfaceStable();
+      }
+      return true;
+    });
+    const unregisterPluginHost = registerPluginHostPanelHost(() => {
+      addPluginHostSurfaceStable();
+      return true;
+    });
+    return () => {
+      unregisterJira();
+      unregisterPluginHost();
+    };
+  }, [
+    activeThreadRef,
+    addFeatureDevSurfaceStable,
+    addJiraSurfaceStable,
+    addPluginHostSurfaceStable,
+    embedded,
+  ]);
+
   const shortcuts = {
     "rightPanel.toggle": () => toggleRightPanel(),
     "rightPanel.toggleMaximized": ({ event }) => {
@@ -345,6 +403,9 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     addDeviceSurfaceStable,
     addDiffSurfaceStable,
     addFilesSurfaceStable,
+    addJiraSurfaceStable,
+    addFeatureDevSurfaceStable,
+    addPluginHostSurfaceStable,
     addPullRequestSurfaceStable,
     addPullRequestsSurfaceStable,
     closePreviewPanelStable,
@@ -357,6 +418,9 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     onToggleDiffStable,
     openChangesFromThreadPanelStable,
     openFileSurfaceStable,
+    toggleJiraSurfaceStable,
+    toggleFeatureDevSurfaceStable,
+    togglePluginHostSurfaceStable,
     toggleRightPanelMaximizedStable,
     toggleRightPanelStable,
     toggleThreadPanelStable,

@@ -59,6 +59,10 @@
       "types": "./src/locales.ts",
       "default": "./src/locales.ts"
     },
+    "./finecode": {
+      "types": "./src/finecode.ts",
+      "default": "./src/finecode.ts"
+    },
     "./model-search": {
       "types": "./src/modelSearch.ts",
       "default": "./src/modelSearch.ts"

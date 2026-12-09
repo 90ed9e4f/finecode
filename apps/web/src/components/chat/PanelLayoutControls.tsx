@@ -1,6 +1,10 @@
 import {
+  BugIcon,
+  CompassIcon,
+  GitBranchIcon,
   PanelBottomIcon,
   PanelRightIcon,
+  PlugZapIcon,
   SquareMenuIcon,
   Maximize2Icon,
   Minimize2Icon,
@@ -15,6 +19,13 @@ import { PopoverCreateHandle, PopoverTrigger } from "../ui/popover";
 import { useMobileSidebarSheetMounted } from "../ui/sidebar";
 import { Toggle } from "../ui/toggle";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import {
+  toggleRadarPanel,
+  useFeatureUnreadCount,
+  useJiraUnreadCount,
+  useKmsUnreadCount,
+  useRadarDockState,
+} from "../finecode/finecodeBus";
 
 /** Matches the right inset of `ThreadPanelHeaderControl`. */
 const THREAD_PANEL_HEADER_INSET_PX = 12;
@@ -34,6 +45,12 @@ export interface PanelLayoutControlsProps {
   rightPanelOpen: boolean;
   rightPanelShortcutLabel: string | null;
   rightPanelUnavailableLabel?: string;
+  jiraPanelOpen?: boolean;
+  onToggleJiraPanel?: (() => void) | undefined;
+  featureDevPanelOpen?: boolean;
+  onToggleFeatureDevPanel?: (() => void) | undefined;
+  pluginHostPanelOpen?: boolean;
+  onTogglePluginHostPanel?: (() => void) | undefined;
   onToggleTerminal: () => void;
   onToggleThreadPanel: () => void;
   onToggleRightPanel: () => void;
@@ -54,11 +71,21 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   rightPanelOpen,
   rightPanelShortcutLabel,
   rightPanelUnavailableLabel,
+  jiraPanelOpen = false,
+  onToggleJiraPanel,
+  featureDevPanelOpen = false,
+  onToggleFeatureDevPanel,
+  pluginHostPanelOpen = false,
+  onTogglePluginHostPanel,
   onToggleTerminal,
   onToggleThreadPanel,
   onToggleRightPanel,
 }: PanelLayoutControlsProps) {
   const gt = useGT();
+  const jiraUnreadCount = useJiraUnreadCount();
+  const featureUnreadCount = useFeatureUnreadCount();
+  const kmsUnreadCount = useKmsUnreadCount();
+  const radarDock = useRadarDockState();
   const threadPanelToggle = (
     <Toggle
       className="relative shrink-0 [-webkit-app-region:no-drag]"
@@ -117,6 +144,93 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             disabled={!terminalAvailable}
           >
             <PanelBottomIcon className="size-4" />
+          </Toggle>
+        </SharedTooltipTrigger>
+      ) : null}
+      {showRightPanelControl && onToggleJiraPanel ? (
+        <SharedTooltipTrigger
+          render={<span className="flex shrink-0" />}
+          label={gt("Bug fix")}
+          side="bottom"
+        >
+          <Toggle
+            className="relative shrink-0 [-webkit-app-region:no-drag]"
+            pressed={jiraPanelOpen}
+            onPressedChange={onToggleJiraPanel}
+            aria-label={gt("Bug fix")}
+            variant="ghost"
+            size="sm"
+          >
+            <BugIcon className="size-4" />
+            {jiraUnreadCount > 0 ? (
+              <span className="absolute top-0.5 right-0.5 flex min-w-3.5 items-center justify-center rounded-full bg-destructive px-0.5 text-3xs font-semibold leading-3.5 text-white">
+                {jiraUnreadCount > 9 ? "9+" : jiraUnreadCount}
+              </span>
+            ) : null}
+          </Toggle>
+        </SharedTooltipTrigger>
+      ) : null}
+      {showRightPanelControl && onToggleFeatureDevPanel ? (
+        <SharedTooltipTrigger
+          render={<span className="flex shrink-0" />}
+          label={gt("Feature dev")}
+          side="bottom"
+        >
+          <Toggle
+            className="relative shrink-0 [-webkit-app-region:no-drag]"
+            pressed={featureDevPanelOpen}
+            onPressedChange={onToggleFeatureDevPanel}
+            aria-label={gt("Feature dev")}
+            variant="ghost"
+            size="sm"
+          >
+            <GitBranchIcon className="size-4" />
+            {featureUnreadCount > 0 ? (
+              <span className="absolute top-0.5 right-0.5 flex min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-3xs font-semibold leading-3.5 text-primary-foreground">
+                {featureUnreadCount > 9 ? "9+" : featureUnreadCount}
+              </span>
+            ) : null}
+          </Toggle>
+        </SharedTooltipTrigger>
+      ) : null}
+      {showRightPanelControl && onTogglePluginHostPanel ? (
+        <SharedTooltipTrigger
+          render={<span className="flex shrink-0" />}
+          label={gt("Host debug")}
+          side="bottom"
+        >
+          <Toggle
+            className="relative shrink-0 [-webkit-app-region:no-drag]"
+            pressed={pluginHostPanelOpen}
+            onPressedChange={onTogglePluginHostPanel}
+            aria-label={gt("Host debug")}
+            variant="ghost"
+            size="sm"
+          >
+            <PlugZapIcon className="size-4" />
+          </Toggle>
+        </SharedTooltipTrigger>
+      ) : null}
+      {showRightPanelControl ? (
+        <SharedTooltipTrigger
+          render={<span className="flex shrink-0" />}
+          label={gt("Tech lounge & KMS")}
+          side="bottom"
+        >
+          <Toggle
+            className="relative shrink-0 [-webkit-app-region:no-drag]"
+            pressed={radarDock.open}
+            onPressedChange={toggleRadarPanel}
+            aria-label={gt("Tech lounge & KMS")}
+            variant="ghost"
+            size="sm"
+          >
+            <CompassIcon className="size-4" />
+            {kmsUnreadCount > 0 ? (
+              <span className="absolute top-0.5 right-0.5 flex min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-3xs font-semibold leading-3.5 text-primary-foreground">
+                {kmsUnreadCount > 9 ? "9+" : kmsUnreadCount}
+              </span>
+            ) : null}
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
@@ -235,13 +349,21 @@ export function WorkspaceTitlebarControls(props: {
   }, [rightPanelOpen, maximized]);
 
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
+  const radarDock = useRadarDockState();
+  const hideForMaximizedRadar = radarDock.open && radarDock.maximized;
+  const dockOffsetPx = radarDock.open && !radarDock.maximized ? radarDock.width : 0;
   return (
     <div
       ref={controlsRef}
       className={cn(
         "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-topbar-height)] items-center gap-1 [-webkit-app-region:no-drag]",
-        mobileSidebarSheetMounted && "hidden",
+        (mobileSidebarSheetMounted || hideForMaximizedRadar) && "hidden",
       )}
+      style={
+        dockOffsetPx > 0
+          ? { right: `calc(var(--workspace-controls-right) + ${dockOffsetPx}px)` }
+          : undefined
+      }
       data-workspace-titlebar-controls
     >
       {props.showMaximizeControl ? (

@@ -13,6 +13,7 @@ import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronMenu from "../electron/ElectronMenu.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
+import * as DesktopLifecycle from "../app/DesktopLifecycle.ts";
 import { applyLanguage, m, onLocaleChange } from "../i18n/messages.ts";
 import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
@@ -38,6 +39,8 @@ export class DesktopApplicationMenu extends Context.Service<
 >()("@t3tools/desktop/window/DesktopApplicationMenu") {}
 
 type DesktopApplicationMenuRuntimeServices =
+  | DesktopLifecycle.DesktopLifecycle
+  | DesktopLifecycle.DesktopLifecycleRuntimeServices
   | DesktopUpdates.DesktopUpdates
   | DesktopWindow.DesktopWindow
   | ElectronDialog.ElectronDialog;
@@ -60,6 +63,11 @@ const zoomMainWindow = Effect.fn("desktop.menu.zoomMainWindow")(function* (
 ): Effect.fn.Return<void, never, DesktopWindow.DesktopWindow> {
   const desktopWindow = yield* DesktopWindow.DesktopWindow;
   yield* desktopWindow.zoomMain(direction);
+});
+
+const relaunchFromMenu = Effect.fn("desktop.menu.relaunch")(function* () {
+  const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
+  yield* lifecycle.relaunch("menu-restart");
 });
 
 const runMainContentsCommand = Effect.fn("desktop.menu.runMainContentsCommand")(function* (
@@ -215,6 +223,9 @@ export const make = Effect.gen(function* () {
     const settingsClick = () => {
       runMenuEffect("open-settings", dispatchMenuAction("open-settings"));
     };
+    const relaunchAppClick = () => {
+      runMenuEffect("relaunch-app", relaunchFromMenu());
+    };
     const pasteAsTextClick = (
       _item: Electron.MenuItem,
       _window: Electron.BaseWindow | undefined,
@@ -263,6 +274,10 @@ export const make = Effect.gen(function* () {
             label: m(msg("Show All", { $context: "macOS app menu item, shows hidden apps" })),
           },
           { type: "separator" },
+          {
+            label: m(msg("Restart {appName}"), { appName: environment.displayName }),
+            click: relaunchAppClick,
+          },
           { role: "quit", label: m(msg("Quit {appName}"), { appName: environment.displayName }) },
         ],
       });
@@ -294,15 +309,27 @@ export const make = Effect.gen(function* () {
             },
           },
           // Cmd/Ctrl+W belongs to the renderer's tab close; it must never close the window.
-          environment.platform === "darwin"
-            ? { label: m(msg("Close Window")), click: (_item, window) => window?.close() }
-            : {
-                role: "quit",
-                label:
-                  environment.platform === "win32"
-                    ? m(msg("Exit", { $context: "File menu item, quits the app" }))
-                    : m(msg("Quit")),
-              },
+          ...(environment.platform === "darwin"
+            ? [
+                {
+                  label: m(msg("Close Window")),
+                  click: (_item: Electron.MenuItem, window: Electron.BaseWindow | undefined) =>
+                    window?.close(),
+                },
+              ]
+            : [
+                {
+                  label: m(msg("Restart {appName}"), { appName: environment.displayName }),
+                  click: relaunchAppClick,
+                },
+                {
+                  role: "quit" as const,
+                  label:
+                    environment.platform === "win32"
+                      ? m(msg("Exit", { $context: "File menu item, quits the app" }))
+                      : m(msg("Quit")),
+                },
+              ]),
         ],
       },
       {
@@ -435,11 +462,9 @@ export const make = Effect.gen(function* () {
   const applySavedLanguage = Effect.gen(function* () {
     if (Option.isNone(clientSettings)) return;
     const saved = yield* clientSettings.value.get.pipe(Effect.orElseSucceed(() => Option.none()));
-    if (Option.isSome(saved)) {
-      yield* applyLanguage(saved.value.language).pipe(
-        Effect.provideService(ElectronApp.ElectronApp, electronApp),
-      );
-    }
+    yield* applyLanguage(Option.isSome(saved) ? saved.value.language : "zh").pipe(
+      Effect.provideService(ElectronApp.ElectronApp, electronApp),
+    );
   });
 
   let rebuildsOnLocaleChange = false;

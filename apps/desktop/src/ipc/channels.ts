@@ -30,6 +30,8 @@ export const UPDATE_SET_CHANNEL_CHANNEL = "desktop:update-set-channel";
 export const UPDATE_DOWNLOAD_CHANNEL = "desktop:update-download";
 export const UPDATE_INSTALL_CHANNEL = "desktop:update-install";
 export const UPDATE_CHECK_CHANNEL = "desktop:update-check";
+export const GET_LOCAL_BUILD_STATE_CHANNEL = "desktop:get-local-build-state";
+export const LOCAL_BUILD_STATE_CHANNEL = "desktop:local-build-state";
 export const CLI_COMMAND_GET_STATE_CHANNEL = "desktop:cli-command-get-state";
 export const CLI_COMMAND_INSTALL_CHANNEL = "desktop:cli-command-install";
 export const CLI_COMMAND_UNINSTALL_CHANNEL = "desktop:cli-command-uninstall";
@@ -154,5 +156,7 @@ export const TAKE_LEGACY_LOCAL_STORAGE_CHANNEL = "desktop:take-legacy-local-stor
 export const COMPLETE_LEGACY_LOCAL_STORAGE_CHANNEL = "desktop:complete-legacy-local-storage";
 
 export const RESTART_AUDIO_SERVICE_CHANNEL = "desktop:restart-audio-service";
+export const RELAUNCH_APP_CHANNEL = "desktop:relaunch-app";
 
 export const START_FILE_DRAG_CHANNEL = "desktop:start-file-drag";
+export const CAPTURE_SSO_COOKIES_CHANNEL = "desktop:capture-sso-cookies";

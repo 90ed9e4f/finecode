@@ -64,6 +64,8 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
   BugIcon,
+  CompassIcon,
+  GitBranchIcon,
   ChartNoAxesColumnIcon,
   CheckIcon,
   ChevronRightIcon,
@@ -75,19 +77,32 @@ import {
   MessageSquareDashedIcon,
   LinkIcon,
   MessageSquareIcon,
+  PackagePlusIcon,
   PaletteIcon,
   RotateCcwIcon,
   SettingsIcon,
+  ShieldAlertIcon,
+  BlocksIcon,
+  LayersIcon,
   MonitorIcon,
   PinIcon,
   PinOffIcon,
   PlugIcon,
+  PlugZapIcon,
   SquarePenIcon,
   TextSearchIcon,
   UserPlusIcon,
   WorkflowIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
+import {
+  openFeatureCreateFromChat,
+  openFeatureDevWorkbench,
+  openJiraWorkbench,
+  openNewPluginWizard,
+  openPluginHostPanel,
+  openRadarPanel,
+} from "./finecode/finecodeBus";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
 import {
@@ -1216,6 +1231,18 @@ function OpenCommandPaletteDialog(props: {
       });
     }
 
+    sourceItems.unshift({
+      kind: "action",
+      value: `action:add-project:${environmentId}:fine-plugin`,
+      searchTerms: ["fanruan", "finebi", "finereport", "fdl", "plugin", "scaffold", "template"],
+      title: gt("New FanRuan plugin"),
+      description: gt("Scaffold a standard FineBI / FineReport plugin repository"),
+      icon: <PackagePlusIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openNewPluginWizard(environmentId);
+      },
+    });
+
     const orderedSources: ReadonlyArray<AddProjectRemoteSource> = [
       "url",
       ...sortAddProjectProviderSources(readinessBySource, offeredProvidersFor(environmentId)),
@@ -1753,6 +1780,136 @@ function OpenCommandPaletteDialog(props: {
   };
   actionItems.push(addProjectAction);
 
+  if (defaultAddProjectEnvironmentId !== null) {
+    actionItems.push({
+      kind: "action",
+      value: "action:new-fine-plugin",
+      searchTerms: ["fanruan", "finebi", "finereport", "fdl", "plugin", "scaffold", "new plugin"],
+      title: gt("New FanRuan plugin"),
+      icon: <PackagePlusIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openNewPluginWizard(defaultAddProjectEnvironmentId);
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:fine-jira-workbench",
+      searchTerms: ["jira", "bug", "pob", "fanruan", "workflow", "task"],
+      title: gt("Bug fix"),
+      icon: <BugIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openJiraWorkbench({
+          mode: "bug",
+          tab: "tasks",
+          environmentId: defaultAddProjectEnvironmentId,
+        });
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:fine-feature-dev",
+      searchTerms: ["jira", "feature", "refactor", "fineres", "worklog", "subtask", "workflow"],
+      title: gt("Feature dev"),
+      icon: <GitBranchIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openFeatureDevWorkbench({
+          tab: "tasks",
+          environmentId: defaultAddProjectEnvironmentId,
+        });
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:fine-plugin-host",
+      searchTerms: [
+        "host",
+        "debug",
+        "plugin",
+        "docker",
+        "finebi",
+        "deploy",
+        "logs",
+        "harness",
+        "fanruan",
+      ],
+      title: gt("Host debug"),
+      icon: <PlugZapIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openPluginHostPanel();
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:fine-feature-from-chat",
+      searchTerms: [
+        "jira",
+        "feature",
+        "chat",
+        "thread",
+        "convert",
+        "create",
+        "subtask",
+        "workflow",
+      ],
+      title: gt("Create feature task from current chat"),
+      icon: <GitBranchIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openFeatureCreateFromChat({
+          environmentId: activeThread?.environmentId ?? defaultAddProjectEnvironmentId,
+          ...(activeThread
+            ? {
+                projectId: activeThread.projectId,
+                sourceThreadRef: scopeThreadRef(activeThread.environmentId, activeThread.id),
+              }
+            : {}),
+        });
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:fine-radar-forums",
+      searchTerms: ["radar", "forum", "community", "v2ex", "linux.do", "news", "lounge"],
+      title: gt("Tech lounge & KMS"),
+      icon: <CompassIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openRadarPanel({ tab: "forums" });
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:fine-radar-kms",
+      searchTerms: ["kms", "confluence", "digest", "report", "wiki", "radar"],
+      title: gt("KMS daily digest"),
+      icon: <CompassIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openRadarPanel({ tab: "kms" });
+      },
+    });
+  }
+
+  if (typeof window.desktopBridge?.relaunchApp === "function") {
+    actionItems.push({
+      kind: "action",
+      value: "action:relaunch-app",
+      searchTerms: [
+        "restart",
+        "relaunch",
+        "reload",
+        "rebuild",
+        "finecode",
+        "重启",
+        "重新启动",
+        "加载新版",
+      ],
+      title: gt("Restart FineCode"),
+      description: gt("Relaunch desktop app to load the latest local build"),
+      icon: <RotateCcwIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await window.desktopBridge?.relaunchApp?.();
+      },
+    });
+  }
+
   if (wslAddProjectEnvironmentOption) {
     actionItems.push({
       kind: "action",
@@ -1858,6 +2015,39 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:finecode-skills",
+    searchTerms: ["skills", "skill", "symlink", "local skills", "技能", "本地技能", "软链"],
+    title: gt("Open local skills manager"),
+    icon: <BlocksIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/skills" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:finecode-skills-adopt",
+    searchTerms: ["skills", "adopt", "dedupe", "symlink", "技能", "去重", "纳管"],
+    title: gt("Scan and adopt local skills"),
+    icon: <LayersIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/skills", search: { adopt: true } });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:finecode-skills-doctor",
+    searchTerms: ["skills", "doctor", "broken symlink", "技能", "健康检查", "断链"],
+    title: gt("Run local skills health check"),
+    icon: <ShieldAlertIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/skills", search: { view: "doctor" } });
+    },
+  });
 
   actionItems.push({
     kind: "action",

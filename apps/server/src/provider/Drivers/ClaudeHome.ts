@@ -90,6 +90,29 @@ export const mergeClaudeProcessEnvironment = Effect.fn("mergeClaudeProcessEnviro
     : environment;
 });
 
+/** Mounts `<stateDir>/fine-harness` into `CLAUDE_CODE_PLUGIN_DIRS` when seeded on disk. */
+export const attachFineHarnessPluginDir = Effect.fn("attachFineHarnessPluginDir")(function* (
+  stateDir: string,
+  environment: NodeJS.ProcessEnv,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const platform = yield* HostProcess.Platform;
+  const delimiter = platform === "win32" ? ";" : ":";
+  const harnessRoot = path.join(stateDir, "fine-harness");
+  const hasPluginJson = yield* fileSystem
+    .exists(path.join(harnessRoot, ".claude-plugin", "plugin.json"))
+    .pipe(Effect.orElseSucceed(() => false));
+  if (!hasPluginJson) return environment;
+  const existing = environment.CLAUDE_CODE_PLUGIN_DIRS?.trim() ?? "";
+  const parts = existing.length > 0 ? existing.split(delimiter).filter(Boolean) : [];
+  if (parts.includes(harnessRoot)) return environment;
+  return {
+    ...environment,
+    CLAUDE_CODE_PLUGIN_DIRS: [...parts, harnessRoot].join(delimiter),
+  };
+});
+
 /** managed-mcp.json excludes other MCP config and forbids --strict-mcp-config; omit the flag when present. */
 export const hasClaudeManagedMcpConfig = Effect.fn("hasClaudeManagedMcpConfig")(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

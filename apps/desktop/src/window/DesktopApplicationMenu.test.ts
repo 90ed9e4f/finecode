@@ -17,9 +17,13 @@ vi.mock("electron", () => ({
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronMenu from "../electron/ElectronMenu.ts";
+import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as DesktopApplicationMenu from "./DesktopApplicationMenu.ts";
 import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
+import * as DesktopLifecycle from "../app/DesktopLifecycle.ts";
+import * as DesktopShutdown from "../app/DesktopShutdown.ts";
+import * as DesktopState from "../app/DesktopState.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
 import { createInitialDesktopUpdateState } from "../updates/updateMachine.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
@@ -63,7 +67,21 @@ const layerElectronApp = Layer.succeed(ElectronApp.ElectronApp, {
 interface MenuServices {
   readonly checkResult?: DesktopUpdateCheckResult;
   readonly shownMessageBox?: Deferred.Deferred<Electron.MessageBoxOptions>;
+  readonly relaunchReason?: Deferred.Deferred<string>;
 }
+
+const layerElectronTheme = Layer.succeed(ElectronTheme.ElectronTheme, {
+  shouldUseDarkColors: Effect.succeed(false),
+  setSource: () => Effect.void,
+  onUpdated: () => Effect.void,
+});
+
+const layerDesktopLifecycle = ({ relaunchReason }: MenuServices) =>
+  Layer.succeed(DesktopLifecycle.DesktopLifecycle, {
+    relaunch: (reason) =>
+      relaunchReason ? Deferred.succeed(relaunchReason, reason).pipe(Effect.asVoid) : Effect.void,
+    register: Effect.void,
+  });
 
 const layerElectronDialog = ({ shownMessageBox }: MenuServices) =>
   Layer.succeed(ElectronDialog.ElectronDialog, {
@@ -148,6 +166,10 @@ const configureMenu = (
         ),
         Layer.provideMerge(layerDesktopWindow(selectedAction)),
         Layer.provideMerge(layerDesktopUpdates(services)),
+        Layer.provideMerge(layerDesktopLifecycle(services)),
+        Layer.provideMerge(DesktopShutdown.layer),
+        Layer.provideMerge(DesktopState.layer),
+        Layer.provideMerge(layerElectronTheme),
         Layer.provideMerge(layerElectronDialog(services)),
         Layer.provideMerge(layerElectronApp),
         Layer.provideMerge(
@@ -414,6 +436,32 @@ describe("DesktopApplicationMenu", () => {
         downloadPercent: 100,
       });
       assert.include(`${dialog.title ?? ""} ${dialog.message} ${dialog.detail ?? ""}`, "0.1.7");
+    }),
+  );
+
+  it.effect("triggers desktop relaunch from the macOS app menu", () =>
+    Effect.gen(function* () {
+      const applicationMenuTemplate =
+        yield* Deferred.make<readonly Electron.MenuItemConstructorOptions[]>();
+      const relaunchReason = yield* Deferred.make<string>();
+      yield* configureMenu(
+        yield* Deferred.make<string>(),
+        applicationMenuTemplate,
+        { platform: "darwin" },
+        { relaunchReason },
+      );
+
+      const appMenu = (yield* Deferred.await(applicationMenuTemplate))[0];
+      if (!Array.isArray(appMenu?.submenu)) {
+        throw new Error("Expected the macOS app menu submenu to be an array.");
+      }
+      const restartItem = appMenu.submenu.find((item) => item.label === "Restart FineCode");
+      if (typeof restartItem?.click !== "function") {
+        throw new Error("Expected Restart FineCode menu item to have a click handler.");
+      }
+
+      restartItem.click({} as Electron.MenuItem, {} as Electron.BrowserWindow, {} as KeyboardEvent);
+      assert.strictEqual(yield* Deferred.await(relaunchReason), "menu-restart");
     }),
   );
 

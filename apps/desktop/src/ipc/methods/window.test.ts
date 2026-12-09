@@ -30,10 +30,17 @@ import * as DesktopBackendManager from "../../backend/DesktopBackendManager.ts";
 import * as DesktopBackendPool from "../../backend/DesktopBackendPool.ts";
 import * as DesktopAppSettings from "../../settings/DesktopAppSettings.ts";
 import * as DesktopShellEnvironment from "../../shell/DesktopShellEnvironment.ts";
+import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
 import * as DesktopManagedPolicy from "../../app/DesktopManagedPolicy.ts";
+import * as DesktopLifecycle from "../../app/DesktopLifecycle.ts";
+import * as DesktopShutdown from "../../app/DesktopShutdown.ts";
+import * as DesktopState from "../../app/DesktopState.ts";
 import * as DesktopWslEnvironment from "../../wsl/DesktopWslEnvironment.ts";
+import * as ElectronApp from "../../electron/ElectronApp.ts";
 import * as ElectronDialog from "../../electron/ElectronDialog.ts";
+import * as ElectronTheme from "../../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../../electron/ElectronWindow.ts";
+import * as DesktopWindow from "../../window/DesktopWindow.ts";
 import * as IpcChannels from "../channels.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
 import {
@@ -42,6 +49,7 @@ import {
   pickProjectFavicon,
   probeRemoteEditors,
   readMedia,
+  relaunchApp,
   syncHtmlFullscreen,
   toLocalBackendPath,
 } from "./window.ts";
@@ -678,5 +686,34 @@ describe("probeRemoteEditors PATH scan", () => {
         .map((entry) => reads.get(entry) ?? 0);
       assert.strictEqual(Math.max(...pathReads), platform === "win32" ? 1 : 0);
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+});
+
+describe("relaunchApp", () => {
+  it.effect("requests a desktop lifecycle relaunch", () =>
+    Effect.gen(function* () {
+      const reasons: Array<string> = [];
+      const layer = Layer.mergeAll(
+        DesktopShutdown.layer,
+        DesktopState.layer,
+        Layer.succeed(
+          DesktopEnvironment.DesktopEnvironment,
+          DesktopEnvironment.DesktopEnvironment.of(
+            {} as DesktopEnvironment.DesktopEnvironment["Service"],
+          ),
+        ),
+        Layer.mock(DesktopWindow.DesktopWindow, {}),
+        Layer.mock(ElectronApp.ElectronApp, {}),
+        Layer.mock(ElectronTheme.ElectronTheme, {}),
+        Layer.mock(DesktopLifecycle.DesktopLifecycle, {
+          relaunch: (reason) =>
+            Effect.sync(() => {
+              reasons.push(reason);
+            }),
+        }),
+      );
+      yield* relaunchApp.handler(undefined).pipe(Effect.provide(layer));
+      assert.deepStrictEqual(reasons, ["renderer-relaunch"]);
+    }),
   );
 });

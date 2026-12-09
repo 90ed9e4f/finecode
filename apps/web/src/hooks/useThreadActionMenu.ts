@@ -18,6 +18,11 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { msg } from "gt-react";
 
+import {
+  getThreadJiraBinding,
+  openBindJiraThreadDialog,
+  openFeatureCreateFromChat,
+} from "../components/finecode/finecodeBus";
 import { pickSnoozePreset, resolveSnoozePresets } from "../components/Sidebar.snooze";
 import {
   buildThreadActionMenuItems,
@@ -157,6 +162,9 @@ export function useThreadActionMenu(input: {
       canContinueElsewhere:
         threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId),
       canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+      canBindJiraTask: true,
+      boundJiraKey: getThreadJiraBinding(threadRef.threadId)?.issueKey ?? null,
+      canConvertToFeatureTask: true,
     });
     const run = async (action: ThreadActionMenuId) => {
       const api = readLocalApi();
@@ -202,6 +210,20 @@ export function useThreadActionMenu(input: {
       switch (action) {
         case "find":
           onFind?.(threadRef);
+          return;
+        case "bind-jira-task":
+          openBindJiraThreadDialog({
+            environmentId: threadRef.environmentId,
+            threadId: threadRef.threadId,
+            projectId: thread.projectId,
+          });
+          return;
+        case "convert-to-feature-task":
+          openFeatureCreateFromChat({
+            environmentId: threadRef.environmentId,
+            projectId: thread.projectId,
+            sourceThreadRef: threadRef,
+          });
           return;
         case "project-settings": {
           const project = projects.find(

@@ -1,4 +1,14 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  BlocksIcon,
+  BugIcon,
+  ChartNoAxesColumnIcon,
+  CompassIcon,
+  GitBranchIcon,
+  PlugZapIcon,
+  SettingsIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -15,7 +25,6 @@ import {
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
-import { T3Wordmark } from "../T3Wordmark";
 import {
   resolveEnvironmentIdentificationPillLabel,
   resolveSidebarStageBackdropVariant,
@@ -38,11 +47,21 @@ import { IssueGlyph } from "../issue/issuePresentation";
 import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
+import { SidebarLocalBuildPill } from "./SidebarLocalBuildPill";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import {
+  openFeatureDevWorkbench,
+  openJiraWorkbench,
+  openPluginHostPanel,
+  toggleRadarPanel,
+  useFeatureUnreadCount,
+  useJiraUnreadCount,
+  useKmsUnreadCount,
+} from "../finecode/finecodeBus";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
@@ -187,16 +206,22 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 
 function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
   return (
-    <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
-      <T3Wordmark aria-label="T3" className="h-[1cap] w-auto shrink-0" />
-      <span
-        className={cn(
-          "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
-          onBackdrop ? "text-white/70" : "text-muted-foreground",
-        )}
-      >
-        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
-        {"Code"}
+    <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-semibold tracking-tight">
+      <img alt="" aria-hidden="true" className="size-3.5 shrink-0" src="/logo.svg" />
+      <span className="inline-flex min-w-0 items-baseline gap-1">
+        <span>
+          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
+          {"Fine"}
+        </span>
+        <span
+          className={cn(
+            "truncate font-medium [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
+            onBackdrop ? "text-white/75" : "text-muted-foreground",
+          )}
+        >
+          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
+          {"Code"}
+        </span>
       </span>
     </span>
   );
@@ -235,10 +260,33 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   });
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
+  const jiraUnreadCount = useJiraUnreadCount();
+  const featureUnreadCount = useFeatureUnreadCount();
+  const kmsUnreadCount = useKmsUnreadCount();
   const closeMobileSidebar = () => {
     if (isMobile) {
       setOpenMobile(false);
     }
+  };
+  const handleJiraClick = () => {
+    closeMobileSidebar();
+    openJiraWorkbench({ mode: "bug", tab: "tasks" });
+  };
+  const handleFeatureDevClick = () => {
+    closeMobileSidebar();
+    openFeatureDevWorkbench({ tab: "tasks" });
+  };
+  const handlePluginHostClick = () => {
+    closeMobileSidebar();
+    openPluginHostPanel();
+  };
+  const handleRadarClick = () => {
+    closeMobileSidebar();
+    toggleRadarPanel();
+  };
+  const handleSkillsClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/skills" });
   };
   const handlePullRequestsClick = () => {
     closeMobileSidebar();
@@ -301,6 +349,58 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             />
           ) : null}
           <SidebarUtilityItem
+            icon={
+              <span className="relative inline-flex items-center justify-center">
+                <BugIcon className="size-4" />
+                {jiraUnreadCount > 0 ? (
+                  <span className="absolute -top-1 -right-1 flex min-w-3.5 items-center justify-center rounded-full bg-destructive px-0.5 text-3xs font-semibold leading-3.5 text-white">
+                    {jiraUnreadCount > 9 ? "9+" : jiraUnreadCount}
+                  </span>
+                ) : null}
+              </span>
+            }
+            label={gt("Bug fix")}
+            onClick={handleJiraClick}
+          />
+          <SidebarUtilityItem
+            icon={
+              <span className="relative inline-flex items-center justify-center">
+                <GitBranchIcon className="size-4" />
+                {featureUnreadCount > 0 ? (
+                  <span className="absolute -top-1 -right-1 flex min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-3xs font-semibold leading-3.5 text-primary-foreground">
+                    {featureUnreadCount > 9 ? "9+" : featureUnreadCount}
+                  </span>
+                ) : null}
+              </span>
+            }
+            label={gt("Feature dev")}
+            onClick={handleFeatureDevClick}
+          />
+          <SidebarUtilityItem
+            icon={<PlugZapIcon className="size-4" />}
+            label={gt("Host debug")}
+            onClick={handlePluginHostClick}
+          />
+          <SidebarUtilityItem
+            icon={<BlocksIcon />}
+            label={gt("Skills")}
+            onClick={handleSkillsClick}
+          />
+          <SidebarUtilityItem
+            icon={
+              <span className="relative inline-flex items-center justify-center">
+                <CompassIcon className="size-4" />
+                {kmsUnreadCount > 0 ? (
+                  <span className="absolute -top-1 -right-1 flex min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-3xs font-semibold leading-3.5 text-primary-foreground">
+                    {kmsUnreadCount > 9 ? "9+" : kmsUnreadCount}
+                  </span>
+                ) : null}
+              </span>
+            }
+            label={gt("Tech lounge & KMS")}
+            onClick={handleRadarClick}
+          />
+          <SidebarUtilityItem
             icon={<ChartNoAxesColumnIcon />}
             label={gt("Usage")}
             onClick={handleUsageClick}
@@ -317,6 +417,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
   return (
     <SidebarFooter>
       <SidebarHostPressureWarning />
+      <SidebarLocalBuildPill />
       <SidebarProviderUpdatePill />
       <SidebarUpdateArchitectureWarning />
       <SidebarUtilityMenu />

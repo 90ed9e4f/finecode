@@ -120,6 +120,15 @@ export const DesktopAppBrandingSchema = Schema.Struct({
   displayName: Schema.String,
 });
 
+export const DesktopLocalBuildStateSchema = Schema.Struct({
+  enabled: Schema.Boolean,
+  initialBuildId: Schema.NullOr(Schema.String),
+  latestBuildId: Schema.NullOr(Schema.String),
+  latestBuiltAt: Schema.NullOr(Schema.String),
+  updateAvailable: Schema.Boolean,
+});
+export type DesktopLocalBuildState = typeof DesktopLocalBuildStateSchema.Type;
+
 export const DesktopSnapShotMode = Schema.Literals(["direct", "portal", "unavailable"]);
 export type DesktopSnapShotMode = typeof DesktopSnapShotMode.Type;
 
@@ -1124,6 +1133,7 @@ export interface DesktopBridge {
   getPathForFile: (file: File) => string;
   getClientPlatform: () => string;
   restartAudioService?: () => Promise<boolean>;
+  relaunchApp?: () => Promise<void>;
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;
   onTrackpadScrollBegin: (listener: () => void) => () => void;
@@ -1215,6 +1225,10 @@ export interface DesktopBridge {
   receiveProviderAuthCallback: (authorizationUrl: string) => Promise<string>;
   cancelProviderAuthCallback: (authorizationUrl: string) => Promise<void>;
   startFileDrag: (input: { environmentId: EnvironmentId; path: string }) => Promise<boolean>;
+  captureSsoCookies?: (input: {
+    baseUrl: string;
+    verifyPath?: string;
+  }) => Promise<{ readonly cookie: string } | null>;
   openExternal: (url: string) => Promise<boolean>;
   /** Reads http(s) media in the main process, outside renderer CORS and CSP; null on network failure. */
   readMedia: (url: string) => Promise<DesktopMediaRead | null>;
@@ -1239,6 +1253,8 @@ export interface DesktopBridge {
   /** With a version, installs only that downloaded build. */
   installUpdate: (expectedVersion?: string) => Promise<DesktopUpdateActionResult>;
   onUpdateState: (listener: (state: DesktopUpdateState) => void) => () => void;
+  getLocalBuildState?: () => Promise<DesktopLocalBuildState>;
+  onLocalBuildState?: (listener: (state: DesktopLocalBuildState) => void) => () => void;
   cliCommand: {
     getState: () => Promise<DesktopCliCommandState>;
     install: () => Promise<DesktopCliCommandState>;

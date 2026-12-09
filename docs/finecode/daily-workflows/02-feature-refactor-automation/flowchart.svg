@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1540 1130" role="img" aria-labelledby="feature-refactor-workflow-title feature-refactor-workflow-desc" id="feature-refactor-workflow-root">
+  <title id="feature-refactor-workflow-title">新功能 / 重构研发自动化流程</title>
+  <desc id="feature-refactor-workflow-desc">支持负责人先构思定分工再建单与团队成员监听接单双入口，在 feature worktree 完成设计/开发文档、实现与 bi.feature 实机验收、使用文档、OpenCodeReview 扫描、人工确认是否推 feature、自动流转及每日 17:30 静默工时 8 小时校准闭环。</desc>
+  <defs>
+    <style>
+      #feature-refactor-workflow-root text { font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;fill:#283143 }
+      #feature-refactor-workflow-root .title { font-size:36px;font-weight:700 }
+      #feature-refactor-workflow-root .stage { font-size:18px;font-weight:650;fill:#566176 }
+      #feature-refactor-workflow-root .n { font-size:18.5px;font-weight:620 }
+      #feature-refactor-workflow-root .sub { font-size:14px;fill:#566176 }
+      #feature-refactor-workflow-root .box { fill:#ffffff;stroke:#9ca7b7;stroke-width:1.5 }
+      #feature-refactor-workflow-root .diamond { fill:#fff5ed;stroke:#bb5c3d;stroke-width:1.6 }
+      #feature-refactor-workflow-root .box.start, #feature-refactor-workflow-root .box.end { fill:#30394b;stroke:#30394b }
+      #feature-refactor-workflow-root .white { fill:#ffffff }
+      #feature-refactor-workflow-root .box.hold { fill:#fbefe8;stroke:#c2775d }
+      #feature-refactor-workflow-root .band { fill:#eeefec;stroke:#cbd0d8;stroke-width:1.3;stroke-dasharray:5 4 }
+      #feature-refactor-workflow-root .wire { fill:none;stroke:#495a70;stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round }
+      #feature-refactor-workflow-root .wire.retry { stroke:#aa4b2b;stroke-dasharray:6 5 }
+      #feature-refactor-workflow-root .wire.handoff { stroke:#7c8899;stroke-width:1.6;stroke-dasharray:4 4 }
+      #feature-refactor-workflow-root .label { font-size:14px;font-weight:600;paint-order:stroke;stroke:#f6f6f4;stroke-width:5;stroke-linejoin:round;fill:#495a70 }
+      #feature-refactor-workflow-root .label.retry { fill:#9b3e22 }
+      #feature-refactor-workflow-root .label.muted { fill:#677387;font-weight:500 }
+      #feature-refactor-workflow-root .label.onband { stroke:#eeefec }
+    </style>
+    <marker id="fw-main" viewBox="0 0 9 8" markerWidth="8" markerHeight="7" refX="8" refY="4" orient="auto">
+      <path d="M0 0L9 4L0 8Z" fill="#495a70"/>
+    </marker>
+    <marker id="fw-retry" viewBox="0 0 9 8" markerWidth="8" markerHeight="7" refX="8" refY="4" orient="auto">
+      <path d="M0 0L9 4L0 8Z" fill="#aa4b2b"/>
+    </marker>
+    <marker id="fw-handoff" viewBox="0 0 9 8" markerWidth="7" markerHeight="6" refX="8" refY="4" orient="auto">
+      <path d="M0 0L9 4L0 8Z" fill="#7c8899"/>
+    </marker>
+  </defs>
+
+  <rect width="1540" height="1130" fill="#f6f6f4"/>
+
+  <!-- Header & Stage dividers -->
+  <text x="48" y="54" class="title" text-anchor="start">新功能 / 重构研发自动化流程</text>
+  <text x="48" y="96" class="stage" text-anchor="start">01   构思建单 / 监听接单与开发验收</text>
+  <text x="810" y="96" class="stage" text-anchor="start">02   文档审查、合入确认与流转</text>
+  <path d="M48 109 H754 M810 109 H1492" stroke="#c6cbd3" stroke-width="1.2"/>
+
+  <!-- Stage 03 container -->
+  <text x="48" y="956" class="stage" text-anchor="start">03   每日 17:30 静默自动工时闭环（工作日定时 · 当日合计校准约 8 小时）</text>
+  <path d="M48 969 H1492" stroke="#c6cbd3" stroke-width="1.2"/>
+  <rect x="48" y="984" width="1444" height="116" rx="10" class="band"/>
+
+  <!-- Wires: Column 1 -->
+  <path d="M270 162 V184" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M270 244 V268" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M385 300 H495" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M620 332 V377" class="wire handoff" marker-end="url(#fw-handoff)"/>
+  <path d="M495 398 H435" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M270 332 V366" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M270 430 V454" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M270 512 V534" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M270 592 V614" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M270 678 V700" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M270 760 V786" class="wire main" marker-end="url(#fw-main)"/>
+  <!-- Retry: verify failed -> implement -->
+  <path d="M148 820 H66 V646 H105" class="wire retry" marker-end="url(#fw-retry)"/>
+  <!-- Cross column: verify ok -> user_doc -->
+  <path d="M392 820 H780 V159 H855" class="wire main" marker-end="url(#fw-main)"/>
+
+  <!-- Wires: Column 2 -->
+  <path d="M1015 188 V210" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M1015 268 V290" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M1135 322 H1225" class="wire retry" marker-end="url(#fw-retry)"/>
+  <path d="M1342 292 V239 H1175" class="wire retry" marker-end="url(#fw-retry)"/>
+  <path d="M1015 354 V386" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M1150 420 H1225" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M1015 454 V512" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M1145 546 H1225" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M1342 516 V484 H1017" class="wire retry" marker-end="url(#fw-retry)"/>
+  <path d="M1015 580 V608" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M1015 668 V690" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M1015 750 V772" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M1015 830 V854" class="wire main" marker-end="url(#fw-main)"/>
+
+  <!-- Wires: Stage 03 Worklog -->
+  <path d="M254 1042 H286" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M560 1042 H592" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M876 1042 H908" class="wire main" marker-end="url(#fw-main)"/>
+  <path d="M1184 1042 H1242" class="wire retry" marker-end="url(#fw-retry)"/>
+
+  <!-- Nodes: Column 1 -->
+  <g data-step-id="trigger_owner">
+    <rect x="150" y="124" width="240" height="38" rx="19" class="box start"/>
+    <text x="270" y="149" class="n white" text-anchor="middle">口头构思与分工确认</text>
+    <text x="406" y="148" class="sub" text-anchor="start">负责人视角 · 确认要做再建单</text>
+  </g>
+
+  <g data-step-id="create_jira">
+    <rect x="105" y="184" width="330" height="60" rx="8" class="box step"/>
+    <text x="270" y="210" class="n" text-anchor="middle">work.example.com 自动建单</text>
+    <text x="270" y="231" class="sub" text-anchor="middle">创建研发任务，获取任务编号</text>
+    <text x="452" y="219" class="sub" text-anchor="start">区分测试 Bug 库 jira.example.com</text>
+  </g>
+
+  <g data-step-id="owner_branch">
+    <polygon points="270,268 385,300 270,332 155,300" class="diamond"/>
+    <text x="270" y="306" class="n" text-anchor="middle">由谁负责开发？</text>
+    <text x="440" y="290" class="label main" text-anchor="middle">指派同事</text>
+    <text x="282" y="352" class="label main" text-anchor="start">自己开发</text>
+  </g>
+
+  <g data-step-id="assign_colleague">
+    <rect x="495" y="268" width="250" height="64" rx="8" class="box step"/>
+    <text x="620" y="295" class="n" text-anchor="middle">指派同事并同步构思</text>
+    <text x="620" y="317" class="sub" text-anchor="middle">写入需求说明，本人转交跟进</text>
+    <text x="632" y="359" class="label muted" text-anchor="start">流转至同事</text>
+  </g>
+
+  <g data-step-id="trigger_assigned">
+    <rect x="495" y="377" width="250" height="42" rx="21" class="box start"/>
+    <text x="620" y="404" class="n white" text-anchor="middle">监听到指派给自己的任务</text>
+    <text x="620" y="437" class="sub" text-anchor="middle">团队成员视角 · work.example.com 轮询</text>
+  </g>
+
+  <g data-step-id="worktree">
+    <rect x="105" y="366" width="330" height="64" rx="8" class="box step"/>
+    <text x="270" y="393" class="n" text-anchor="middle">在 feature 建 worktree 与新会话</text>
+    <text x="270" y="415" class="sub" text-anchor="middle">自动流转 Jira 为开发中，会话带编号</text>
+  </g>
+
+  <g data-step-id="feature_design">
+    <rect x="105" y="454" width="330" height="58" rx="8" class="box step"/>
+    <text x="270" y="479" class="n" text-anchor="middle">编写功能设计文档</text>
+    <text x="270" y="500" class="sub" text-anchor="middle">存仓库指定目录，评论路径至 Jira</text>
+  </g>
+
+  <g data-step-id="dev_doc">
+    <rect x="105" y="534" width="330" height="58" rx="8" class="box step"/>
+    <text x="270" y="559" class="n" text-anchor="middle">编写开发文档（技术方案）</text>
+    <text x="270" y="580" class="sub" text-anchor="middle">存仓库指定目录，评论路径至 Jira</text>
+  </g>
+
+  <g data-step-id="implement">
+    <rect x="105" y="614" width="330" height="64" rx="8" class="box step"/>
+    <text x="270" y="641" class="n" text-anchor="middle">功能开发与代码质量自检</text>
+    <text x="270" y="663" class="sub" text-anchor="middle">Commit 关联任务编号，补单测并检 diff</text>
+  </g>
+
+  <g data-step-id="verify">
+    <rect x="105" y="700" width="330" height="60" rx="8" class="box step"/>
+    <text x="270" y="726" class="n" text-anchor="middle">构建插件并部署到 bi.feature</text>
+    <text x="270" y="747" class="sub" text-anchor="middle">按设计方案与验收标准实机验收</text>
+  </g>
+
+  <g data-step-id="verify_ok">
+    <polygon points="270,786 392,820 270,854 148,820" class="diamond"/>
+    <text x="270" y="826" class="n" text-anchor="middle">实机验收通过？</text>
+    <text x="108" y="810" class="label retry" text-anchor="middle">否，返修</text>
+    <text x="456" y="810" class="label main" text-anchor="middle">是，进入收尾</text>
+  </g>
+
+  <!-- Nodes: Column 2 -->
+  <g data-step-id="user_doc">
+    <rect x="855" y="130" width="320" height="58" rx="8" class="box step"/>
+    <text x="1015" y="155" class="n" text-anchor="middle">整理使用文档</text>
+    <text x="1015" y="176" class="sub" text-anchor="middle">存仓库指定目录，评论路径与截图至 Jira</text>
+  </g>
+
+  <g data-step-id="scan">
+    <rect x="855" y="210" width="320" height="58" rx="8" class="box step"/>
+    <text x="1015" y="235" class="n" text-anchor="middle">OpenCodeReview 代码质量审查</text>
+    <text x="1015" y="256" class="sub" text-anchor="middle">本地静态扫描与高危风险排查</text>
+  </g>
+
+  <g data-step-id="scan_ok">
+    <polygon points="1015,290 1135,322 1015,354 895,322" class="diamond"/>
+    <text x="1015" y="328" class="n" text-anchor="middle">发现高危问题？</text>
+    <text x="1178" y="312" class="label retry" text-anchor="middle">是</text>
+    <text x="948" y="373" class="label main" text-anchor="middle">否，高危清零</text>
+  </g>
+
+  <g data-step-id="fix_risk">
+    <rect x="1225" y="292" width="235" height="60" rx="8" class="box hold"/>
+    <text x="1342" y="318" class="n" text-anchor="middle">修复高危并复验</text>
+    <text x="1342" y="339" class="sub" text-anchor="middle">改已验收代码须重部署复验</text>
+    <text x="1260" y="230" class="label retry" text-anchor="middle">重新扫描</text>
+  </g>
+
+  <g data-step-id="confirm_merge">
+    <polygon points="1015,386 1150,420 1015,454 880,420" class="diamond"/>
+    <text x="1015" y="426" class="n" text-anchor="middle">确认推送到 feature？</text>
+    <text x="1186" y="410" class="label main" text-anchor="middle">否</text>
+    <text x="948" y="484" class="label main" text-anchor="middle">是，确认合入</text>
+  </g>
+
+  <g data-step-id="keep_experiment">
+    <rect x="1225" y="388" width="235" height="64" rx="8" class="box hold"/>
+    <text x="1342" y="415" class="n" text-anchor="middle">保留实验分支，不推主线</text>
+    <text x="1342" y="437" class="sub" text-anchor="middle">评论分支名至 Jira，按需归档</text>
+  </g>
+
+  <g data-step-id="check_feature">
+    <polygon points="1015,512 1145,546 1015,580 885,546" class="diamond"/>
+    <text x="1015" y="552" class="n" text-anchor="middle">本地 feature 干净？</text>
+    <text x="1184" y="536" class="label main" text-anchor="middle">否</text>
+    <text x="1028" y="598" class="label main" text-anchor="start">是</text>
+  </g>
+
+  <g data-step-id="dirty_feature">
+    <rect x="1225" y="516" width="235" height="60" rx="8" class="box hold"/>
+    <text x="1342" y="542" class="n" text-anchor="middle">暂停，通知你判断</text>
+    <text x="1342" y="563" class="sub" text-anchor="middle">列出未提交改动，保留现场</text>
+    <text x="1215" y="476" class="label retry" text-anchor="middle">按决定处理后复查</text>
+  </g>
+
+  <g data-step-id="merge_push">
+    <rect x="855" y="608" width="320" height="60" rx="8" class="box step"/>
+    <text x="1015" y="634" class="n" text-anchor="middle">合并并推送 feature 分支</text>
+    <text x="1015" y="655" class="sub" text-anchor="middle">先合本地 feature，再拉取远程合并推送</text>
+  </g>
+
+  <g data-step-id="transition">
+    <rect x="855" y="690" width="320" height="60" rx="8" class="box step"/>
+    <text x="1015" y="716" class="n" text-anchor="middle">自动流转 Jira 任务状态</text>
+    <text x="1015" y="737" class="sub" text-anchor="middle">评论验收结论与文档路径，回读确认</text>
+  </g>
+
+  <g data-step-id="cleanup">
+    <rect x="855" y="772" width="320" height="58" rx="8" class="box step"/>
+    <text x="1015" y="797" class="n" text-anchor="middle">清理 worktree、归档会话</text>
+    <text x="1015" y="818" class="sub" text-anchor="middle">停止该任务后续自动工时登记</text>
+  </g>
+
+  <g data-step-id="done">
+    <rect x="905" y="854" width="220" height="42" rx="21" class="box end"/>
+    <text x="1015" y="881" class="n white" text-anchor="middle">需求交付完成</text>
+  </g>
+
+  <!-- Nodes: Stage 03 Daily Worklog Cron -->
+  <g data-step-id="worklog_cron">
+    <rect x="68" y="1020" width="186" height="44" rx="22" class="box start"/>
+    <text x="161" y="1048" class="n white" text-anchor="middle">工作日 17:30 触发</text>
+  </g>
+
+  <g data-step-id="worklog_collect">
+    <rect x="286" y="1010" width="274" height="64" rx="8" class="box step"/>
+    <text x="423" y="1038" class="n" text-anchor="middle">汇总当日活跃任务进展</text>
+    <text x="423" y="1059" class="sub" text-anchor="middle">采集 Git 提交、会话产出与权重</text>
+  </g>
+
+  <g data-step-id="worklog_normalize">
+    <rect x="592" y="1010" width="284" height="64" rx="8" class="box step"/>
+    <text x="734" y="1038" class="n" text-anchor="middle">校准当日 8 小时总额与去重</text>
+    <text x="734" y="1059" class="sub" text-anchor="middle">扣减已记工时，按权重拆齐约 8h</text>
+  </g>
+
+  <g data-step-id="worklog_post">
+    <rect x="908" y="1010" width="276" height="64" rx="8" class="box step"/>
+    <text x="1046" y="1038" class="n" text-anchor="middle">静默写入 work.example.com</text>
+    <text x="1046" y="1059" class="sub" text-anchor="middle">自动登记 Worklog 摘要并回读</text>
+  </g>
+
+  <g data-step-id="worklog_fail">
+    <rect x="1242" y="1010" width="228" height="64" rx="8" class="box hold"/>
+    <text x="1356" y="1038" class="n" text-anchor="middle">仅失败/过期时提醒</text>
+    <text x="1356" y="1059" class="sub" text-anchor="middle">保留草稿，续期 Cookie 后补录</text>
+    <text x="1213" y="1031" class="label retry onband" text-anchor="middle">失败</text>
+  </g>
+</svg>

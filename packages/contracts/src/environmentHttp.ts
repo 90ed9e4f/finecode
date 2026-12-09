@@ -83,6 +83,113 @@ import {
 } from "./orchestrationV2.ts";
 import { Project, ProjectMutation, ProjectSnapshot } from "./project.ts";
 import {
+  FineHarnessStatus,
+  FineHarnessSyncInput,
+  FineHostLogsInput,
+  FineHostLogsResult,
+  FineDockerStackActionInput,
+  FineDockerStackActionResult,
+  FineDockerStackStatusInput,
+  FineDockerStackStatusResult,
+  FineDockerUpgradeDoraInput,
+  FineDockerUpgradeDoraResult,
+  FineDockerUpgradeJarsInput,
+  FineDockerUpgradeJarsResult,
+  FineHostEnvironmentDeleteInput,
+  FineHostEnvironmentListResult,
+  FineHostEnvironmentSetDefaultInput,
+  FineHostEnvironmentUpsertInput,
+  FineHostParseComposeInput,
+  FineHostParseComposeResult,
+  FineHostProbeInput,
+  FineHostProbeResult,
+  FineHostProfile,
+  FineHostProfileUpdateInput,
+  FineHostThreadSelectInput,
+  FineJiraAccount,
+  FineJiraAccountIdInput,
+  FineJiraAccountUpsertInput,
+  FineJiraActionOk,
+  FineJiraAddCommentInput,
+  FineJiraAddWorklogInput,
+  FineJiraAddWorklogResult,
+  FineJiraAssignInput,
+  FineJiraAssignableUsersInput,
+  FineJiraAssignableUsersResult,
+  FineJiraAttachmentDataInput,
+  FineJiraAttachmentDataResult,
+  FineJiraBugRound,
+  FineJiraCreateIssueInput,
+  FineJiraCreateIssueResult,
+  FineJiraCreateMetaInput,
+  FineJiraCreateMetaResult,
+  FineJiraDeleteFeatureProfileInput,
+  FineJiraListWorklogsInput,
+  FineJiraListWorklogsResult,
+  FineJiraProjectFeatureProfile,
+  FineJiraRunWorklogInput,
+  FineJiraRunWorklogResult,
+  FineJiraStartRoundInput,
+  FineJiraUpdateRoundInput,
+  FineJiraUpdateWorklogConfigInput,
+  FineJiraUploadAttachmentsInput,
+  FineJiraUploadAttachmentsResult,
+  FineJiraUpsertFeatureProfileInput,
+  FineJiraWorklogStatus,
+  FineJiraFavouriteFiltersResult,
+  FineJiraIssueDetail,
+  FineJiraIssueDetailInput,
+  FineJiraLinkThreadInput,
+  FineJiraUnbindThreadInput,
+  FineJiraMarkReadInput,
+  FineJiraOverviewInput,
+  FineJiraOverviewResult,
+  FineJiraPollNowInput,
+  FineJiraProjectRule,
+  FineJiraRuleIdInput,
+  FineJiraRuleUpsertInput,
+  FineJiraTestJqlInput,
+  FineJiraTestJqlResult,
+  FineJiraTransitionInput,
+  FineKmsConfigUpdateInput,
+  FineKmsMarkReadInput,
+  FineKmsOverviewInput,
+  FineKmsOverviewResult,
+  FineKmsProbeInput,
+  FineKmsProbeResult,
+  FineKmsScanNowInput,
+  FineKmsSearchUsersInput,
+  FineKmsSearchUsersResult,
+  FineKnowledgeSearchInput,
+  FineKnowledgeSearchResult,
+  FinePluginBootstrapInput,
+  FinePluginBootstrapResult,
+  FinePluginDeployInput,
+  FinePluginDeployResult,
+  FinePluginScaffoldInput,
+  FinePluginScaffoldResult,
+  FinePluginVerifyBuildInput,
+  FinePluginVerifyBuildResult,
+  FineProjectBuildConfigResult,
+  FineProjectBuildConfigUpdateInput,
+  FineProjectStatusInput,
+  FineProjectStatusResult,
+  FineSkillAdoptInput,
+  FineSkillAdoptResult,
+  FineSkillDeleteInput,
+  FineSkillDetailInput,
+  FineSkillDetailResult,
+  FineSkillDoctorFixInput,
+  FineSkillDoctorFixResult,
+  FineSkillToggleTargetInput,
+  FineSkillsConfigUpdateInput,
+  FineSkillsOverviewInput,
+  FineSkillsOverviewResult,
+  FineSkillsTargetDeleteInput,
+  FineSkillsTargetUpsertInput,
+  FineToolchainDoctorResult,
+} from "./finecode.ts";
+import {
   PullRequestDiffInput,
   PullRequestDiffResult,
   PullRequestOperationError,
@@ -1100,6 +1207,550 @@ class EnvironmentWebhooksHttpApi extends HttpApiGroup.make("webhooks")
   .add(HttpApiEndpoint.get("webhookGet", WEBHOOK_PATH, webhookEndpoint))
   .annotate(HttpApi.RedactedNames, { params: ["token"] }) {}
 
+class EnvironmentFineCodeHttpApi extends HttpApiGroup.make("finecode")
+  .add(
+    HttpApiEndpoint.get("toolchainDoctor", "/api/finecode/toolchain", {
+      headers: OptionalBearerHeaders,
+      success: FineToolchainDoctorResult,
+      error: EnvironmentScopedOperationErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("scaffoldPlugin", "/api/finecode/scaffold", {
+      headers: OptionalBearerHeaders,
+      payload: FinePluginScaffoldInput,
+      success: FinePluginScaffoldResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("projectStatus", "/api/finecode/project-status", {
+      headers: OptionalBearerHeaders,
+      payload: FineProjectStatusInput,
+      success: FineProjectStatusResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("updateProjectBuildConfig", "/api/finecode/project-build-config", {
+      headers: OptionalBearerHeaders,
+      payload: FineProjectBuildConfigUpdateInput,
+      success: FineProjectBuildConfigResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("updateHostProfile", "/api/finecode/host-profile", {
+      headers: OptionalBearerHeaders,
+      payload: FineHostProfileUpdateInput,
+      success: FineHostProfile,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("upsertHostEnvironment", "/api/finecode/host-environment/upsert", {
+      headers: OptionalBearerHeaders,
+      payload: FineHostEnvironmentUpsertInput,
+      success: FineHostEnvironmentListResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("deleteHostEnvironment", "/api/finecode/host-environment/delete", {
+      headers: OptionalBearerHeaders,
+      payload: FineHostEnvironmentDeleteInput,
+      success: FineHostEnvironmentListResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "setDefaultHostEnvironment",
+      "/api/finecode/host-environment/set-default",
+      {
+        headers: OptionalBearerHeaders,
+        payload: FineHostEnvironmentSetDefaultInput,
+        success: FineHostEnvironmentListResult,
+        error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+      },
+    ).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "selectThreadHostEnvironment",
+      "/api/finecode/host-environment/select-thread",
+      {
+        headers: OptionalBearerHeaders,
+        payload: FineHostThreadSelectInput,
+        success: FineHostEnvironmentListResult,
+        error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+      },
+    ).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("parseComposeFile", "/api/finecode/host-environment/parse-compose", {
+      headers: OptionalBearerHeaders,
+      payload: FineHostParseComposeInput,
+      success: FineHostParseComposeResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("dockerStackStatus", "/api/finecode/docker/status", {
+      headers: OptionalBearerHeaders,
+      payload: FineDockerStackStatusInput,
+      success: FineDockerStackStatusResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("dockerDeployStack", "/api/finecode/docker/deploy", {
+      headers: OptionalBearerHeaders,
+      payload: FineDockerStackActionInput,
+      success: FineDockerStackActionResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("dockerStopStack", "/api/finecode/docker/stop", {
+      headers: OptionalBearerHeaders,
+      payload: FineDockerStackActionInput,
+      success: FineDockerStackActionResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("dockerUpgradeJars", "/api/finecode/docker/upgrade-jars", {
+      headers: OptionalBearerHeaders,
+      payload: FineDockerUpgradeJarsInput,
+      success: FineDockerUpgradeJarsResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("dockerUpgradeDora", "/api/finecode/docker/upgrade-dora", {
+      headers: OptionalBearerHeaders,
+      payload: FineDockerUpgradeDoraInput,
+      success: FineDockerUpgradeDoraResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("probeHost", "/api/finecode/host-probe", {
+      headers: OptionalBearerHeaders,
+      payload: FineHostProbeInput,
+      success: FineHostProbeResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("bootstrapProject", "/api/finecode/project-bootstrap", {
+      headers: OptionalBearerHeaders,
+      payload: FinePluginBootstrapInput,
+      success: FinePluginBootstrapResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("verifyAndBuild", "/api/finecode/verify-build", {
+      headers: OptionalBearerHeaders,
+      payload: FinePluginVerifyBuildInput,
+      success: FinePluginVerifyBuildResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("deployPlugin", "/api/finecode/deploy", {
+      headers: OptionalBearerHeaders,
+      payload: FinePluginDeployInput,
+      success: FinePluginDeployResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("readHostLogs", "/api/finecode/host-logs", {
+      headers: OptionalBearerHeaders,
+      payload: FineHostLogsInput,
+      success: FineHostLogsResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("harnessStatus", "/api/finecode/harness-status", {
+      headers: OptionalBearerHeaders,
+      success: FineHarnessStatus,
+      error: EnvironmentScopedOperationErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("syncHarness", "/api/finecode/harness-sync", {
+      headers: OptionalBearerHeaders,
+      payload: FineHarnessSyncInput,
+      success: FineHarnessStatus,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("searchKnowledge", "/api/finecode/knowledge-search", {
+      headers: OptionalBearerHeaders,
+      payload: FineKnowledgeSearchInput,
+      success: FineKnowledgeSearchResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraOverview", "/api/finecode/jira/overview", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraOverviewInput,
+      success: FineJiraOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraUpsertAccount", "/api/finecode/jira/account/upsert", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraAccountUpsertInput,
+      success: FineJiraAccount,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraDeleteAccount", "/api/finecode/jira/account/delete", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraAccountIdInput,
+      success: FineJiraActionOk,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraProbeAccount", "/api/finecode/jira/account/probe", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraAccountIdInput,
+      success: FineJiraAccount,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraFavouriteFilters", "/api/finecode/jira/account/filters", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraAccountIdInput,
+      success: FineJiraFavouriteFiltersResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraUpsertRule", "/api/finecode/jira/rule/upsert", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraRuleUpsertInput,
+      success: FineJiraProjectRule,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraDeleteRule", "/api/finecode/jira/rule/delete", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraRuleIdInput,
+      success: FineJiraActionOk,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraTestJql", "/api/finecode/jira/jql/test", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraTestJqlInput,
+      success: FineJiraTestJqlResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraPollNow", "/api/finecode/jira/poll", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraPollNowInput,
+      success: FineJiraOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraMarkRead", "/api/finecode/jira/mark-read", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraMarkReadInput,
+      success: FineJiraActionOk,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraIssueDetail", "/api/finecode/jira/issue/detail", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraIssueDetailInput,
+      success: FineJiraIssueDetail,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraAttachmentData", "/api/finecode/jira/issue/attachment", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraAttachmentDataInput,
+      success: FineJiraAttachmentDataResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraUploadAttachments", "/api/finecode/jira/issue/attachments", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraUploadAttachmentsInput,
+      success: FineJiraUploadAttachmentsResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraAddComment", "/api/finecode/jira/issue/comment", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraAddCommentInput,
+      success: FineJiraActionOk,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraTransitionIssue", "/api/finecode/jira/issue/transition", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraTransitionInput,
+      success: FineJiraActionOk,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraAssignIssue", "/api/finecode/jira/issue/assign", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraAssignInput,
+      success: FineJiraActionOk,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraAssignableUsers", "/api/finecode/jira/issue/assignable", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraAssignableUsersInput,
+      success: FineJiraAssignableUsersResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraLinkThread", "/api/finecode/jira/issue/link-thread", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraLinkThreadInput,
+      success: FineJiraActionOk,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraUnbindThread", "/api/finecode/jira/issue/unbind-thread", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraUnbindThreadInput,
+      success: FineJiraActionOk,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraStartRound", "/api/finecode/jira/issue/round/start", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraStartRoundInput,
+      success: FineJiraBugRound,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraUpdateRound", "/api/finecode/jira/issue/round/update", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraUpdateRoundInput,
+      success: FineJiraBugRound,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraCreateMeta", "/api/finecode/jira/create-meta", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraCreateMetaInput,
+      success: FineJiraCreateMetaResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraCreateIssue", "/api/finecode/jira/issue/create", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraCreateIssueInput,
+      success: FineJiraCreateIssueResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraListWorklogs", "/api/finecode/jira/issue/worklogs", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraListWorklogsInput,
+      success: FineJiraListWorklogsResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraAddWorklog", "/api/finecode/jira/issue/worklog", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraAddWorklogInput,
+      success: FineJiraAddWorklogResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraUpdateWorklogConfig", "/api/finecode/jira/worklog/config", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraUpdateWorklogConfigInput,
+      success: FineJiraWorklogStatus,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraRunDailyWorklog", "/api/finecode/jira/worklog/run", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraRunWorklogInput,
+      success: FineJiraRunWorklogResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraUpsertFeatureProfile", "/api/finecode/jira/feature-profile/upsert", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraUpsertFeatureProfileInput,
+      success: FineJiraProjectFeatureProfile,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("jiraDeleteFeatureProfile", "/api/finecode/jira/feature-profile/delete", {
+      headers: OptionalBearerHeaders,
+      payload: FineJiraDeleteFeatureProfileInput,
+      success: FineJiraActionOk,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("skillsOverview", "/api/finecode/skills/overview", {
+      headers: OptionalBearerHeaders,
+      payload: FineSkillsOverviewInput,
+      success: FineSkillsOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("skillDetail", "/api/finecode/skills/detail", {
+      headers: OptionalBearerHeaders,
+      payload: FineSkillDetailInput,
+      success: FineSkillDetailResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("skillsUpdateConfig", "/api/finecode/skills/config", {
+      headers: OptionalBearerHeaders,
+      payload: FineSkillsConfigUpdateInput,
+      success: FineSkillsOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("skillsUpsertTarget", "/api/finecode/skills/targets/upsert", {
+      headers: OptionalBearerHeaders,
+      payload: FineSkillsTargetUpsertInput,
+      success: FineSkillsOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("skillsDeleteTarget", "/api/finecode/skills/targets/delete", {
+      headers: OptionalBearerHeaders,
+      payload: FineSkillsTargetDeleteInput,
+      success: FineSkillsOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("skillToggleTarget", "/api/finecode/skills/toggle", {
+      headers: OptionalBearerHeaders,
+      payload: FineSkillToggleTargetInput,
+      success: FineSkillsOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("skillAdopt", "/api/finecode/skills/adopt", {
+      headers: OptionalBearerHeaders,
+      payload: FineSkillAdoptInput,
+      success: FineSkillAdoptResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("skillDelete", "/api/finecode/skills/delete", {
+      headers: OptionalBearerHeaders,
+      payload: FineSkillDeleteInput,
+      success: FineSkillsOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("skillsDoctorFix", "/api/finecode/skills/doctor/fix", {
+      headers: OptionalBearerHeaders,
+      payload: FineSkillDoctorFixInput,
+      success: FineSkillDoctorFixResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("kmsOverview", "/api/finecode/kms/overview", {
+      headers: OptionalBearerHeaders,
+      payload: FineKmsOverviewInput,
+      success: FineKmsOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("kmsUpdateConfig", "/api/finecode/kms/config", {
+      headers: OptionalBearerHeaders,
+      payload: FineKmsConfigUpdateInput,
+      success: FineKmsOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("kmsProbe", "/api/finecode/kms/probe", {
+      headers: OptionalBearerHeaders,
+      payload: FineKmsProbeInput,
+      success: FineKmsProbeResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("kmsSearchUsers", "/api/finecode/kms/users/search", {
+      headers: OptionalBearerHeaders,
+      payload: FineKmsSearchUsersInput,
+      success: FineKmsSearchUsersResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("kmsScanNow", "/api/finecode/kms/scan", {
+      headers: OptionalBearerHeaders,
+      payload: FineKmsScanNowInput,
+      success: FineKmsOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("kmsMarkRead", "/api/finecode/kms/mark-read", {
+      headers: OptionalBearerHeaders,
+      payload: FineKmsMarkReadInput,
+      success: FineKmsOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  ) {}
+
 export class EnvironmentHttpApi extends HttpApi.make("environment")
   .add(EnvironmentMetadataHttpApi)
   .add(EnvironmentAuthHttpApi)
@@ -1110,4 +1761,5 @@ export class EnvironmentHttpApi extends HttpApi.make("environment")
   .add(EnvironmentVoiceHttpApi)
   .add(EnvironmentConnectHttpApi)
   .add(EnvironmentWebhooksHttpApi)
-  .add(EnvironmentPeerLinkHttpApi) {}
+  .add(EnvironmentPeerLinkHttpApi)
+  .add(EnvironmentFineCodeHttpApi) {}

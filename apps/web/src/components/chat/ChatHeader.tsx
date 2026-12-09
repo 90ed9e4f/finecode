@@ -12,7 +12,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, Var } from "gt-react";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, Link2Icon } from "lucide-react";
 import {
   memo,
   useEffect,
@@ -44,6 +44,7 @@ import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { useClientSettings } from "../../hooks/useSettings";
 import { GuestShareIndicator } from "./GuestShareControls";
+import { openJiraWorkbench, useThreadJiraBinding } from "../finecode/finecodeBus";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 interface ChatHeaderProps {
@@ -97,6 +98,7 @@ export const ChatHeader = memo(function ChatHeader({
     AuthOrchestrationOperateScope,
   );
   const canShareWithGuest = useAtomValue(canShareWithGuestAtom(activeThreadEnvironmentId));
+  const jiraBinding = useThreadJiraBinding(isServerThread ? activeThreadId : null);
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
     reportFailure: false,
   });
@@ -255,7 +257,7 @@ export const ChatHeader = memo(function ChatHeader({
       ref={breadcrumbContainerRef}
       className={cn(
         "flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
-        rightPanelOpen ? "pr-10" : "pr-24",
+        rightPanelOpen ? "pr-10" : "pr-60",
       )}
       onContextMenu={handleHeaderContextMenu}
     >
@@ -390,6 +392,36 @@ export const ChatHeader = memo(function ChatHeader({
               <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
             </SharedTooltipTrigger>
           )}
+          {renamingTitle === null && jiraBinding ? (
+            <SharedTooltipTrigger
+              render={
+                <button
+                  type="button"
+                  onClick={() =>
+                    openJiraWorkbench({
+                      mode: jiraBinding.workflowKind === "feature" ? "feature" : "bug",
+                      tab: "tasks",
+                      environmentId: activeThreadEnvironmentId,
+                      projectId: activeProject?.id ?? null,
+                      selectedIssue: {
+                        accountId: jiraBinding.accountId,
+                        issueKey: jiraBinding.issueKey,
+                      },
+                    })
+                  }
+                  className="ml-1 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-border/80 bg-muted/40 px-1.5 py-0.5 font-mono text-2xs font-medium text-foreground transition-colors [-webkit-app-region:no-drag] hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                />
+              }
+              label={
+                jiraBinding.summary
+                  ? `${jiraBinding.issueKey} ${jiraBinding.summary}`
+                  : gt("Open bound Jira task {key}", { key: jiraBinding.issueKey })
+              }
+            >
+              <Link2Icon className="size-3 text-muted-foreground" />
+              <span>{jiraBinding.issueKey}</span>
+            </SharedTooltipTrigger>
+          ) : null}
           {renamingTitle === null && activeThreadLinkOrigin ? (
             <SharedTooltipTrigger
               render={<Badge variant="info" size="sm" />}

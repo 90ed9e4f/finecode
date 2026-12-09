@@ -1,4 +1,5 @@
 import { startFileDrag } from "./methods/fileDrag.ts";
+import { captureSsoCookies } from "./methods/ssoCookies.ts";
 import * as Effect from "effect/Effect";
 
 import { receiveProviderAuthCallback, cancelProviderAuthCallback } from "./methods/providerAuth.ts";
@@ -40,6 +41,7 @@ import {
   installUpdate,
   setUpdateChannel,
 } from "./methods/updates.ts";
+import { getLocalBuildState } from "./methods/localBuild.ts";
 import {
   getAppBranding,
   getDatabaseMigrationProgress,
@@ -52,6 +54,7 @@ import {
   getWindowFullscreenState,
   openExternal,
   readMedia,
+  relaunchApp,
   restartAudioService,
   openSystemSettings,
   checkSystemPermission,
@@ -120,6 +123,9 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(getLocalEnvironmentBearerToken);
 
   yield* ipc.handle(startFileDrag);
+  yield* ipc.handle(captureSsoCookies);
+  yield* ipc.handle(getLocalBuildState);
+  yield* ipc.handle(relaunchApp);
   yield* ipc.handle(restartAudioService);
   yield* ipc.handle(getClientSettings);
   yield* ipc.handle(setClientSettings);

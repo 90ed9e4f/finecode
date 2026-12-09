@@ -974,6 +974,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     desktopOnly: true,
   },
   {
+    id: "auto-restart-local-build",
+    title: msg("Auto-restart on local build"),
+    to: "/settings/general",
+    searchTerms: [msg("local build auto restart relaunch idle running threads self-hosting")],
+    desktopOnly: true,
+  },
+  {
     id: "text-generation-model",
     title: msg("Text generation model"),
     to: "/settings/threads",
