@@ -241,7 +241,7 @@ function FineJiraWorkbenchContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Jira refresh failed"),
+        title: gt`Jira refresh failed`,
         description: outcome.error,
       });
       return;
@@ -249,7 +249,7 @@ function FineJiraWorkbenchContent({
     await loadOverview();
     toastManager.add({
       type: "success",
-      title: gt("Jira tasks refreshed"),
+      title: gt`Jira tasks refreshed`,
     });
   };
 
@@ -269,7 +269,7 @@ function FineJiraWorkbenchContent({
     if (!targetProjectId) {
       toastManager.add({
         type: "error",
-        title: gt("No project available to start a thread"),
+        title: gt`No project available to start a thread`,
       });
       return;
     }
@@ -312,7 +312,7 @@ function FineJiraWorkbenchContent({
       closeJiraWorkbench();
       toastManager.add({
         type: "success",
-        title: gt("Started thread for Jira task"),
+        title: gt`Started thread for Jira task`,
         description: detail.key,
       });
     } catch (error) {
@@ -336,7 +336,7 @@ function FineJiraWorkbenchContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to add comment"),
+        title: gt`Failed to add comment`,
         description: outcome.error,
       });
       return;
@@ -347,7 +347,7 @@ function FineJiraWorkbenchContent({
       issueKey: detail.key,
     });
     if (refreshed.ok) setDetail(refreshed.value);
-    toastManager.add({ type: "success", title: gt("Comment posted to Jira") });
+    toastManager.add({ type: "success", title: gt`Comment posted to Jira` });
   };
 
   const handleSubmitTransition = async () => {
@@ -359,7 +359,7 @@ function FineJiraWorkbenchContent({
       if (field.required && !rawValue && !field.hasDefaultValue) {
         toastManager.add({
           type: "error",
-          title: gt("Missing required transition field"),
+          title: gt`Missing required transition field`,
           description: field.name,
         });
         return;
@@ -397,7 +397,7 @@ function FineJiraWorkbenchContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Transition failed"),
+        title: gt`Transition failed`,
         description: outcome.error,
       });
       return;
@@ -414,7 +414,7 @@ function FineJiraWorkbenchContent({
     await loadOverview();
     toastManager.add({
       type: "success",
-      title: gt("Jira task transitioned"),
+      title: gt`Jira task transitioned`,
       description: `${detail.key} → ${activeTransition.toStatus}`,
     });
   };
@@ -444,7 +444,7 @@ function FineJiraWorkbenchContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to update assignee"),
+        title: gt`Failed to update assignee`,
         description: outcome.error,
       });
       return;
@@ -457,7 +457,7 @@ function FineJiraWorkbenchContent({
     });
     if (refreshed.ok) setDetail(refreshed.value);
     await loadOverview();
-    toastManager.add({ type: "success", title: gt("Assignee updated") });
+    toastManager.add({ type: "success", title: gt`Assignee updated` });
   };
 
   const handlePreviewAttachment = async (
@@ -478,7 +478,7 @@ function FineJiraWorkbenchContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to load attachment"),
+        title: gt`Failed to load attachment`,
         description: outcome.error,
       });
       return;
@@ -587,7 +587,7 @@ function FineJiraWorkbenchContent({
                     onValueChange={(value) => setFilterProjectId(value ?? "all")}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder={gt("All projects")} />
+                      <SelectValue placeholder={gt`All projects`} />
                     </SelectTrigger>
                     <SelectPopup>
                       <SelectItem value="all">
@@ -608,7 +608,7 @@ function FineJiraWorkbenchContent({
                     onValueChange={(value) => setFilterAccountId(value ?? "all")}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder={gt("All Jira sites")} />
+                      <SelectValue placeholder={gt`All Jira sites`} />
                     </SelectTrigger>
                     <SelectPopup>
                       <SelectItem value="all">
@@ -627,7 +627,7 @@ function FineJiraWorkbenchContent({
                   <Input
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
-                    placeholder={gt("Search key, title, or plugin ID...")}
+                    placeholder={gt`Search key, title, or plugin ID...`}
                   />
                 </div>
 
@@ -767,7 +767,7 @@ function FineJiraWorkbenchContent({
                         </div>
                         <div className="flex flex-wrap gap-x-3 gap-y-1 text-2xs text-muted-foreground">
                           <span>
-                            <T>Assignee</T>: {detail.assignee ?? gt("Unassigned")}
+                            <T>Assignee</T>: {detail.assignee ?? gt`Unassigned`}
                           </span>
                           <span>
                             <T>Reporter</T>: {detail.reporter ?? "-"}
@@ -872,7 +872,7 @@ function FineJiraWorkbenchContent({
                                       }
                                     >
                                       <SelectTrigger>
-                                        <SelectValue placeholder={gt("Select value")} />
+                                        <SelectValue placeholder={gt`Select value`} />
                                       </SelectTrigger>
                                       <SelectPopup>
                                         {field.allowedValues.map((opt) => (
@@ -892,9 +892,7 @@ function FineJiraWorkbenchContent({
                                         }))
                                       }
                                       placeholder={
-                                        field.schemaType === "user"
-                                          ? gt("Jira username")
-                                          : field.name
+                                        field.schemaType === "user" ? gt`Jira username` : field.name
                                       }
                                     />
                                   )}
@@ -908,7 +906,7 @@ function FineJiraWorkbenchContent({
                                   rows={2}
                                   value={transitionComment}
                                   onChange={(e) => setTransitionComment(e.target.value)}
-                                  placeholder={gt("Describe the fix, root cause, or test notes...")}
+                                  placeholder={gt`Describe the fix, root cause, or test notes...`}
                                 />
                               </div>
                               <div className="flex justify-end gap-1.5">
@@ -941,7 +939,7 @@ function FineJiraWorkbenchContent({
                           <Input
                             value={assigneeQuery}
                             onChange={(e) => void handleSearchAssignable(e.target.value)}
-                            placeholder={gt("Search assignable user by name or username...")}
+                            placeholder={gt`Search assignable user by name or username...`}
                           />
                         </div>
                         {assignableUsers.length > 0 ? (
@@ -1047,7 +1045,7 @@ function FineJiraWorkbenchContent({
                               >
                                 <div className="mb-1 flex items-center justify-between text-2xs text-muted-foreground">
                                   <span className="font-medium text-foreground">
-                                    {comment.author ?? gt("Unknown")}
+                                    {comment.author ?? gt`Unknown`}
                                   </span>
                                   <span>{comment.created.slice(0, 16).replace("T", " ")}</span>
                                 </div>
@@ -1063,7 +1061,7 @@ function FineJiraWorkbenchContent({
                             rows={2}
                             value={commentBody}
                             onChange={(e) => setCommentBody(e.target.value)}
-                            placeholder={gt("Write a comment to post on Jira...")}
+                            placeholder={gt`Write a comment to post on Jira...`}
                           />
                           <div className="flex justify-end">
                             <Button

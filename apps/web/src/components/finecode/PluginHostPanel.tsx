@@ -324,7 +324,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to switch debug environment"),
+        title: gt`Failed to switch debug environment`,
         description: outcome.error,
       });
       return;
@@ -349,7 +349,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to inspect Docker stack"),
+        title: gt`Failed to inspect Docker stack`,
         description: outcome.error,
       });
       return;
@@ -371,7 +371,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to deploy Docker environment"),
+        title: gt`Failed to deploy Docker environment`,
         description: outcome.error,
       });
       return;
@@ -381,7 +381,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     if (outcome.value.ok) {
       toastManager.add({
         type: "success",
-        title: gt("Docker stack deployed ({name})", { name: activeEnvironment.name }),
+        title: gt`Docker stack deployed (${{ name: activeEnvironment.name }})`,
         description: outcome.value.status.summary,
       });
       return;
@@ -393,10 +393,10 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     );
     toastManager.add({
       type: "warning",
-      title: gt("Docker deploy reported an issue"),
+      title: gt`Docker deploy reported an issue`,
       description: outcome.value.errorMessage ?? outcome.value.status.summary,
       actionProps: {
-        children: gt("Create thread to fix"),
+        children: gt`Create thread to fix`,
         onClick: () => void createFixThread(fixPrompt),
       },
       data: {
@@ -420,7 +420,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to stop Docker environment"),
+        title: gt`Failed to stop Docker environment`,
         description: outcome.error,
       });
       return;
@@ -430,8 +430,8 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     toastManager.add({
       type: outcome.value.ok ? "success" : "warning",
       title: outcome.value.ok
-        ? gt("Docker stack stopped ({name})", { name: activeEnvironment.name })
-        : gt("Docker stop reported an issue"),
+        ? gt`Docker stack stopped (${{ name: activeEnvironment.name }})`
+        : gt`Docker stop reported an issue`,
       description: outcome.value.errorMessage ?? outcome.value.status.summary,
     });
   };
@@ -448,7 +448,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Host probe failed"),
+        title: gt`Host probe failed`,
         description: outcome.error,
       });
       return;
@@ -465,7 +465,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to inject FineCode checks"),
+        title: gt`Failed to inject FineCode checks`,
         description: outcome.error,
       });
       return;
@@ -473,11 +473,11 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     await refreshStatus();
     toastManager.add({
       type: "success",
-      title: gt("FineCode plugin gates configured"),
+      title: gt`FineCode plugin gates configured`,
       description:
         outcome.value.writtenFiles.length > 0
           ? outcome.value.writtenFiles.join(", ")
-          : gt("All gate files are already in place."),
+          : gt`All gate files are already in place.`,
     });
   };
 
@@ -493,7 +493,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Plugin check failed"),
+        title: gt`Plugin check failed`,
         description: outcome.error,
       });
       return;
@@ -503,7 +503,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     if (outcome.value.ok) {
       toastManager.add({
         type: "success",
-        title: gt("Plugin checks & build passed"),
+        title: gt`Plugin checks & build passed`,
         description: outcome.value.artifactZipPath ?? outcome.value.buildOutputTail.slice(0, 140),
       });
       return;
@@ -514,10 +514,10 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     );
     toastManager.add({
       type: "warning",
-      title: gt("Plugin checks reported issues"),
+      title: gt`Plugin checks reported issues`,
       description: outcome.value.buildOutputTail.slice(0, 180) || outcome.value.issues[0]?.message,
       actionProps: {
-        children: gt("Create thread to fix"),
+        children: gt`Create thread to fix`,
         onClick: () => void createFixThread(fixPrompt),
       },
       data: {
@@ -542,7 +542,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Hot-deploy failed"),
+        title: gt`Hot-deploy failed`,
         description: outcome.error,
       });
       return;
@@ -555,10 +555,10 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
       );
       toastManager.add({
         type: "warning",
-        title: gt("Hot-deploy incomplete"),
+        title: gt`Hot-deploy incomplete`,
         description: outcome.value.errorMessage ?? outcome.value.steps.join(" → "),
         actionProps: {
-          children: gt("Create thread to fix"),
+          children: gt`Create thread to fix`,
           onClick: () => void createFixThread(fixPrompt),
         },
         data: {
@@ -572,7 +572,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     }
     toastManager.add({
       type: "success",
-      title: gt("Plugin hot-deployed to FineBI host"),
+      title: gt`Plugin hot-deployed to FineBI host`,
       description: outcome.value.steps.join(" → "),
     });
     if (outcome.value.previewUrl) {
@@ -596,7 +596,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to read host logs"),
+        title: gt`Failed to read host logs`,
         description: outcome.error,
       });
       return;
@@ -611,7 +611,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     store.setPrompt(props.composerDraftTarget, nextPrompt);
     toastManager.add({
       type: "success",
-      title: gt("Inserted issue details into composer"),
+      title: gt`Inserted issue details into composer`,
     });
   };
 
@@ -630,7 +630,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Harness sync failed"),
+        title: gt`Harness sync failed`,
         description: outcome.error,
       });
       return;
@@ -638,11 +638,8 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     await refreshStatus();
     toastManager.add({
       type: "success",
-      title: gt("FineCode Harness synchronized"),
-      description: gt("{skills} skills and {entries} API entries active.", {
-        skills: String(outcome.value.skillCount),
-        entries: String(outcome.value.knowledgeEntryCount),
-      }),
+      title: gt`FineCode Harness synchronized`,
+      description: gt`${{ skills: String(outcome.value.skillCount) }} skills and ${{ entries: String(outcome.value.knowledgeEntryCount) }} API entries active.`,
     });
   };
 
@@ -668,9 +665,9 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
     readonly label: string;
     readonly icon: typeof PlugZapIcon;
   }> = [
-    { id: "host", label: gt("Host Joint Debug"), icon: PlugZapIcon },
-    { id: "logs", label: gt("Host Logs"), icon: ScrollTextIcon },
-    { id: "harness", label: gt("Harness & SPI Search"), icon: BookOpenCheckIcon },
+    { id: "host", label: gt`Host Joint Debug`, icon: PlugZapIcon },
+    { id: "logs", label: gt`Host Logs`, icon: ScrollTextIcon },
+    { id: "harness", label: gt`Harness & SPI Search`, icon: BookOpenCheckIcon },
   ];
 
   return (
@@ -680,8 +677,8 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
           <PlugZapIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate text-xs font-medium text-foreground">
             {isPlugin && manifest
-              ? (manifest.name ?? manifest.pluginId ?? gt("Host debug"))
-              : gt("Host debug")}
+              ? (manifest.name ?? manifest.pluginId ?? gt`Host debug`)
+              : gt`Host debug`}
           </span>
           {isPlugin && manifest ? (
             <Badge size="sm" variant="outline">
@@ -700,8 +697,8 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
               if (isDockerEnv) void handleRefreshDockerStatus();
             }}
             disabled={busyAction !== null}
-            aria-label={gt("Refresh stack")}
-            title={gt("Refresh stack")}
+            aria-label={gt`Refresh stack`}
+            title={gt`Refresh stack`}
           >
             <RefreshCwIcon className="size-3.5" />
           </Button>
@@ -709,8 +706,8 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
             size="icon-xs"
             variant="ghost"
             onClick={openProjectEnvironmentSettings}
-            aria-label={gt("Manage project debug environments")}
-            title={gt("Manage project debug environments")}
+            aria-label={gt`Manage project debug environments`}
+            title={gt`Manage project debug environments`}
           >
             <Settings2Icon className="size-3.5" />
           </Button>
@@ -734,7 +731,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
                   if (value) void handleSelectEnvironment(value);
                 }}
               >
-                <SelectTrigger size="sm" aria-label={gt("Session debug environment")}>
+                <SelectTrigger size="sm" aria-label={gt`Session debug environment`}>
                   <SelectValue>
                     {activeEnvironment ? (
                       <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
@@ -742,7 +739,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
                         <span className="truncate">{activeEnvironment.name}</span>
                       </span>
                     ) : (
-                      gt("Select debug environment")
+                      gt`Select debug environment`
                     )}
                   </SelectValue>
                 </SelectTrigger>
@@ -752,7 +749,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
                       <span className="inline-flex items-center gap-1.5">
                         <span>{env.name}</span>
                         {env.id === status?.defaultEnvironmentId ? (
-                          <span className="text-2xs text-muted-foreground">({gt("Default")})</span>
+                          <span className="text-2xs text-muted-foreground">({gt`Default`})</span>
                         ) : null}
                       </span>
                     </SelectItem>
@@ -875,14 +872,14 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
                     <span className="font-medium text-foreground">{activeEnvironment.name}</span>
                     <Badge size="sm" variant="outline">
                       {activeEnvironment.mode === "docker"
-                        ? gt("Docker Compose")
+                        ? gt`Docker Compose`
                         : activeEnvironment.mode === "local"
-                          ? gt("Local")
-                          : gt("Remote")}
+                          ? gt`Local`
+                          : gt`Remote`}
                     </Badge>
                   </div>
                   <span className="font-mono text-2xs text-muted-foreground">
-                    {effectiveServerUrl || gt("No URL configured")}
+                    {effectiveServerUrl || gt`No URL configured`}
                   </span>
                 </div>
 
@@ -899,14 +896,14 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
                       <Badge size="sm" variant={dockerStatus.finebiHealthy ? "success" : "warning"}>
                         {formatServiceStatus(
                           "FineBI",
-                          dockerStatus.finebiHealthy ? gt("Online") : gt("Offline"),
+                          dockerStatus.finebiHealthy ? gt`Online` : gt`Offline`,
                         )}
                       </Badge>
                       {dockerStatus.aiHealthy !== null ? (
                         <Badge size="sm" variant={dockerStatus.aiHealthy ? "success" : "warning"}>
                           {formatServiceStatus(
                             "FineAI",
-                            dockerStatus.aiHealthy ? gt("Online") : gt("Offline"),
+                            dockerStatus.aiHealthy ? gt`Online` : gt`Offline`,
                           )}
                         </Badge>
                       ) : null}
@@ -917,7 +914,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
                         >
                           {formatServiceStatus(
                             "Parser",
-                            dockerStatus.parserHealthy ? gt("Online") : gt("Offline"),
+                            dockerStatus.parserHealthy ? gt`Online` : gt`Offline`,
                           )}
                         </Badge>
                       ) : null}
@@ -1262,7 +1259,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
                         void handleKnowledgeSearch();
                       }
                     }}
-                    placeholder={gt("e.g. CustomComponentProvider, DBAccessProvider, bi.vtape")}
+                    placeholder={gt`e.g. CustomComponentProvider, DBAccessProvider, bi.vtape`}
                   />
                 </div>
                 <Select

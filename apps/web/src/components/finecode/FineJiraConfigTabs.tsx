@@ -93,7 +93,7 @@ export function FineJiraAccountsTab({
     if (!name.trim() || !baseUrl.trim()) {
       toastManager.add({
         type: "error",
-        title: gt("Please enter account name and Jira URL"),
+        title: gt`Please enter account name and Jira URL`,
       });
       return;
     }
@@ -110,7 +110,7 @@ export function FineJiraAccountsTab({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to save Jira account"),
+        title: gt`Failed to save Jira account`,
         description: outcome.error,
       });
       return;
@@ -122,9 +122,7 @@ export function FineJiraAccountsTab({
     toastManager.add({
       type: outcome.value.status === "connected" ? "success" : "info",
       title:
-        outcome.value.status === "connected"
-          ? gt("Jira account connected")
-          : gt("Jira account saved"),
+        outcome.value.status === "connected" ? gt`Jira account connected` : gt`Jira account saved`,
       description:
         outcome.value.status === "connected"
           ? `${outcome.value.viewerDisplayName ?? outcome.value.viewerUsername ?? ""}`
@@ -140,7 +138,7 @@ export function FineJiraAccountsTab({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Connection test failed"),
+        title: gt`Connection test failed`,
         description: outcome.error,
       });
       return;
@@ -150,8 +148,8 @@ export function FineJiraAccountsTab({
       type: outcome.value.status === "connected" ? "success" : "warning",
       title:
         outcome.value.status === "connected"
-          ? gt("Connection verified")
-          : gt("Connection needs attention"),
+          ? gt`Connection verified`
+          : gt`Connection needs attention`,
       description:
         outcome.value.status === "connected"
           ? `${outcome.value.viewerDisplayName ?? outcome.value.viewerUsername ?? ""}`
@@ -185,7 +183,7 @@ export function FineJiraAccountsTab({
       if (!outcome.ok) {
         toastManager.add({
           type: "error",
-          title: gt("Failed to save SSO session"),
+          title: gt`Failed to save SSO session`,
           description: outcome.error,
         });
         return;
@@ -196,14 +194,14 @@ export function FineJiraAccountsTab({
       await onMutated();
       toastManager.add({
         type: "success",
-        title: gt("SSO sign-in succeeded"),
+        title: gt`SSO sign-in succeeded`,
         description: outcome.value.viewerDisplayName ?? outcome.value.viewerUsername ?? undefined,
       });
     } catch (error) {
       setBusy(null);
       toastManager.add({
         type: "error",
-        title: gt("SSO sign-in failed"),
+        title: gt`SSO sign-in failed`,
         description: error instanceof Error ? error.message : String(error),
       });
     }
@@ -217,7 +215,7 @@ export function FineJiraAccountsTab({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to remove Jira account"),
+        title: gt`Failed to remove Jira account`,
         description: outcome.error,
       });
       return;
@@ -339,7 +337,7 @@ export function FineJiraAccountsTab({
               id="fine-jira-acc-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={gt("e.g. Team Jira (jira.example.com)")}
+              placeholder={gt`e.g. Team Jira (jira.example.com)`}
             />
           </div>
 
@@ -389,7 +387,7 @@ export function FineJiraAccountsTab({
                   id="fine-jira-acc-user"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder={gt("Jira username")}
+                  placeholder={gt`Jira username`}
                 />
               </div>
               <div className="grid gap-1">
@@ -403,8 +401,8 @@ export function FineJiraAccountsTab({
                   onChange={(e) => setSecret(e.target.value)}
                   placeholder={
                     selected?.hasSecret
-                      ? gt("Saved (leave blank to keep existing)")
-                      : gt("Enter Jira password")
+                      ? gt`Saved (leave blank to keep existing)`
+                      : gt`Enter Jira password`
                   }
                 />
               </div>
@@ -440,8 +438,8 @@ export function FineJiraAccountsTab({
                   onChange={(e) => setSecret(e.target.value)}
                   placeholder={
                     selected?.hasSecret
-                      ? gt("Saved (leave blank to keep existing, or paste new Cookie header)")
-                      : gt("Paste JSESSIONID and SSO Cookie header")
+                      ? gt`Saved (leave blank to keep existing, or paste new Cookie header)`
+                      : gt`Paste JSESSIONID and SSO Cookie header`
                   }
                 />
               </div>
@@ -530,8 +528,8 @@ export function FineJiraRulesTab({
     if (!parsed) {
       toastManager.add({
         type: "warning",
-        title: gt("Could not extract JQL from link"),
-        description: gt("Paste a Jira search URL containing ?jql=..."),
+        title: gt`Could not extract JQL from link`,
+        description: gt`Paste a Jira search URL containing ?jql=...`,
       });
       return;
     }
@@ -547,12 +545,12 @@ export function FineJiraRulesTab({
       setAccountId(matchingAccount.id);
     }
     if (!ruleName.trim()) {
-      setRuleName(gt("POB plugin BUG queue"));
+      setRuleName(gt`POB plugin BUG queue`);
     }
     setPasteUrlInput("");
     toastManager.add({
       type: "success",
-      title: gt("Extracted JQL from Jira URL"),
+      title: gt`Extracted JQL from Jira URL`,
     });
   };
 
@@ -569,15 +567,13 @@ export function FineJiraRulesTab({
     const testAccount = accounts.find((a) => a.authType === "basic") ?? accounts[0];
     if (testAccount) setAccountId(testAccount.id);
     if (!ruleName.trim()) {
-      setRuleName(
-        pluginId ? `POB BUG (${pluginId.split(".").at(-1)})` : gt("POB plugin BUG queue"),
-      );
+      setRuleName(pluginId ? `POB BUG (${pluginId.split(".").at(-1)})` : gt`POB plugin BUG queue`);
     }
     toastManager.add({
       type: "success",
       title: pluginId
-        ? gt("Generated preset rule from plugin.xml")
-        : gt("Generated default POB BUG template"),
+        ? gt`Generated preset rule from plugin.xml`
+        : gt`Generated default POB BUG template`,
       description: pluginId ?? undefined,
     });
   };
@@ -590,7 +586,7 @@ export function FineJiraRulesTab({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to load Jira favourite filters"),
+        title: gt`Failed to load Jira favourite filters`,
         description: outcome.error,
       });
       return;
@@ -599,7 +595,7 @@ export function FineJiraRulesTab({
     if (outcome.value.filters.length === 0) {
       toastManager.add({
         type: "info",
-        title: gt("No favourite filters found in this Jira account"),
+        title: gt`No favourite filters found in this Jira account`,
       });
     }
   };
@@ -612,7 +608,7 @@ export function FineJiraRulesTab({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("JQL query failed"),
+        title: gt`JQL query failed`,
         description: outcome.error,
       });
       return;
@@ -624,7 +620,7 @@ export function FineJiraRulesTab({
     if (!prepared || !selectedProjectId || !accountId || !ruleName.trim() || !jql.trim()) {
       toastManager.add({
         type: "error",
-        title: gt("Please select project, Jira site, rule name, and JQL"),
+        title: gt`Please select project, Jira site, rule name, and JQL`,
       });
       return;
     }
@@ -646,7 +642,7 @@ export function FineJiraRulesTab({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to save Jira rule"),
+        title: gt`Failed to save Jira rule`,
         description: outcome.error,
       });
       return;
@@ -655,7 +651,7 @@ export function FineJiraRulesTab({
     resetForm();
     toastManager.add({
       type: "success",
-      title: gt("Jira filter rule saved"),
+      title: gt`Jira filter rule saved`,
     });
   };
 
@@ -667,7 +663,7 @@ export function FineJiraRulesTab({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to delete rule"),
+        title: gt`Failed to delete rule`,
         description: outcome.error,
       });
       return;
@@ -693,7 +689,7 @@ export function FineJiraRulesTab({
             }}
           >
             <SelectTrigger>
-              <SelectValue placeholder={gt("Select a project")} />
+              <SelectValue placeholder={gt`Select a project`} />
             </SelectTrigger>
             <SelectPopup>
               {projects.map((project) => (
@@ -801,7 +797,7 @@ export function FineJiraRulesTab({
           <Input
             value={pasteUrlInput}
             onChange={(e) => setPasteUrlInput(e.target.value)}
-            placeholder={gt("Paste Jira search URL (https://jira.example.com/issues/?jql=...)")}
+            placeholder={gt`Paste Jira search URL (https://jira.example.com/issues/?jql=...)`}
           />
           <Button
             size="xs"
@@ -845,7 +841,7 @@ export function FineJiraRulesTab({
               }}
             >
               <SelectTrigger>
-                <SelectValue placeholder={gt("Select Jira site")} />
+                <SelectValue placeholder={gt`Select Jira site`} />
               </SelectTrigger>
               <SelectPopup>
                 {accounts.map((acc) => (
@@ -865,7 +861,7 @@ export function FineJiraRulesTab({
               id="fine-jira-rule-name"
               value={ruleName}
               onChange={(e) => setRuleName(e.target.value)}
-              placeholder={gt("e.g. POB Plugin BUG Fix")}
+              placeholder={gt`e.g. POB Plugin BUG Fix`}
             />
           </div>
         </div>
@@ -879,7 +875,7 @@ export function FineJiraRulesTab({
             rows={4}
             value={jql}
             onChange={(e) => setJql(e.target.value)}
-            placeholder={gt("Enter JQL filter expression")}
+            placeholder={gt`Enter JQL filter expression`}
           />
         </div>
 
@@ -906,7 +902,7 @@ export function FineJiraRulesTab({
               id="fine-jira-rule-autotrans"
               value={autoTransitionName}
               onChange={(e) => setAutoTransitionName(e.target.value)}
-              placeholder={gt("e.g. In Progress / 处理中")}
+              placeholder={gt`e.g. In Progress / 处理中`}
             />
           </div>
         </div>
@@ -1043,7 +1039,7 @@ export function FineFeatureConfigTab({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to save project parent task"),
+        title: gt`Failed to save project parent task`,
         description: outcome.error,
       });
       return;
@@ -1053,8 +1049,8 @@ export function FineFeatureConfigTab({
     toastManager.add({
       type: "success",
       title: outcome.value.parentIssueKey
-        ? gt("Bound parent task {key}", { key: outcome.value.parentIssueKey })
-        : gt("Project feature defaults saved"),
+        ? gt`Bound parent task ${{ key: outcome.value.parentIssueKey }}`
+        : gt`Project feature defaults saved`,
       description: outcome.value.parentIssueSummary ?? undefined,
     });
   };
@@ -1069,7 +1065,7 @@ export function FineFeatureConfigTab({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to remove parent binding"),
+        title: gt`Failed to remove parent binding`,
         description: outcome.error,
       });
       return;
@@ -1078,7 +1074,7 @@ export function FineFeatureConfigTab({
     await onMutated();
     toastManager.add({
       type: "success",
-      title: gt("Parent task binding removed"),
+      title: gt`Parent task binding removed`,
     });
   };
 
@@ -1102,7 +1098,7 @@ export function FineFeatureConfigTab({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to save worklog settings"),
+        title: gt`Failed to save worklog settings`,
         description: outcome.error,
       });
       return;
@@ -1110,7 +1106,7 @@ export function FineFeatureConfigTab({
     await onMutated();
     toastManager.add({
       type: "success",
-      title: gt("Daily worklog settings saved"),
+      title: gt`Daily worklog settings saved`,
     });
   };
 
@@ -1129,7 +1125,7 @@ export function FineFeatureConfigTab({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Worklog run failed"),
+        title: gt`Worklog run failed`,
         description: outcome.error,
       });
       return;
@@ -1140,10 +1136,8 @@ export function FineFeatureConfigTab({
       toastManager.add({
         type: outcome.value.ok ? "success" : "warning",
         title: outcome.value.ok
-          ? gt("Worklog updated ({hours})", {
-              hours: formatWorklogHoursCompact(outcome.value.allocatedSeconds),
-            })
-          : gt("Worklog partially failed"),
+          ? gt`Worklog updated (${{ hours: formatWorklogHoursCompact(outcome.value.allocatedSeconds) }})`
+          : gt`Worklog partially failed`,
         description: outcome.value.error ?? undefined,
       });
     }
@@ -1269,7 +1263,7 @@ export function FineFeatureConfigTab({
                 id="fine-jira-fp-parent"
                 value={fpParentKey}
                 onChange={(e) => setFpParentKey(e.target.value)}
-                placeholder={gt("e.g. PROJ-100 or https://work.example.com/browse/PROJ-100")}
+                placeholder={gt`e.g. PROJ-100 or https://work.example.com/browse/PROJ-100`}
               />
             </div>
           </div>
@@ -1352,10 +1346,7 @@ export function FineFeatureConfigTab({
             <T>Daily Auto-Worklog</T>
           </div>
           <span className="font-mono text-2xs text-muted-foreground">
-            {gt("Today: {logged} / {target}h", {
-              logged: formatWorklogHoursCompact(wlStatus?.loggedTodaySeconds ?? 0),
-              target: wlStatus?.config.targetDailyHours ?? 8,
-            })}
+            {gt`Today: ${{ logged: formatWorklogHoursCompact(wlStatus?.loggedTodaySeconds ?? 0) }} / ${{ target: wlStatus?.config.targetDailyHours ?? 8 }}h`}
           </span>
         </div>
 

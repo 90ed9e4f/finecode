@@ -213,7 +213,7 @@ export function FineJiraCreateIssueDrawer({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to load Jira project metadata"),
+        title: gt`Failed to load Jira project metadata`,
         description: outcome.error,
       });
       return;
@@ -245,7 +245,7 @@ export function FineJiraCreateIssueDrawer({
     if (!prepared || !accountId || !effectiveProjectKey) {
       toastManager.add({
         type: "warning",
-        title: gt("Enter Jira project key or parent issue first"),
+        title: gt`Enter Jira project key or parent issue first`,
       });
       return;
     }
@@ -257,7 +257,7 @@ export function FineJiraCreateIssueDrawer({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to search users"),
+        title: gt`Failed to search users`,
         description: outcome.error,
       });
       return;
@@ -270,21 +270,21 @@ export function FineJiraCreateIssueDrawer({
     if (asSubtask && !parsedParentKey) {
       toastManager.add({
         type: "error",
-        title: gt("Please enter a valid parent issue key (for example PROJ-100)"),
+        title: gt`Please enter a valid parent issue key (for example PROJ-100)`,
       });
       return;
     }
     if (!accountId || !effectiveProjectKey || !issueType.trim() || !content.trim()) {
       toastManager.add({
         type: "error",
-        title: gt("Please fill Jira site, project, issue type, and task content"),
+        title: gt`Please fill Jira site, project, issue type, and task content`,
       });
       return;
     }
     if (assignMode === "colleague" && !assigneeUsername.trim()) {
       toastManager.add({
         type: "error",
-        title: gt("Please select or enter a colleague username"),
+        title: gt`Please select or enter a colleague username`,
       });
       return;
     }
@@ -295,7 +295,7 @@ export function FineJiraCreateIssueDrawer({
       if (!val) {
         toastManager.add({
           type: "error",
-          title: gt("Required Jira field missing: {field}", { field: field.name }),
+          title: gt`Required Jira field missing: ${{ field: field.name }}`,
         });
         return;
       }
@@ -338,7 +338,7 @@ export function FineJiraCreateIssueDrawer({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to create Jira issue"),
+        title: gt`Failed to create Jira issue`,
         description: outcome.error,
       });
       return;
@@ -400,7 +400,7 @@ export function FineJiraCreateIssueDrawer({
             }}
           >
             <SelectTrigger>
-              <SelectValue>{selectedAccount?.name ?? gt("Select Jira site")}</SelectValue>
+              <SelectValue>{selectedAccount?.name ?? gt`Select Jira site`}</SelectValue>
             </SelectTrigger>
             <SelectPopup>
               {accounts.map((acc) => (
@@ -442,7 +442,7 @@ export function FineJiraCreateIssueDrawer({
                     setProjectKey(extracted.split("-")[0] ?? projectKey);
                   }
                 }}
-                placeholder={gt("Parent key or URL (e.g. PROJ-100)")}
+                placeholder={gt`Parent key or URL (e.g. PROJ-100)`}
               />
               {featureProfile?.parentIssueKey &&
               parsedParentKey === featureProfile.parentIssueKey &&
@@ -473,7 +473,7 @@ export function FineJiraCreateIssueDrawer({
                 }}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder={gt("Project")} />
+                  <SelectValue placeholder={gt`Project`} />
                 </SelectTrigger>
                 <SelectPopup>
                   {meta.projects.map((p) => (
@@ -488,7 +488,7 @@ export function FineJiraCreateIssueDrawer({
                 value={effectiveProjectKey}
                 disabled={asSubtask && parsedParentKey !== null}
                 onChange={(e) => setProjectKey(e.target.value)}
-                placeholder={gt("e.g. JSD")}
+                placeholder={gt`e.g. JSD`}
               />
             )}
           </div>
@@ -498,7 +498,7 @@ export function FineJiraCreateIssueDrawer({
             {selectableIssueTypes.length > 0 ? (
               <Select value={issueType} onValueChange={(value) => setIssueType(value ?? issueType)}>
                 <SelectTrigger>
-                  <SelectValue placeholder={gt("Issue type")} />
+                  <SelectValue placeholder={gt`Issue type`} />
                 </SelectTrigger>
                 <SelectPopup>
                   {selectableIssueTypes.map((t) => (
@@ -512,7 +512,7 @@ export function FineJiraCreateIssueDrawer({
               <Input
                 value={issueType}
                 onChange={(e) => setIssueType(e.target.value)}
-                placeholder={gt("Sub-task / Task")}
+                placeholder={gt`Sub-task / Task`}
               />
             )}
           </div>
@@ -557,7 +557,7 @@ export function FineJiraCreateIssueDrawer({
             <Input
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              placeholder={gt("e.g. Permissions / Node Renderer")}
+              placeholder={gt`e.g. Permissions / Node Renderer`}
             />
           </div>
         </div>
@@ -603,7 +603,7 @@ export function FineJiraCreateIssueDrawer({
           <Input
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder={gt("Deliverable action, e.g. Extract layout calculation")}
+            placeholder={gt`Deliverable action, e.g. Extract layout calculation`}
           />
           {formattedPreview ? (
             <div className="flex items-center gap-1.5 rounded bg-muted/40 px-2 py-1 text-2xs text-foreground">
@@ -665,9 +665,7 @@ export function FineJiraCreateIssueDrawer({
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder={gt(
-              "One-line goal + KMS design doc URL or repo doc path (e.g. doc/specs/xxx.md)",
-            )}
+            placeholder={gt`One-line goal + KMS design doc URL or repo doc path (e.g. doc/specs/xxx.md)`}
           />
         </div>
 
@@ -707,7 +705,7 @@ export function FineJiraCreateIssueDrawer({
               <Input
                 value={assigneeQuery}
                 onChange={(e) => setAssigneeQuery(e.target.value)}
-                placeholder={gt("Search colleague name or username...")}
+                placeholder={gt`Search colleague name or username...`}
               />
               <Button size="xs" variant="outline" onClick={() => void handleSearchColleagues()}>
                 <SearchIcon className="size-3" />
@@ -737,7 +735,7 @@ export function FineJiraCreateIssueDrawer({
             <Input
               value={assigneeUsername}
               onChange={(e) => setAssigneeUsername(e.target.value)}
-              placeholder={gt("Colleague Jira username")}
+              placeholder={gt`Colleague Jira username`}
             />
           </div>
         ) : (

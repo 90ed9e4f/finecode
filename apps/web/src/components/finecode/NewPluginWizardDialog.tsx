@@ -130,7 +130,7 @@ export function NewPluginWizardDialog() {
     if (!prepared || !targetEnvId || !canOperate || submitting) return;
     const trimmedDisplay = displayName.trim() || moduleName.trim();
     if (!trimmedDisplay || !moduleName.trim()) {
-      setErrorText(gt("Please enter a plugin name and module folder name."));
+      setErrorText(gt`Please enter a plugin name and module folder name.`);
       return;
     }
 
@@ -157,7 +157,7 @@ export function NewPluginWizardDialog() {
 
     toastManager.add({
       type: "success",
-      title: gt("FanRuan plugin scaffold created"),
+      title: gt`FanRuan plugin scaffold created`,
       description: outcome.value.workspaceRoot,
     });
     closeNewPluginWizard();
@@ -286,7 +286,7 @@ export function NewPluginWizardDialog() {
                 <Input
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder={gt("e.g. Metric Tree Extension")}
+                  placeholder={gt`e.g. Metric Tree Extension`}
                 />
               </div>
 

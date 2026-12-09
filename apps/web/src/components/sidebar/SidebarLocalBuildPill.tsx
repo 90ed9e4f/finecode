@@ -47,12 +47,12 @@ const SidebarLocalBuildPillContent = memo(function SidebarLocalBuildPillContent(
   const seconds = countdownSeconds ?? LOCAL_BUILD_AUTO_RESTART_DELAY_SECONDS;
   const label =
     phase.kind === "restarting"
-      ? gt("Restarting…")
+      ? gt`Restarting…`
       : phase.kind === "waiting"
-        ? gt("New build ready · {count} running", { count: phase.runningThreadCount })
+        ? gt`New build ready · ${{ count: phase.runningThreadCount }} running`
         : phase.kind === "countdown"
-          ? gt("New build · restarting in {seconds}s", { seconds })
-          : gt("New build ready");
+          ? gt`New build · restarting in ${{ seconds }}s`
+          : gt`New build ready`;
 
   const handleRestartNow = () => {
     void triggerLocalBuildRelaunch({
@@ -77,13 +77,13 @@ const SidebarLocalBuildPillContent = memo(function SidebarLocalBuildPillContent(
       {phase.kind !== "restarting" ? (
         <div className="flex shrink-0 items-center gap-1">
           <Button size="xs" variant="outline" onClick={handleRestartNow}>
-            {gt("Restart")}
+            {gt`Restart`}
           </Button>
           <Button
             size="icon-tiny"
             variant="ghost"
-            aria-label={phase.kind === "countdown" ? gt("Cancel auto-restart") : gt("Dismiss")}
-            title={phase.kind === "countdown" ? gt("Cancel auto-restart") : gt("Dismiss")}
+            aria-label={phase.kind === "countdown" ? gt`Cancel auto-restart` : gt`Dismiss`}
+            title={phase.kind === "countdown" ? gt`Cancel auto-restart` : gt`Dismiss`}
             onClick={handleDismiss}
           >
             <XIcon className="size-3" />

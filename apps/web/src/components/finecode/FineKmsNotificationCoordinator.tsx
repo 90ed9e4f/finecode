@@ -48,11 +48,11 @@ function FineKmsEnvironmentPoller({ environmentId }: { readonly environmentId: E
           alertedAuthErrorRef.current = true;
           toastManager.add({
             type: "warning",
-            title: gt("KMS token expired"),
+            title: gt`KMS token expired`,
             description:
-              data.config.lastError ?? gt("Please update your Confluence Personal Access Token."),
+              data.config.lastError ?? gt`Please update your Confluence Personal Access Token.`,
             actionProps: {
-              children: gt("Settings"),
+              children: gt`Settings`,
               onClick: () => openRadarPanel({ tab: "kms", openKmsConfig: true }),
             },
           });
@@ -69,18 +69,15 @@ function FineKmsEnvironmentPoller({ environmentId }: { readonly environmentId: E
           alertedDigestsRef.current.set(digest.dateKey, signature);
           if (baselineLoadedRef.current) {
             const activeUsersCount = digest.users.filter((u) => u.changes.length > 0).length;
-            const title = gt("KMS daily digest ({date})", { date: digest.dateKey });
-            const description = gt("{users} watched users made {changes} updates.", {
-              users: String(activeUsersCount),
-              changes: String(digest.totalChanges),
-            });
+            const title = gt`KMS daily digest (${{ date: digest.dateKey }})`;
+            const description = gt`${{ users: String(activeUsersCount) }} watched users made ${{ changes: String(digest.totalChanges) }} updates.`;
 
             toastManager.add({
               type: "info",
               title,
               description,
               actionProps: {
-                children: gt("View"),
+                children: gt`View`,
                 onClick: () => openRadarPanel({ tab: "kms", kmsDateKey: digest.dateKey }),
               },
             });

@@ -68,10 +68,10 @@ function FineJiraEnvironmentPoller({ environmentId }: { readonly environmentId: 
           alertedExpiredAccountsRef.current.add(account.id);
           toastManager.add({
             type: "warning",
-            title: gt("Jira session expired"),
-            description: `${account.name}: ${account.lastError ?? gt("Please sign in again.")}`,
+            title: gt`Jira session expired`,
+            description: `${account.name}: ${account.lastError ?? gt`Please sign in again.`}`,
             actionProps: {
-              children: gt("Sign in"),
+              children: gt`Sign in`,
               onClick: () =>
                 openJiraWorkbench({
                   tab: "accounts",
@@ -91,11 +91,10 @@ function FineJiraEnvironmentPoller({ environmentId }: { readonly environmentId: 
           alertedWorklogDraftRef.current = draftSig;
           toastManager.add({
             type: "warning",
-            title: gt("Auto worklog failed ({date})", { date: pendingDraft.dateKey }),
-            description:
-              pendingDraft.error ?? gt("Refresh Jira session and retry the saved draft."),
+            title: gt`Auto worklog failed (${{ date: pendingDraft.dateKey }})`,
+            description: pendingDraft.error ?? gt`Refresh Jira session and retry the saved draft.`,
             actionProps: {
-              children: gt("Review"),
+              children: gt`Review`,
               onClick: () =>
                 openJiraWorkbench({
                   mode: "feature",
@@ -140,8 +139,8 @@ function FineJiraEnvironmentPoller({ environmentId }: { readonly environmentId: 
       });
       const title =
         freshToNotify.length === 1
-          ? `${top.unreadReason === "updated" ? gt("Jira updated") : gt("New Jira task")}: ${top.key}`
-          : gt("New Jira tasks arrived");
+          ? `${top.unreadReason === "updated" ? gt`Jira updated` : gt`New Jira task`}: ${top.key}`
+          : gt`New Jira tasks arrived`;
       const body =
         freshToNotify.length === 1
           ? `${top.priority ? `[${top.priority}] ` : ""}${top.summary}`
@@ -152,7 +151,7 @@ function FineJiraEnvironmentPoller({ environmentId }: { readonly environmentId: 
         title,
         description: body,
         actionProps: {
-          children: gt("Inspect"),
+          children: gt`Inspect`,
           onClick: () =>
             openJiraWorkbench({
               mode: topMode,

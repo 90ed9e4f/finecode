@@ -204,7 +204,7 @@ export function ProjectFineEnvironmentsSettings(props: {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to save plugin package command"),
+        title: gt`Failed to save plugin package command`,
         description: outcome.error,
       });
       return;
@@ -212,7 +212,7 @@ export function ProjectFineEnvironmentsSettings(props: {
     setBuildCommand(outcome.value.buildCommand);
     toastManager.add({
       type: "success",
-      title: gt("Plugin package command saved"),
+      title: gt`Plugin package command saved`,
     });
   };
 
@@ -239,7 +239,7 @@ export function ProjectFineEnvironmentsSettings(props: {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to inspect Docker stack"),
+        title: gt`Failed to inspect Docker stack`,
         description: outcome.error,
       });
       return;
@@ -259,7 +259,7 @@ export function ProjectFineEnvironmentsSettings(props: {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to deploy Docker environment"),
+        title: gt`Failed to deploy Docker environment`,
         description: outcome.error,
       });
       return;
@@ -269,8 +269,8 @@ export function ProjectFineEnvironmentsSettings(props: {
     toastManager.add({
       type: outcome.value.ok ? "success" : "warning",
       title: outcome.value.ok
-        ? gt("Docker stack deployed ({name})", { name: env.name })
-        : gt("Docker deploy reported an issue"),
+        ? gt`Docker stack deployed (${{ name: env.name }})`
+        : gt`Docker deploy reported an issue`,
       description: outcome.value.errorMessage ?? outcome.value.status.summary,
     });
   };
@@ -286,7 +286,7 @@ export function ProjectFineEnvironmentsSettings(props: {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to stop Docker environment"),
+        title: gt`Failed to stop Docker environment`,
         description: outcome.error,
       });
       return;
@@ -296,8 +296,8 @@ export function ProjectFineEnvironmentsSettings(props: {
     toastManager.add({
       type: outcome.value.ok ? "success" : "warning",
       title: outcome.value.ok
-        ? gt("Docker stack stopped ({name})", { name: env.name })
-        : gt("Docker stop reported an issue"),
+        ? gt`Docker stack stopped (${{ name: env.name }})`
+        : gt`Docker stop reported an issue`,
       description: outcome.value.errorMessage ?? outcome.value.status.summary,
     });
   };
@@ -311,7 +311,7 @@ export function ProjectFineEnvironmentsSettings(props: {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to set default environment"),
+        title: gt`Failed to set default environment`,
         description: outcome.error,
       });
       return;
@@ -329,7 +329,7 @@ export function ProjectFineEnvironmentsSettings(props: {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to delete environment"),
+        title: gt`Failed to delete environment`,
         description: outcome.error,
       });
       return;
@@ -338,7 +338,7 @@ export function ProjectFineEnvironmentsSettings(props: {
     setDefaultEnvironmentId(outcome.value.defaultEnvironmentId);
     toastManager.add({
       type: "success",
-      title: gt("Removed debug environment ({name})", { name: env.name }),
+      title: gt`Removed debug environment (${{ name: env.name }})`,
     });
   };
 
@@ -352,7 +352,7 @@ export function ProjectFineEnvironmentsSettings(props: {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Could not parse Compose file"),
+        title: gt`Could not parse Compose file`,
         description: outcome.error,
       });
       return;
@@ -369,10 +369,8 @@ export function ProjectFineEnvironmentsSettings(props: {
     }));
     toastManager.add({
       type: "success",
-      title: gt("Compose file parsed"),
-      description: gt("Detected services: {services}", {
-        services: parsed.detectedServices.join(", "),
-      }),
+      title: gt`Compose file parsed`,
+      description: gt`Detected services: ${{ services: parsed.detectedServices.join(", ") }}`,
     });
   };
 
@@ -397,7 +395,7 @@ export function ProjectFineEnvironmentsSettings(props: {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to save debug environment"),
+        title: gt`Failed to save debug environment`,
         description: outcome.error,
       });
       return;
@@ -407,7 +405,7 @@ export function ProjectFineEnvironmentsSettings(props: {
     setEditorOpen(false);
     toastManager.add({
       type: "success",
-      title: gt("Debug environment saved"),
+      title: gt`Debug environment saved`,
     });
   };
 
@@ -426,17 +424,17 @@ export function ProjectFineEnvironmentsSettings(props: {
   const modeBadgeLabel = (mode: FineHostMode) => {
     switch (mode) {
       case "docker":
-        return gt("Docker Compose");
+        return gt`Docker Compose`;
       case "local":
-        return gt("Local");
+        return gt`Local`;
       case "remote":
-        return gt("Remote");
+        return gt`Remote`;
     }
   };
 
   return (
     <>
-      <SettingsSection id="project-fine-environments" title={gt("Docker & Debug Environments")}>
+      <SettingsSection id="project-fine-environments" title={gt`Docker & Debug Environments`}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-2.5 sm:px-4">
           <p className="min-w-0 flex-1 text-xs text-muted-foreground">
             <T>
@@ -519,7 +517,7 @@ export function ProjectFineEnvironmentsSettings(props: {
                         ) : null}
                       </div>
                       <div className="truncate font-mono text-2xs text-muted-foreground">
-                        {env.serverUrl || gt("No URL configured")}
+                        {env.serverUrl || gt`No URL configured`}
                         {env.mode === "docker" && env.docker.composeFilePath
                           ? ` · ${env.docker.composeFilePath}`
                           : ""}
@@ -625,7 +623,7 @@ export function ProjectFineEnvironmentsSettings(props: {
                             variant="ghost"
                             disabled={isBusy}
                             onClick={() => void refreshDockerStatus(env)}
-                            aria-label={gt("Refresh Docker status")}
+                            aria-label={gt`Refresh Docker status`}
                           >
                             <RefreshCwIcon className="size-3.5" />
                           </Button>
@@ -650,7 +648,7 @@ export function ProjectFineEnvironmentsSettings(props: {
                           setDraft(draftFromEnvironment(env, defaultEnvironmentId));
                           setEditorOpen(true);
                         }}
-                        aria-label={gt("Edit environment")}
+                        aria-label={gt`Edit environment`}
                       >
                         <PencilIcon className="size-3.5" />
                       </Button>
@@ -659,7 +657,7 @@ export function ProjectFineEnvironmentsSettings(props: {
                         variant="ghost"
                         disabled={!canWriteSettings}
                         onClick={() => void handleDelete(env)}
-                        aria-label={gt("Delete environment")}
+                        aria-label={gt`Delete environment`}
                       >
                         <Trash2Icon className="size-3.5" />
                       </Button>
@@ -930,8 +928,8 @@ export function ProjectFineEnvironmentsSettings(props: {
                     onChange={(e) => setDraft((prev) => ({ ...prev, password: e.target.value }))}
                     placeholder={
                       draft.hasPassword
-                        ? gt("Saved securely (leave blank to keep)")
-                        : gt("Enter admin password for SSO hot-deploy")
+                        ? gt`Saved securely (leave blank to keep)`
+                        : gt`Enter admin password for SSO hot-deploy`
                     }
                   />
                 </div>

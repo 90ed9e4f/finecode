@@ -40,6 +40,7 @@ function makeTestProjectServiceLayer() {
       });
 
       return ProjectService.ProjectService.of({
+        topologyRevision: Effect.succeed(0),
         create: (input) =>
           Effect.gen(function* () {
             const created = makeProject(input.projectId, input.title, input.workspaceRoot);

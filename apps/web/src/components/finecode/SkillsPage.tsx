@@ -143,7 +143,7 @@ function SkillsPageContent({
 
   const overview = !missingProject && overviewState.key === overviewKey ? overviewState.data : null;
   const errorText = missingProject
-    ? gt("Add at least one project in FineCode before switching to project scope.")
+    ? gt`Add at least one project in FineCode before switching to project scope.`
     : overviewState.key === overviewKey
       ? overviewState.error
       : null;
@@ -248,7 +248,7 @@ function SkillsPageContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Sync failed"),
+        title: gt`Sync failed`,
         description: outcome.error,
       });
       return;
@@ -256,7 +256,7 @@ function SkillsPageContent({
     applyOverview(outcome.value);
     toastManager.add({
       type: "success",
-      title: enabled ? gt("Skill linked via symlink") : gt("Skill link removed"),
+      title: enabled ? gt`Skill linked via symlink` : gt`Skill link removed`,
     });
   };
 
@@ -272,7 +272,7 @@ function SkillsPageContent({
       .map((target) => target.id);
 
     if (candidateTargetIds.length === 0) {
-      toastManager.add({ type: "info", title: gt("No additional detected tools need linking") });
+      toastManager.add({ type: "info", title: gt`No additional detected tools need linking` });
       return;
     }
     setBusy(true);
@@ -287,7 +287,7 @@ function SkillsPageContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Batch sync failed"),
+        title: gt`Batch sync failed`,
         description: outcome.error,
       });
       return;
@@ -295,7 +295,7 @@ function SkillsPageContent({
     applyOverview(outcome.value);
     toastManager.add({
       type: "success",
-      title: gt("Linked across {count} detected tools", { count: candidateTargetIds.length }),
+      title: gt`Linked across ${{ count: candidateTargetIds.length }} detected tools`,
     });
   };
 
@@ -311,7 +311,7 @@ function SkillsPageContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Deduplication failed"),
+        title: gt`Deduplication failed`,
         description: outcome.error,
       });
       return;
@@ -319,12 +319,9 @@ function SkillsPageContent({
     applyOverview(outcome.value.overview);
     toastManager.add({
       type: "success",
-      title: gt("Adopted {adopted} skills and replaced {replaced} copies with symlinks", {
-        adopted: outcome.value.adoptedSlugs.length,
-        replaced: outcome.value.replacedCopies,
-      }),
+      title: gt`Adopted ${{ adopted: outcome.value.adoptedSlugs.length }} skills and replaced ${{ replaced: outcome.value.replacedCopies }} copies with symlinks`,
       ...(outcome.value.backupPath
-        ? { description: gt("Backup saved to {path}", { path: outcome.value.backupPath }) }
+        ? { description: gt`Backup saved to ${{ path: outcome.value.backupPath }}` }
         : {}),
     });
   };
@@ -343,7 +340,7 @@ function SkillsPageContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Adopt failed"),
+        title: gt`Adopt failed`,
         description: outcome.error,
       });
       return;
@@ -352,9 +349,9 @@ function SkillsPageContent({
     setSelectedSlug(slug);
     toastManager.add({
       type: "success",
-      title: gt("Adopted {slug} into central store with symlinks", { slug }),
+      title: gt`Adopted ${{ slug }} into central store with symlinks`,
       ...(outcome.value.backupPath
-        ? { description: gt("Backup saved to {path}", { path: outcome.value.backupPath }) }
+        ? { description: gt`Backup saved to ${{ path: outcome.value.backupPath }}` }
         : {}),
     });
   };
@@ -372,7 +369,7 @@ function SkillsPageContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Delete failed"),
+        title: gt`Delete failed`,
         description: outcome.error,
       });
       return;
@@ -381,7 +378,7 @@ function SkillsPageContent({
     setSelectedSlug(outcome.value.skills[0]?.slug ?? null);
     toastManager.add({
       type: "success",
-      title: gt("Deleted {slug} and removed linked symlinks", { slug }),
+      title: gt`Deleted ${{ slug }} and removed linked symlinks`,
     });
   };
 
@@ -397,7 +394,7 @@ function SkillsPageContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Fix failed"),
+        title: gt`Fix failed`,
         description: outcome.error,
       });
       return;
@@ -405,9 +402,9 @@ function SkillsPageContent({
     applyOverview(outcome.value.overview);
     toastManager.add({
       type: "success",
-      title: gt("Fixed {count} health check issues", { count: outcome.value.fixedCount }),
+      title: gt`Fixed ${{ count: outcome.value.fixedCount }} health check issues`,
       ...(outcome.value.backupPath
-        ? { description: gt("Backup saved to {path}", { path: outcome.value.backupPath }) }
+        ? { description: gt`Backup saved to ${{ path: outcome.value.backupPath }}` }
         : {}),
     });
   };
@@ -428,13 +425,13 @@ function SkillsPageContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to save store config"),
+        title: gt`Failed to save store config`,
         description: outcome.error,
       });
       return;
     }
     applyOverview(outcome.value);
-    toastManager.add({ type: "success", title: gt("Central skills store config updated") });
+    toastManager.add({ type: "success", title: gt`Central skills store config updated` });
   };
 
   const handleAddCustomTarget = async (input: {
@@ -454,7 +451,7 @@ function SkillsPageContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to add target"),
+        title: gt`Failed to add target`,
         description: outcome.error,
       });
       return false;
@@ -462,7 +459,7 @@ function SkillsPageContent({
     applyOverview(outcome.value);
     toastManager.add({
       type: "success",
-      title: gt("Added target {label}", { label: input.label }),
+      title: gt`Added target ${{ label: input.label }}`,
     });
     return true;
   };
@@ -479,13 +476,13 @@ function SkillsPageContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to remove target"),
+        title: gt`Failed to remove target`,
         description: outcome.error,
       });
       return;
     }
     applyOverview(outcome.value);
-    toastManager.add({ type: "success", title: gt("Removed custom target") });
+    toastManager.add({ type: "success", title: gt`Removed custom target` });
   };
 
   const allSkills = overview?.skills ?? [];
@@ -569,7 +566,7 @@ function SkillsPageContent({
                 value={effectiveWorkspaceRoot ?? ""}
               >
                 <SelectTrigger size="sm">
-                  <SelectValue placeholder={gt("Select project workspace")} />
+                  <SelectValue placeholder={gt`Select project workspace`} />
                 </SelectTrigger>
                 <SelectPopup>
                   {projects.map((project) => (
@@ -625,7 +622,7 @@ function SkillsPageContent({
             </span>
           </Button>
           <Button
-            aria-label={gt("Refresh skills")}
+            aria-label={gt`Refresh skills`}
             disabled={loading}
             onClick={() => void refreshOverview()}
             size="icon-xs"
@@ -713,7 +710,7 @@ function SkillsPageContent({
               </InputGroupAddon>
               <InputGroupInput
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={gt("Search skills by name or description...")}
+                placeholder={gt`Search skills by name or description...`}
                 size="sm"
                 value={searchQuery}
               />

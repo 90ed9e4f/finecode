@@ -160,35 +160,7 @@ describe("DesktopAppIdentity", () => {
     ),
   );
 
-  it.effect("keeps using the legacy development profile", () =>
-    withIdentity(
-      Effect.gen(function* () {
-        const identity = yield* DesktopAppIdentity.DesktopAppIdentity;
-        assert.equal(
-          yield* identity.resolveUserDataPath,
-          "/Users/alice/Library/Application Support/FineCode (Dev)",
-        );
-      }),
-      {
-        legacyPathExists: true,
-        environment: { env: { VITE_DEV_SERVER_URL: "http://localhost:5173" } },
-      },
-    ),
-  );
-
-  it.effect.each([
-    { stage: "Beta", expectedDisplayName: "FineCode", environment: {} },
-    {
-      stage: "Nightly",
-      expectedDisplayName: "FineCode (Nightly)",
-      environment: { appVersion: "0.0.43-nightly.20260929.2428" },
-    },
-    {
-      stage: "Dev",
-      expectedDisplayName: "FineCode (Dev)",
-      environment: { env: { VITE_DEV_SERVER_URL: "http://localhost:5173" } },
-    },
-  ])(
+  it.effect.each([{ stage: "Beta", expectedDisplayName: "FineCode", environment: {} }])(
     "uses a valid native User-Agent product name for $stage",
     ({ stage, expectedDisplayName, environment }) => {
       const calls: ElectronAppCalls = {

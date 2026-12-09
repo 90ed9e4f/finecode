@@ -92,7 +92,7 @@ export function SkillsDetailPanel({
       case "inherited": {
         const fromLabel = binding.inheritedFromTargetId
           ? (targetLabels.get(binding.inheritedFromTargetId) ?? binding.inheritedFromTargetId)
-          : gt("compatible root");
+          : gt`compatible root`;
         return (
           <T>
             Shared via <Var>{fromLabel}</Var>
@@ -217,7 +217,7 @@ export function SkillsDetailPanel({
                 </div>
               ) : (
                 <Button
-                  aria-label={gt("Delete skill")}
+                  aria-label={gt`Delete skill`}
                   disabled={busy}
                   onClick={() => setConfirmDelete(true)}
                   size="icon-xs"
@@ -400,10 +400,7 @@ export function SkillsDetailPanel({
                         </span>
                       ) : null}
                       <Switch
-                        aria-label={gt("Toggle {skill} for {target}", {
-                          skill: skill.name,
-                          target: target.label,
-                        })}
+                        aria-label={gt`Toggle ${{ skill: skill.name }} for ${{ target: target.label }}`}
                         checked={isDirectActive}
                         disabled={busy || unavailableInProject}
                         onCheckedChange={(checked) => {

@@ -59,7 +59,7 @@ export function UpgradeProductJarsDialog(props: {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("FineBI JAR upgrade failed"),
+        title: gt`FineBI JAR upgrade failed`,
         description: outcome.error,
       });
       return;
@@ -68,13 +68,11 @@ export function UpgradeProductJarsDialog(props: {
     toastManager.add({
       type: outcome.value.ok ? "success" : "warning",
       title: outcome.value.ok
-        ? gt("FineBI product JARs upgraded")
-        : gt("FineBI JAR upgrade did not complete"),
+        ? gt`FineBI product JARs upgraded`
+        : gt`FineBI JAR upgrade did not complete`,
       description:
         outcome.value.errorMessage ??
-        gt("{count} JARs replaced with SHA-256 verified.", {
-          count: String(outcome.value.jarCount),
-        }),
+        gt`${{ count: String(outcome.value.jarCount) }} JARs replaced with SHA-256 verified.`,
     });
     if (outcome.value.ok) {
       props.onCompleted?.();
@@ -246,7 +244,7 @@ export function UpgradeDoraDialog(props: {
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Dora upgrade failed"),
+        title: gt`Dora upgrade failed`,
         description: outcome.error,
       });
       return;
@@ -255,8 +253,8 @@ export function UpgradeDoraDialog(props: {
     toastManager.add({
       type: outcome.value.ok ? "success" : "warning",
       title: outcome.value.ok
-        ? gt("Dora stack upgrade completed")
-        : gt("Dora upgrade did not complete"),
+        ? gt`Dora stack upgrade completed`
+        : gt`Dora upgrade did not complete`,
       description: outcome.value.errorMessage ?? outcome.value.steps.at(-1) ?? "",
     });
     if (outcome.value.ok) {

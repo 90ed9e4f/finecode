@@ -1232,7 +1232,7 @@ const make = Effect.gen(function* () {
           .pipe(Effect.timeout(Duration.seconds(10)));
         const loginText = yield* loginResp.text;
         const cookieEntries = Object.values(loginResp.cookies.cookies);
-        const authToken = loginResp.cookies.cookies["fine_auth_token"]?.value ?? "";
+        const authToken = cookieEntries.find((c) => c.name === "fine_auth_token")?.value ?? "";
         if (!loginText.trim().includes("success") && !authToken) {
           return {
             ok: false,

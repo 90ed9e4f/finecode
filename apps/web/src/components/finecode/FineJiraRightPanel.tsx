@@ -487,7 +487,7 @@ export function FineJiraRightPanel({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Jira refresh failed"),
+        title: gt`Jira refresh failed`,
         description: outcome.error,
       });
       return;
@@ -496,7 +496,7 @@ export function FineJiraRightPanel({
     if (selectedRef) {
       await reloadDetail(selectedRef.accountId, selectedRef.issueKey);
     }
-    toastManager.add({ type: "success", title: gt("Jira tasks refreshed") });
+    toastManager.add({ type: "success", title: gt`Jira tasks refreshed` });
   };
 
   const handleMarkAllRead = async () => {
@@ -528,8 +528,8 @@ export function FineJiraRightPanel({
     setCreatingIssue(false);
     toastManager.add({
       type: "success",
-      title: gt("Task summary prompt ready in chat"),
-      description: gt("Press Enter to let the current agent summarize and create the Jira task."),
+      title: gt`Task summary prompt ready in chat`,
+      description: gt`Press Enter to let the current agent summarize and create the Jira task.`,
     });
   };
 
@@ -558,8 +558,8 @@ export function FineJiraRightPanel({
     useComposerDraftStore.getState().setPrompt(composerDraftTarget, prompt);
     toastManager.add({
       type: "success",
-      title: gt("Task summary prompt ready in chat"),
-      description: gt("Press Enter to let the current agent summarize and create the Jira task."),
+      title: gt`Task summary prompt ready in chat`,
+      description: gt`Press Enter to let the current agent summarize and create the Jira task.`,
     });
   }, [
     isFeatureMode,
@@ -622,11 +622,11 @@ export function FineJiraRightPanel({
       type: "success",
       title:
         activeWorkflowKind === "feature"
-          ? gt("Adopted {key} in current chat", { key: detail.key })
-          : gt("Inserted Jira BUG context into composer"),
+          ? gt`Adopted ${{ key: detail.key }} in current chat`
+          : gt`Inserted Jira BUG context into composer`,
       description:
         activeWorkflowKind === "feature"
-          ? gt("Press Enter in composer to let the agent continue the remaining workflow steps.")
+          ? gt`Press Enter in composer to let the agent continue the remaining workflow steps.`
           : detail.key,
     });
   };
@@ -640,7 +640,7 @@ export function FineJiraRightPanel({
     if (!targetProjectId) {
       toastManager.add({
         type: "error",
-        title: gt("No project available to start a thread"),
+        title: gt`No project available to start a thread`,
       });
       return;
     }
@@ -676,7 +676,7 @@ export function FineJiraRightPanel({
     if (!started.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to start round"),
+        title: gt`Failed to start round`,
         description: started.error,
       });
       return;
@@ -686,7 +686,7 @@ export function FineJiraRightPanel({
     await loadOverview();
     toastManager.add({
       type: "success",
-      title: gt("Started round {round}", { round: started.value.roundNumber }),
+      title: gt`Started round ${{ round: started.value.roundNumber }}`,
       description: detail.key,
     });
   };
@@ -703,7 +703,7 @@ export function FineJiraRightPanel({
   ) => {
     if (!prepared || !detail || sendingGateAction) return;
     if (action === "keep_paused") {
-      toastManager.add({ type: "info", title: gt("Kept paused, workspace untouched") });
+      toastManager.add({ type: "info", title: gt`Kept paused, workspace untouched` });
       return;
     }
 
@@ -753,11 +753,11 @@ export function FineJiraRightPanel({
         useComposerDraftStore.getState().setPrompt(composerDraftTarget, instruction);
         toastManager.add({
           type: "info",
-          title: gt("Inserted resume instruction into composer"),
+          title: gt`Inserted resume instruction into composer`,
         });
         return;
       }
-      toastManager.add({ type: "success", title: gt("Sent decision to round thread") });
+      toastManager.add({ type: "success", title: gt`Sent decision to round thread` });
       return;
     }
 
@@ -765,7 +765,7 @@ export function FineJiraRightPanel({
     useComposerDraftStore.getState().setPrompt(composerDraftTarget, instruction);
     await reloadDetail(detail.accountId, detail.key);
     await loadOverview();
-    toastManager.add({ type: "info", title: gt("Inserted resume instruction into composer") });
+    toastManager.add({ type: "info", title: gt`Inserted resume instruction into composer` });
   };
 
   const handleToggleBindCurrentThread = async () => {
@@ -785,7 +785,7 @@ export function FineJiraRightPanel({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: isBoundHere ? gt("Failed to unbind Jira task") : gt("Failed to bind Jira task"),
+        title: isBoundHere ? gt`Failed to unbind Jira task` : gt`Failed to bind Jira task`,
         description: outcome.error,
       });
       return;
@@ -794,10 +794,8 @@ export function FineJiraRightPanel({
     await loadOverview();
     toastManager.add({
       type: "success",
-      title: isBoundHere ? gt("Jira task unbound") : gt("Jira task bound"),
-      description: isBoundHere
-        ? gt("Thread title prefix removed.")
-        : gt("Thread title prefix synced."),
+      title: isBoundHere ? gt`Jira task unbound` : gt`Jira task bound`,
+      description: isBoundHere ? gt`Thread title prefix removed.` : gt`Thread title prefix synced.`,
     });
   };
 
@@ -813,7 +811,7 @@ export function FineJiraRightPanel({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to add comment"),
+        title: gt`Failed to add comment`,
         description: outcome.error,
       });
       return;
@@ -821,7 +819,7 @@ export function FineJiraRightPanel({
     setCommentBody("");
     await reloadDetail(detail.accountId, detail.key);
     await loadOverview();
-    toastManager.add({ type: "success", title: gt("Comment posted to Jira") });
+    toastManager.add({ type: "success", title: gt`Comment posted to Jira` });
   };
 
   const handleUploadLocalFiles = async () => {
@@ -842,7 +840,7 @@ export function FineJiraRightPanel({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Attachment upload failed"),
+        title: gt`Attachment upload failed`,
         description: outcome.error,
       });
       return;
@@ -854,8 +852,8 @@ export function FineJiraRightPanel({
     toastManager.add({
       type: outcome.value.ok ? "success" : "warning",
       title: outcome.value.ok
-        ? gt("Uploaded {count} attachment(s)", { count: outcome.value.uploadedCount })
-        : gt("Attachment upload partially failed"),
+        ? gt`Uploaded ${{ count: outcome.value.uploadedCount }} attachment(s)`
+        : gt`Attachment upload partially failed`,
     });
   };
 
@@ -868,7 +866,7 @@ export function FineJiraRightPanel({
       if (field.required && !rawValue && !field.hasDefaultValue) {
         toastManager.add({
           type: "error",
-          title: gt("Missing required transition field"),
+          title: gt`Missing required transition field`,
           description: field.name,
         });
         return;
@@ -906,7 +904,7 @@ export function FineJiraRightPanel({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Transition failed"),
+        title: gt`Transition failed`,
         description: outcome.error,
       });
       return;
@@ -920,7 +918,7 @@ export function FineJiraRightPanel({
     await loadOverview();
     toastManager.add({
       type: "success",
-      title: gt("Jira task transitioned"),
+      title: gt`Jira task transitioned`,
       description: `${detail.key} → ${activeTransition.toStatus}`,
     });
   };
@@ -950,7 +948,7 @@ export function FineJiraRightPanel({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to update assignee"),
+        title: gt`Failed to update assignee`,
         description: outcome.error,
       });
       return;
@@ -960,7 +958,7 @@ export function FineJiraRightPanel({
     setShowReassignBox(false);
     await reloadDetail(detail.accountId, detail.key);
     await loadOverview();
-    toastManager.add({ type: "success", title: gt("Assignee updated") });
+    toastManager.add({ type: "success", title: gt`Assignee updated` });
   };
 
   const handlePreviewAttachment = async (
@@ -989,7 +987,7 @@ export function FineJiraRightPanel({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to load attachment"),
+        title: gt`Failed to load attachment`,
         description: outcome.error,
       });
       return;
@@ -1007,33 +1005,24 @@ export function FineJiraRightPanel({
       roundNumber: displayedRound.roundNumber,
       workflowKind: activeWorkflowKind,
       rewindToStep: stepId,
-      rewindReason: gt("Rewound to step {step} ({label}) for revision", {
-        step: stepIdx + 1,
-        label: stepLabel,
-      }),
+      rewindReason: gt`Rewound to step ${{ step: stepIdx + 1 }} (${{ label: stepLabel }}) for revision`,
     });
     setRewindingStepId(null);
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to rewind workflow step"),
+        title: gt`Failed to rewind workflow step`,
         description: outcome.error,
       });
       return;
     }
     await loadOverview();
-    const prompt = gt(
-      "Rewound {key} to step {step} ({label}) and reset downstream steps. Please revise based on my feedback below and continue the workflow:\n",
-      {
-        key: detail.key,
-        step: stepIdx + 1,
-        label: stepLabel,
-      },
-    );
+    const prompt = gt`Rewound ${{ key: detail.key }} to step ${{ step: stepIdx + 1 }} (${{ label: stepLabel }}) and reset downstream steps. Please revise based on my feedback below and continue the workflow:
+`;
     useComposerDraftStore.getState().setPrompt(composerDraftTarget, prompt);
     toastManager.add({
       type: "success",
-      title: gt("Rewound to step {step}", { step: stepIdx + 1 }),
+      title: gt`Rewound to step ${{ step: stepIdx + 1 }}`,
       description: stepLabel,
     });
   };
@@ -1095,7 +1084,7 @@ export function FineJiraRightPanel({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Worklog retry failed"),
+        title: gt`Worklog retry failed`,
         description: outcome.error,
       });
       return;
@@ -1103,7 +1092,7 @@ export function FineJiraRightPanel({
     await loadOverview();
     toastManager.add({
       type: outcome.value.ok ? "success" : "warning",
-      title: outcome.value.ok ? gt("Pending worklog posted") : gt("Some worklog items failed"),
+      title: outcome.value.ok ? gt`Pending worklog posted` : gt`Some worklog items failed`,
       description: outcome.value.error ?? undefined,
     });
   };
@@ -1188,7 +1177,7 @@ export function FineJiraRightPanel({
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label={gt("Summarize in chat and create task")}
+                aria-label={gt`Summarize in chat and create task`}
                 onClick={handleRequestChatSummarizeAndCreate}
               >
                 <MessageSquareTextIcon className="size-3.5" />
@@ -1196,7 +1185,7 @@ export function FineJiraRightPanel({
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label={gt("New feature or refactor task")}
+                aria-label={gt`New feature or refactor task`}
                 disabled={!prepared}
                 onClick={() => setCreatingIssue(true)}
               >
@@ -1208,7 +1197,7 @@ export function FineJiraRightPanel({
             <Button
               size="icon-xs"
               variant="ghost"
-              aria-label={gt("Open in Jira")}
+              aria-label={gt`Open in Jira`}
               render={<a href={detail.url} target="_blank" rel="noreferrer" />}
             >
               <ExternalLinkIcon className="size-3.5" />
@@ -1218,7 +1207,7 @@ export function FineJiraRightPanel({
             <Button
               size="icon-xs"
               variant="ghost"
-              aria-label={gt("Mark all read")}
+              aria-label={gt`Mark all read`}
               onClick={() => void handleMarkAllRead()}
             >
               <CheckCheckIcon className="size-3.5" />
@@ -1227,7 +1216,7 @@ export function FineJiraRightPanel({
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label={gt("Poll now")}
+            aria-label={gt`Poll now`}
             disabled={polling || !prepared}
             onClick={() => void handlePollNow()}
           >
@@ -1236,7 +1225,7 @@ export function FineJiraRightPanel({
           <Button
             size="icon-xs"
             variant={isConfigTab ? "secondary" : "ghost"}
-            aria-label={gt("Project rules and Jira sites")}
+            aria-label={gt`Project rules and Jira sites`}
             onClick={() => setTab(isConfigTab ? "tasks" : "rules")}
           >
             <SettingsIcon className="size-3.5" />
@@ -1322,10 +1311,8 @@ export function FineJiraRightPanel({
               selectIssueRef({ accountId: issue.accountId, issueKey: issue.key });
               toastManager.add({
                 type: "success",
-                title: gt("Created {key} and adopted current chat", { key: issue.key }),
-                description: gt(
-                  "Press Enter in composer to let the agent continue the remaining workflow steps.",
-                ),
+                title: gt`Created ${{ key: issue.key }} and adopted current chat`,
+                description: gt`Press Enter in composer to let the agent continue the remaining workflow steps.`,
               });
             } else if (afterCreate === "new_thread") {
               const targetProjectId =
@@ -1369,15 +1356,15 @@ export function FineJiraRightPanel({
               selectIssueRef({ accountId: issue.accountId, issueKey: issue.key });
               toastManager.add({
                 type: "success",
-                title: gt("Created {key} and started feature round", { key: issue.key }),
+                title: gt`Created ${{ key: issue.key }} and started feature round`,
               });
             } else {
               selectIssueRef({ accountId: issue.accountId, issueKey: issue.key });
               toastManager.add({
                 type: "success",
-                title: gt("Created {key}", { key: issue.key }),
+                title: gt`Created ${{ key: issue.key }}`,
                 description: issue.assigneeUsername
-                  ? gt("Assigned to {user}", { user: issue.assigneeUsername })
+                  ? gt`Assigned to ${{ user: issue.assigneeUsername }}`
                   : undefined,
               });
             }
@@ -1421,8 +1408,8 @@ export function FineJiraRightPanel({
                 onChange={(e) => setSearchText(e.target.value)}
                 placeholder={
                   isFeatureMode
-                    ? gt("Filter by key or title...")
-                    : gt("Filter by key, title, or plugin ID...")
+                    ? gt`Filter by key or title...`
+                    : gt`Filter by key, title, or plugin ID...`
                 }
               />
             </div>
@@ -1433,7 +1420,7 @@ export function FineJiraRightPanel({
                   onValueChange={(value) => setFilterProjectId(value ?? "all")}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder={gt("All projects")} />
+                    <SelectValue placeholder={gt`All projects`} />
                   </SelectTrigger>
                   <SelectPopup>
                     <SelectItem value="all">
@@ -1570,9 +1557,7 @@ export function FineJiraRightPanel({
             >
               <span className="flex items-center gap-1.5">
                 <ClockIcon className="size-3" />
-                {gt("Auto worklog {time}", {
-                  time: `${String(overview.worklog.config.hour).padStart(2, "0")}:${String(overview.worklog.config.minute).padStart(2, "0")}`,
-                })}
+                {gt`Auto worklog ${{ time: `${String(overview.worklog.config.hour).padStart(2, "0")}:${String(overview.worklog.config.minute).padStart(2, "0")}` }}`}
               </span>
               <span className="font-mono">
                 {formatWorklogHoursCompact(overview.worklog.loggedTodaySeconds)} /{" "}
@@ -1619,8 +1604,8 @@ export function FineJiraRightPanel({
                             }`}
                           >
                             {r.status === "archived"
-                              ? gt("Round {round} · Archived", { round: r.roundNumber })
-                              : gt("Round {round}", { round: r.roundNumber })}
+                              ? gt`Round ${{ round: r.roundNumber }} · Archived`
+                              : gt`Round ${{ round: r.roundNumber }}`}
                           </button>
                         );
                       })}
@@ -1850,8 +1835,8 @@ export function FineJiraRightPanel({
                             <RotateCcwIcon className="size-3.5 text-destructive-foreground" />
                             <span>
                               {latestQaComment?.author
-                                ? gt("Reopened · {author}", { author: latestQaComment.author })
-                                : gt("Reopened")}
+                                ? gt`Reopened · ${{ author: latestQaComment.author }}`
+                                : gt`Reopened`}
                             </span>
                             {latestQaComment ? (
                               <span className="ml-auto font-mono text-2xs font-normal text-muted-foreground">
@@ -1930,7 +1915,7 @@ export function FineJiraRightPanel({
                             : stepId === "scan" &&
                                 displayedRound?.highRiskCount !== null &&
                                 displayedRound?.highRiskCount !== undefined
-                              ? gt("{count} high-risk", { count: displayedRound.highRiskCount })
+                              ? gt`${{ count: displayedRound.highRiskCount }} high-risk`
                               : stepId === "confirm_merge" && displayedRound?.experimentBranch
                                 ? displayedRound.experimentBranch
                                 : stepId === "merge_push" && displayedRound?.commitSha
@@ -2072,7 +2057,7 @@ export function FineJiraRightPanel({
                 <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3.5 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">
-                      {detail.assignee ?? gt("Unassigned")}
+                      {detail.assignee ?? gt`Unassigned`}
                       {detail.reporter ? ` · ${detail.reporter}` : ""}
                     </span>
                     <div className="flex items-center gap-1">
@@ -2145,7 +2130,7 @@ export function FineJiraRightPanel({
                                   }
                                 >
                                   <SelectTrigger>
-                                    <SelectValue placeholder={gt("Select value")} />
+                                    <SelectValue placeholder={gt`Select value`} />
                                   </SelectTrigger>
                                   <SelectPopup>
                                     {field.allowedValues.map((opt) => (
@@ -2165,7 +2150,7 @@ export function FineJiraRightPanel({
                                     }))
                                   }
                                   placeholder={
-                                    field.schemaType === "user" ? gt("Jira username") : field.name
+                                    field.schemaType === "user" ? gt`Jira username` : field.name
                                   }
                                 />
                               )}
@@ -2175,7 +2160,7 @@ export function FineJiraRightPanel({
                             rows={2}
                             value={transitionComment}
                             onChange={(e) => setTransitionComment(e.target.value)}
-                            placeholder={gt("Transition comment (optional)")}
+                            placeholder={gt`Transition comment (optional)`}
                           />
                           <div className="flex justify-end gap-1.5">
                             <Button
@@ -2204,7 +2189,7 @@ export function FineJiraRightPanel({
                       <Input
                         value={assigneeQuery}
                         onChange={(e) => void handleSearchAssignable(e.target.value)}
-                        placeholder={gt("Search user by name or username...")}
+                        placeholder={gt`Search user by name or username...`}
                       />
                       {assignableUsers.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
@@ -2231,7 +2216,7 @@ export function FineJiraRightPanel({
                         rows={2}
                         value={uploadPathsText}
                         onChange={(e) => setUploadPathsText(e.target.value)}
-                        placeholder={gt("Local file paths (one per line)...")}
+                        placeholder={gt`Local file paths (one per line)...`}
                       />
                       <div className="flex justify-end gap-1.5">
                         <Button size="xs" variant="ghost" onClick={() => setShowUploadBox(false)}>
@@ -2302,7 +2287,7 @@ export function FineJiraRightPanel({
                       >
                         <div className="flex items-center justify-between text-2xs text-muted-foreground">
                           <span className="font-medium text-foreground">
-                            {comment.author ?? gt("Unknown")}
+                            {comment.author ?? gt`Unknown`}
                           </span>
                           <span className="font-mono">
                             {comment.created.slice(5, 16).replace("T", " ")}
@@ -2318,7 +2303,7 @@ export function FineJiraRightPanel({
                         rows={2}
                         value={commentBody}
                         onChange={(e) => setCommentBody(e.target.value)}
-                        placeholder={gt("Write a comment to post on Jira...")}
+                        placeholder={gt`Write a comment to post on Jira...`}
                       />
                       <div className="flex justify-end">
                         <Button
@@ -2353,8 +2338,8 @@ export function FineJiraRightPanel({
                     : displayedRound?.threadTitle
                       ? displayedRound.threadTitle
                       : detail.linkedThreadIds.length > 0
-                        ? gt("{count} linked thread(s)", { count: detail.linkedThreadIds.length })
-                        : gt("No active round")}
+                        ? gt`${{ count: detail.linkedThreadIds.length }} linked thread(s)`
+                        : gt`No active round`}
                 </span>
                 {displayedRound?.threadId ? (
                   <Button

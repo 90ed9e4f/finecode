@@ -88,7 +88,7 @@ function FineJiraBindThreadContent({
   const accounts = overview?.accounts ?? [];
   const selectedAccountLabel =
     accountId === "auto"
-      ? gt("Auto detect site")
+      ? gt`Auto detect site`
       : (accounts.find((a) => a.id === accountId)?.name ?? accountId);
 
   const filterQuery = issueInput.trim().toLowerCase();
@@ -117,7 +117,7 @@ function FineJiraBindThreadContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to bind Jira task"),
+        title: gt`Failed to bind Jira task`,
         description: outcome.error,
       });
       return;
@@ -125,8 +125,8 @@ function FineJiraBindThreadContent({
     bumpJiraRefreshVersion();
     toastManager.add({
       type: "success",
-      title: gt("Jira task bound"),
-      description: gt("Thread title prefix synced."),
+      title: gt`Jira task bound`,
+      description: gt`Thread title prefix synced.`,
     });
     closeBindJiraThreadDialog();
   };
@@ -139,7 +139,7 @@ function FineJiraBindThreadContent({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to unbind Jira task"),
+        title: gt`Failed to unbind Jira task`,
         description: outcome.error,
       });
       return;
@@ -147,8 +147,8 @@ function FineJiraBindThreadContent({
     bumpJiraRefreshVersion();
     toastManager.add({
       type: "success",
-      title: gt("Jira task unbound"),
-      description: gt("Thread title prefix removed."),
+      title: gt`Jira task unbound`,
+      description: gt`Thread title prefix removed.`,
     });
     closeBindJiraThreadDialog();
   };
@@ -240,7 +240,7 @@ function FineJiraBindThreadContent({
                   size="sm"
                   value={issueInput}
                   onChange={(event) => setIssueInput(event.target.value)}
-                  placeholder={gt("Enter Jira key or URL (e.g. PROJ-101, BUG-101) or filter…")}
+                  placeholder={gt`Enter Jira key or URL (e.g. PROJ-101, BUG-101) or filter…`}
                   disabled={busy}
                 />
                 <Button size="sm" type="submit" disabled={busy || issueInput.trim().length === 0}>
@@ -258,7 +258,7 @@ function FineJiraBindThreadContent({
                       <SelectValue>{selectedAccountLabel}</SelectValue>
                     </SelectTrigger>
                     <SelectPopup>
-                      <SelectItem value="auto">{gt("Auto detect site")}</SelectItem>
+                      <SelectItem value="auto">{gt`Auto detect site`}</SelectItem>
                       {accounts.map((acc) => (
                         <SelectItem key={acc.id} value={acc.id}>
                           {acc.name}

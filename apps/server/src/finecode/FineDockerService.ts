@@ -1036,7 +1036,7 @@ const make = Effect.gen(function* () {
 
         if (Option.isSome(loginRespOpt)) {
           const cookieEntries = Object.values(loginRespOpt.value.cookies.cookies);
-          const authToken = loginRespOpt.value.cookies.cookies["fine_auth_token"]?.value ?? "";
+          const authToken = cookieEntries.find((c) => c.name === "fine_auth_token")?.value ?? "";
           const cookieHeader = cookieEntries.map((c) => `${c.name}=${c.valueEncoded}`).join("; ");
           const authHeaders: Record<string, string> = {
             ...(cookieHeader ? { Cookie: cookieHeader } : {}),

@@ -224,7 +224,7 @@ export function SkillsSettingsDialog({
                         </div>
                       </div>
                       <Button
-                        aria-label={gt("Remove target {label}", { label: target.label })}
+                        aria-label={gt`Remove target ${{ label: target.label }}`}
                         disabled={busy}
                         onClick={() => void onDeleteCustomTarget(target.id)}
                         size="icon-xs"
@@ -246,7 +246,7 @@ export function SkillsSettingsDialog({
                     <Input
                       id="custom-target-label"
                       onChange={(e) => setNewLabel(e.target.value)}
-                      placeholder={gt("e.g. Windsurf, Cline, Kiro")}
+                      placeholder={gt`e.g. Windsurf, Cline, Kiro`}
                       size="sm"
                       value={newLabel}
                     />

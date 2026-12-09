@@ -224,7 +224,7 @@ export function FineRadarRightPanel({
             )}
           >
             <GlobeIcon className="size-3.5" />
-            <span>{gt("Forums")}</span>
+            <span>{gt`Forums`}</span>
           </button>
           <button
             type="button"
@@ -237,7 +237,7 @@ export function FineRadarRightPanel({
             )}
           >
             <CompassIcon className="size-3.5" />
-            <span>{gt("KMS digest")}</span>
+            <span>{gt`KMS digest`}</span>
             {kmsUnreadCount > 0 ? (
               <span className="flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-3xs font-semibold leading-4 text-primary-foreground">
                 {kmsUnreadCount > 9 ? "9+" : kmsUnreadCount}
@@ -251,14 +251,14 @@ export function FineRadarRightPanel({
             {onToggleMaximized ? (
               <SharedTooltipTrigger
                 render={<span className="inline-flex" />}
-                label={maximized ? gt("Restore panel") : gt("Maximize panel")}
+                label={maximized ? gt`Restore panel` : gt`Maximize panel`}
                 side="bottom"
               >
                 <Button
                   size="xs"
                   variant="ghost"
                   onClick={onToggleMaximized}
-                  aria-label={maximized ? gt("Restore panel") : gt("Maximize panel")}
+                  aria-label={maximized ? gt`Restore panel` : gt`Maximize panel`}
                 >
                   {maximized ? (
                     <Minimize2Icon className="size-3.5" />
@@ -271,10 +271,10 @@ export function FineRadarRightPanel({
             {onClose ? (
               <SharedTooltipTrigger
                 render={<span className="inline-flex" />}
-                label={gt("Close panel")}
+                label={gt`Close panel`}
                 side="bottom"
               >
-                <Button size="xs" variant="ghost" onClick={onClose} aria-label={gt("Close panel")}>
+                <Button size="xs" variant="ghost" onClick={onClose} aria-label={gt`Close panel`}>
                   <XIcon className="size-3.5" />
                 </Button>
               </SharedTooltipTrigger>
@@ -396,7 +396,7 @@ function RadarForumsView({ active }: { readonly active: boolean }) {
     if (sites.length <= 1) {
       toastManager.add({
         type: "info",
-        title: gt("Keep at least one site"),
+        title: gt`Keep at least one site`,
       });
       return;
     }
@@ -498,7 +498,7 @@ function RadarForumsView({ active }: { readonly active: boolean }) {
                   <button
                     type="button"
                     onClick={() => handleRemoveSite(site.id)}
-                    aria-label={gt("Remove {name}", { name: site.name })}
+                    aria-label={gt`Remove ${{ name: site.name }}`}
                     className="mr-1 rounded p-0.5 text-muted-foreground/60 opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
                   >
                     <XIcon className="size-3" />
@@ -508,15 +508,12 @@ function RadarForumsView({ active }: { readonly active: boolean }) {
             );
           })}
         </div>
-        <SharedTooltipTrigger
-          render={<span className="inline-flex" />}
-          label={gt("Add forum site")}
-        >
+        <SharedTooltipTrigger render={<span className="inline-flex" />} label={gt`Add forum site`}>
           <Button
             size="xs"
             variant="ghost"
             onClick={() => setAddingSite((prev) => !prev)}
-            aria-label={gt("Add forum site")}
+            aria-label={gt`Add forum site`}
           >
             <PlusIcon className="size-3.5" />
           </Button>
@@ -530,7 +527,7 @@ function RadarForumsView({ active }: { readonly active: boolean }) {
         >
           <Input
             size="sm"
-            placeholder={gt("Name (e.g. V2EX)")}
+            placeholder={gt`Name (e.g. V2EX)`}
             value={newSiteName}
             onChange={(e) => setNewSiteName(e.target.value)}
             className="w-28"
@@ -544,18 +541,18 @@ function RadarForumsView({ active }: { readonly active: boolean }) {
             autoFocus
           />
           <Button type="submit" size="xs">
-            {gt("Add")}
+            {gt`Add`}
           </Button>
           <SharedTooltipTrigger
             render={<span className="inline-flex" />}
-            label={gt("Reset default sites")}
+            label={gt`Reset default sites`}
           >
             <Button
               type="button"
               size="xs"
               variant="ghost"
               onClick={handleResetSites}
-              aria-label={gt("Reset default sites")}
+              aria-label={gt`Reset default sites`}
             >
               <RotateCcwIcon className="size-3" />
             </Button>
@@ -570,7 +567,7 @@ function RadarForumsView({ active }: { readonly active: boolean }) {
             variant="ghost"
             disabled={!activeNav?.canGoBack}
             onClick={handleBack}
-            aria-label={gt("Back")}
+            aria-label={gt`Back`}
           >
             <ArrowLeftIcon className="size-3.5" />
           </Button>
@@ -579,14 +576,14 @@ function RadarForumsView({ active }: { readonly active: boolean }) {
             variant="ghost"
             disabled={!activeNav?.canGoForward}
             onClick={handleForward}
-            aria-label={gt("Forward")}
+            aria-label={gt`Forward`}
           >
             <ArrowRightIcon className="size-3.5" />
           </Button>
-          <Button size="xs" variant="ghost" onClick={handleReload} aria-label={gt("Reload")}>
+          <Button size="xs" variant="ghost" onClick={handleReload} aria-label={gt`Reload`}>
             <RefreshCwIcon className={cn("size-3.5", activeNav?.loading && "animate-spin")} />
           </Button>
-          <Button size="xs" variant="ghost" onClick={handleHome} aria-label={gt("Site home")}>
+          <Button size="xs" variant="ghost" onClick={handleHome} aria-label={gt`Site home`}>
             <HomeIcon className="size-3.5" />
           </Button>
           <form onSubmit={handleNavigateSubmit} className="min-w-0 flex-1">
@@ -594,18 +591,18 @@ function RadarForumsView({ active }: { readonly active: boolean }) {
               size="sm"
               value={addressValue}
               onChange={(e) => setAddressEdit({ baseUrl: activeDisplayUrl, value: e.target.value })}
-              aria-label={gt("Address")}
+              aria-label={gt`Address`}
             />
           </form>
           <SharedTooltipTrigger
             render={<span className="inline-flex" />}
-            label={gt("Open in external browser")}
+            label={gt`Open in external browser`}
           >
             <Button
               size="xs"
               variant="ghost"
               onClick={() => openExternalLink(activeDisplayUrl)}
-              aria-label={gt("Open in external browser")}
+              aria-label={gt`Open in external browser`}
             >
               <ExternalLinkIcon className="size-3.5" />
             </Button>
@@ -632,9 +629,7 @@ function RadarForumsView({ active }: { readonly active: boolean }) {
       ) : (
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
           <p className="text-xs text-muted-foreground">
-            {gt(
-              "Embedded logged-in browsing is available in the FineCode desktop app. Open a site in your browser below:",
-            )}
+            {gt`Embedded logged-in browsing is available in the FineCode desktop app. Open a site in your browser below:`}
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {sites.map((site) => (
@@ -865,7 +860,7 @@ function RadarKmsDigestView({
       if (!outcome.ok) {
         toastManager.add({
           type: "error",
-          title: gt("Failed to load KMS digest"),
+          title: gt`Failed to load KMS digest`,
           description: outcome.error,
         });
         return;
@@ -916,7 +911,7 @@ function RadarKmsDigestView({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to save KMS settings"),
+        title: gt`Failed to save KMS settings`,
         description: outcome.error,
       });
       return;
@@ -926,7 +921,7 @@ function RadarKmsDigestView({
     bumpKmsRefreshVersion();
     toastManager.add({
       type: "success",
-      title: gt("KMS settings saved"),
+      title: gt`KMS settings saved`,
     });
 
     if (andScanYesterday && outcome.value.config.watchedUsers.length > 0) {
@@ -943,7 +938,7 @@ function RadarKmsDigestView({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to clear token"),
+        title: gt`Failed to clear token`,
         description: outcome.error,
       });
       return;
@@ -970,15 +965,12 @@ function RadarKmsDigestView({
     if (res.ok) {
       setProbeMessage({
         ok: true,
-        text: gt("Connected as {name} (@{user})", {
-          name: res.viewerDisplayName ?? res.viewerUsername ?? "",
-          user: res.viewerUsername ?? "",
-        }),
+        text: gt`Connected as ${{ name: res.viewerDisplayName ?? res.viewerUsername ?? "" }} (@${{ user: res.viewerUsername ?? "" }})`,
       });
     } else {
       setProbeMessage({
         ok: false,
-        text: res.message ?? gt("Connection failed"),
+        text: res.message ?? gt`Connection failed`,
       });
     }
   };
@@ -994,7 +986,7 @@ function RadarKmsDigestView({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("User search failed"),
+        title: gt`User search failed`,
         description: outcome.error,
       });
       return;
@@ -1003,7 +995,7 @@ function RadarKmsDigestView({
     if (outcome.value.users.length === 0) {
       toastManager.add({
         type: "info",
-        title: gt("No matching Confluence users found"),
+        title: gt`No matching Confluence users found`,
       });
     }
   };
@@ -1052,7 +1044,7 @@ function RadarKmsDigestView({
     if (!outcome.ok) {
       toastManager.add({
         type: "error",
-        title: gt("KMS scan failed"),
+        title: gt`KMS scan failed`,
         description: outcome.error,
       });
       return;
@@ -1067,12 +1059,12 @@ function RadarKmsDigestView({
       ) ?? outcome.value.digests.find((d) => d.dateKey === resolvedStart);
     toastManager.add({
       type: "success",
-      title: gt("Scan complete ({date})", {
+      title: gt`Scan complete (${{
         date: scanned?.endDateKey
-          ? `${scanned.dateKey} ~ ${gt("now")}`
+          ? `${scanned.dateKey} ~ ${gt`now`}`
           : (scanned?.dateKey ?? resolvedStart),
-      }),
-      description: gt("{count} changes found.", { count: String(scanned?.totalChanges ?? 0) }),
+      }})`,
+      description: gt`${{ count: String(scanned?.totalChanges ?? 0) }} changes found.`,
     });
   };
 
@@ -1093,10 +1085,10 @@ function RadarKmsDigestView({
 
   const quickRangePresets = todayDateKey
     ? [
-        { label: gt("Since yesterday"), dateKey: overview!.yesterdayDateKey },
-        { label: gt("Last 3 days"), dateKey: shiftDateKey(todayDateKey, -2) },
-        { label: gt("Last 7 days"), dateKey: shiftDateKey(todayDateKey, -6) },
-        { label: gt("Last 30 days"), dateKey: shiftDateKey(todayDateKey, -29) },
+        { label: gt`Since yesterday`, dateKey: overview!.yesterdayDateKey },
+        { label: gt`Last 3 days`, dateKey: shiftDateKey(todayDateKey, -2) },
+        { label: gt`Last 7 days`, dateKey: shiftDateKey(todayDateKey, -6) },
+        { label: gt`Last 30 days`, dateKey: shiftDateKey(todayDateKey, -29) },
       ]
     : [];
 
@@ -1111,7 +1103,7 @@ function RadarKmsDigestView({
   if (!prepared) {
     return (
       <div className="flex flex-1 items-center justify-center p-4 text-xs text-muted-foreground">
-        {gt("Connect to an environment to view KMS daily digests.")}
+        {gt`Connect to an environment to view KMS daily digests.`}
       </div>
     );
   }
@@ -1123,7 +1115,7 @@ function RadarKmsDigestView({
           <div className="flex min-w-0 items-center gap-1.5">
             {!showConfig ? (
               <div className="inline-flex items-center gap-1.5">
-                <span className="shrink-0 text-xs text-muted-foreground">{gt("From")}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{gt`From`}</span>
                 <input
                   type="date"
                   value={activeDateKey}
@@ -1131,15 +1123,15 @@ function RadarKmsDigestView({
                   onChange={(e) => {
                     if (e.target.value) selectDateKey(e.target.value);
                   }}
-                  aria-label={gt("Start date")}
+                  aria-label={gt`Start date`}
                   className="h-7 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-inset focus:ring-ring"
                 />
-                <span className="shrink-0 text-xs text-muted-foreground">{gt("to now")}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{gt`to now`}</span>
               </div>
             ) : (
               <div className="flex items-center gap-1.5 text-xs font-medium">
                 <Settings2Icon className="size-3.5 text-muted-foreground" />
-                <span>{gt("Confluence KMS settings")}</span>
+                <span>{gt`Confluence KMS settings`}</span>
               </div>
             )}
           </div>
@@ -1148,13 +1140,13 @@ function RadarKmsDigestView({
             {!showConfig && (overview?.unreadCount ?? 0) > 0 ? (
               <SharedTooltipTrigger
                 render={<span className="inline-flex" />}
-                label={gt("Mark all read")}
+                label={gt`Mark all read`}
               >
                 <Button
                   size="xs"
                   variant="ghost"
                   onClick={handleMarkAllRead}
-                  aria-label={gt("Mark all read")}
+                  aria-label={gt`Mark all read`}
                 >
                   <CheckCheckIcon className="size-3.5" />
                 </Button>
@@ -1172,18 +1164,18 @@ function RadarKmsDigestView({
                 ) : (
                   <RefreshCwIcon className="size-3.5" />
                 )}
-                <span>{gt("Scan")}</span>
+                <span>{gt`Scan`}</span>
               </Button>
             ) : null}
             <SharedTooltipTrigger
               render={<span className="inline-flex" />}
-              label={gt("KMS settings")}
+              label={gt`KMS settings`}
             >
               <Button
                 size="xs"
                 variant={showConfig ? "secondary" : "ghost"}
                 onClick={() => setShowConfigOpen(!showConfig)}
-                aria-label={gt("KMS settings")}
+                aria-label={gt`KMS settings`}
               >
                 <Settings2Icon className="size-3.5" />
               </Button>
@@ -1222,20 +1214,20 @@ function RadarKmsDigestView({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold">
                 <KeyRoundIcon className="size-3.5 text-muted-foreground" />
-                <span>{gt("Confluence 7.19 connection")}</span>
+                <span>{gt`Confluence 7.19 connection`}</span>
               </div>
               {overview?.config.status === "connected" ? (
                 <Badge variant="outline">
                   <CheckCircle2Icon className="size-3 text-success" />
-                  <span>{overview.config.viewerDisplayName ?? gt("Connected")}</span>
+                  <span>{overview.config.viewerDisplayName ?? gt`Connected`}</span>
                 </Badge>
               ) : overview?.config.status === "auth_expired" ? (
-                <Badge variant="destructive">{gt("Token expired")}</Badge>
+                <Badge variant="destructive">{gt`Token expired`}</Badge>
               ) : null}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="kms-base-url">{gt("Confluence URL")}</Label>
+              <Label htmlFor="kms-base-url">{gt`Confluence URL`}</Label>
               <Input
                 id="kms-base-url"
                 size="sm"
@@ -1247,14 +1239,14 @@ function RadarKmsDigestView({
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="kms-pat-token">{gt("Personal Access Token (PAT)")}</Label>
+                <Label htmlFor="kms-pat-token">{gt`Personal Access Token (PAT)`}</Label>
                 {overview?.config.hasToken ? (
                   <button
                     type="button"
                     onClick={() => void handleClearToken()}
                     className="text-2xs text-muted-foreground hover:text-destructive"
                   >
-                    {gt("Clear saved token")}
+                    {gt`Clear saved token`}
                   </button>
                 ) : null}
               </div>
@@ -1264,8 +1256,8 @@ function RadarKmsDigestView({
                 size="sm"
                 placeholder={
                   overview?.config.hasToken
-                    ? gt("Token saved (leave blank to keep current)")
-                    : gt("Paste Confluence Personal Access Token")
+                    ? gt`Token saved (leave blank to keep current)`
+                    : gt`Paste Confluence Personal Access Token`
                 }
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
@@ -1298,7 +1290,7 @@ function RadarKmsDigestView({
                 onClick={() => void handleProbe()}
               >
                 {probing ? <Loader2Icon className="size-3.5 animate-spin" /> : null}
-                <span>{gt("Test connection")}</span>
+                <span>{gt`Test connection`}</span>
               </Button>
             </div>
           </div>
@@ -1306,7 +1298,7 @@ function RadarKmsDigestView({
           <div className="space-y-2.5 rounded-lg border border-border/70 bg-card/50 p-3">
             <div className="flex items-center gap-1.5 text-xs font-semibold">
               <ClockIcon className="size-3.5 text-muted-foreground" />
-              <span>{gt("Daily scan schedule")}</span>
+              <span>{gt`Daily scan schedule`}</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-4 text-xs">
@@ -1317,11 +1309,11 @@ function RadarKmsDigestView({
                   onChange={(e) => setEnabled(e.target.checked)}
                   className="rounded border-border"
                 />
-                <span>{gt("Auto-scan yesterday's changes daily")}</span>
+                <span>{gt`Auto-scan yesterday's changes daily`}</span>
               </label>
 
               <div className="inline-flex items-center gap-1.5">
-                <span className="text-muted-foreground">{gt("At")}</span>
+                <span className="text-muted-foreground">{gt`At`}</span>
                 <input
                   type="time"
                   value={scanTime}
@@ -1338,7 +1330,7 @@ function RadarKmsDigestView({
                 onChange={(e) => setIncludeComments(e.target.checked)}
                 className="rounded border-border"
               />
-              <span>{gt("Include page comments authored by watched users")}</span>
+              <span>{gt`Include page comments authored by watched users`}</span>
             </label>
           </div>
 
@@ -1346,14 +1338,14 @@ function RadarKmsDigestView({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs font-semibold">
                 <UsersIcon className="size-3.5 text-muted-foreground" />
-                <span>{gt("Watched users ({count})", { count: String(watchedUsers.length) })}</span>
+                <span>{gt`Watched users (${{ count: String(watchedUsers.length) }})`}</span>
               </div>
             </div>
 
             <form onSubmit={(e) => void handleSearchUsers(e)} className="flex items-center gap-1.5">
               <Input
                 size="sm"
-                placeholder={gt("Search name or type username...")}
+                placeholder={gt`Search name or type username...`}
                 value={userSearchQuery}
                 onChange={(e) => setUserSearchQuery(e.target.value)}
                 className="flex-1"
@@ -1374,11 +1366,11 @@ function RadarKmsDigestView({
                 ) : (
                   <SearchIcon className="size-3.5" />
                 )}
-                <span>{gt("Search")}</span>
+                <span>{gt`Search`}</span>
               </Button>
               <SharedTooltipTrigger
                 render={<span className="inline-flex" />}
-                label={gt("Add directly as username")}
+                label={gt`Add directly as username`}
               >
                 <Button
                   type="button"
@@ -1386,7 +1378,7 @@ function RadarKmsDigestView({
                   variant="ghost"
                   disabled={!userSearchQuery.trim()}
                   onClick={handleAddManualUsername}
-                  aria-label={gt("Add directly as username")}
+                  aria-label={gt`Add directly as username`}
                 >
                   <UserPlusIcon className="size-3.5" />
                 </Button>
@@ -1414,7 +1406,7 @@ function RadarKmsDigestView({
                         </span>
                       </span>
                       <span className="text-2xs text-primary">
-                        {alreadyAdded ? gt("Added") : gt("Follow")}
+                        {alreadyAdded ? gt`Added` : gt`Follow`}
                       </span>
                     </button>
                   );
@@ -1436,7 +1428,7 @@ function RadarKmsDigestView({
                     <button
                       type="button"
                       onClick={() => removeWatchedUser(user.username)}
-                      aria-label={gt("Remove {name}", { name: user.displayName })}
+                      aria-label={gt`Remove ${{ name: user.displayName }}`}
                       className="ml-0.5 rounded-full p-0.5 text-muted-foreground hover:text-destructive"
                     >
                       <Trash2Icon className="size-3" />
@@ -1446,14 +1438,14 @@ function RadarKmsDigestView({
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">
-                {gt("No watched users yet. Search by name or enter usernames directly.")}
+                {gt`No watched users yet. Search by name or enter usernames directly.`}
               </p>
             )}
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button size="xs" variant="ghost" onClick={() => setShowConfigOpen(false)}>
-              {gt("Cancel")}
+              {gt`Cancel`}
             </Button>
             <Button
               size="xs"
@@ -1462,7 +1454,7 @@ function RadarKmsDigestView({
               onClick={() => void handleSaveConfig(false)}
             >
               {saving ? <Loader2Icon className="size-3.5 animate-spin" /> : null}
-              <span>{gt("Save")}</span>
+              <span>{gt`Save`}</span>
             </Button>
             <Button
               size="xs"
@@ -1470,7 +1462,7 @@ function RadarKmsDigestView({
               onClick={() => void handleSaveConfig(true)}
             >
               {saving || scanning ? <Loader2Icon className="size-3.5 animate-spin" /> : null}
-              <span>{gt("Save & scan yesterday")}</span>
+              <span>{gt`Save & scan yesterday`}</span>
             </Button>
           </div>
         </div>
@@ -1483,7 +1475,7 @@ function RadarKmsDigestView({
                 <span className="break-all">{overview.config.lastError}</span>
               </div>
               <Button size="xs" variant="ghost" onClick={() => setShowConfigOpen(true)}>
-                {gt("Settings")}
+                {gt`Settings`}
               </Button>
             </div>
           ) : null}
@@ -1491,46 +1483,42 @@ function RadarKmsDigestView({
           {!overview ? (
             <div className="flex items-center justify-center py-10 text-xs text-muted-foreground">
               <Loader2Icon className="mr-1.5 size-4 animate-spin" />
-              <span>{gt("Loading...")}</span>
+              <span>{gt`Loading...`}</span>
             </div>
           ) : !overview.config.baseUrl || !overview.config.hasToken ? (
             <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
               <CompassIcon className="size-8 text-muted-foreground/50" />
-              <div className="text-sm font-medium">{gt("Configure Confluence KMS")}</div>
+              <div className="text-sm font-medium">{gt`Configure Confluence KMS`}</div>
               <p className="max-w-xs text-xs text-muted-foreground">
-                {gt(
-                  "Enter your Confluence 7.19 URL, PAT token, and watched users to receive daily change digests.",
-                )}
+                {gt`Enter your Confluence 7.19 URL, PAT token, and watched users to receive daily change digests.`}
               </p>
               <Button size="xs" onClick={() => setShowConfigOpen(true)}>
                 <Settings2Icon className="size-3.5" />
-                <span>{gt("Open settings")}</span>
+                <span>{gt`Open settings`}</span>
               </Button>
             </div>
           ) : overview.config.watchedUsers.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
               <UsersIcon className="size-8 text-muted-foreground/50" />
-              <div className="text-sm font-medium">{gt("No watched users yet")}</div>
+              <div className="text-sm font-medium">{gt`No watched users yet`}</div>
               <p className="max-w-xs text-xs text-muted-foreground">
-                {gt("Add teammates in settings to track their daily Confluence edits.")}
+                {gt`Add teammates in settings to track their daily Confluence edits.`}
               </p>
               <Button size="xs" onClick={() => setShowConfigOpen(true)}>
                 <UserPlusIcon className="size-3.5" />
-                <span>{gt("Add watched users")}</span>
+                <span>{gt`Add watched users`}</span>
               </Button>
             </div>
           ) : !activeDigest ? (
             <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
               <ClockIcon className="size-8 text-muted-foreground/50" />
               <div className="text-sm font-medium">
-                {gt("No report yet for {date}", { date: activeDateKey })}
+                {gt`No report yet for ${{ date: activeDateKey }}`}
               </div>
               <p className="max-w-xs text-xs text-muted-foreground">
                 {overview.config.enabled
-                  ? gt("Auto-scans daily at {time}. You can also trigger a scan right now.", {
-                      time: overview.config.scanTime,
-                    })
-                  : gt("Auto-scan is disabled. Click Scan to check this date.")}
+                  ? gt`Auto-scans daily at ${{ time: overview.config.scanTime }}. You can also trigger a scan right now.`
+                  : gt`Auto-scan is disabled. Click Scan to check this date.`}
               </p>
               <Button
                 size="xs"
@@ -1542,7 +1530,7 @@ function RadarKmsDigestView({
                 ) : (
                   <RefreshCwIcon className="size-3.5" />
                 )}
-                <span>{gt("Scan {date}", { date: activeDateKey })}</span>
+                <span>{gt`Scan ${{ date: activeDateKey }}`}</span>
               </Button>
             </div>
           ) : (
@@ -1551,30 +1539,30 @@ function RadarKmsDigestView({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">
                     {activeDigest.endDateKey
-                      ? `${activeDigest.dateKey} ~ ${gt("now")}`
+                      ? `${activeDigest.dateKey} ~ ${gt`now`}`
                       : activeDigest.dateKey}
                   </span>
                   <span className="text-muted-foreground">
-                    {gt("{count} changes", { count: String(activeDigest.totalChanges) })}
+                    {gt`${{ count: String(activeDigest.totalChanges) }} changes`}
                   </span>
                   {activeDigest.pageCreatedCount > 0 ? (
                     <Badge variant="outline">
-                      {gt("Created {n}", { n: String(activeDigest.pageCreatedCount) })}
+                      {gt`Created ${{ n: String(activeDigest.pageCreatedCount) }}`}
                     </Badge>
                   ) : null}
                   {activeDigest.pageUpdatedCount > 0 ? (
                     <Badge variant="outline">
-                      {gt("Updated {n}", { n: String(activeDigest.pageUpdatedCount) })}
+                      {gt`Updated ${{ n: String(activeDigest.pageUpdatedCount) }}`}
                     </Badge>
                   ) : null}
                   {activeDigest.commentCount > 0 ? (
                     <Badge variant="outline">
-                      {gt("Comments {n}", { n: String(activeDigest.commentCount) })}
+                      {gt`Comments ${{ n: String(activeDigest.commentCount) }}`}
                     </Badge>
                   ) : null}
                 </div>
                 <span className="text-2xs text-muted-foreground">
-                  {gt("Scanned {time}", { time: formatDateTimeShort(activeDigest.scannedAt) })}
+                  {gt`Scanned ${{ time: formatDateTimeShort(activeDigest.scannedAt) }}`}
                 </span>
               </div>
 
@@ -1599,8 +1587,8 @@ function RadarKmsDigestView({
                     </div>
                     <span className="shrink-0 text-2xs text-muted-foreground">
                       {userDigest.changes.length > 0
-                        ? gt("{count} updates", { count: String(userDigest.changes.length) })
-                        : gt("No updates")}
+                        ? gt`${{ count: String(userDigest.changes.length) }} updates`
+                        : gt`No updates`}
                     </span>
                   </div>
 
@@ -1625,12 +1613,12 @@ function KmsChangeRow({ item }: { readonly item: FineKmsChangeItem }) {
   const gt = useGT();
   const versionBadge =
     item.kind === "created"
-      ? gt("Created")
+      ? gt`Created`
       : item.kind === "commented"
-        ? gt("Comment")
+        ? gt`Comment`
         : item.fromVersion !== null && item.toVersion !== null
           ? `v${item.fromVersion}→v${item.toVersion}`
-          : gt("Updated");
+          : gt`Updated`;
 
   const Icon =
     item.kind === "created"
@@ -1676,7 +1664,7 @@ function KmsChangeRow({ item }: { readonly item: FineKmsChangeItem }) {
           {item.diffUrl ? (
             <SharedTooltipTrigger
               render={<span className="inline-flex" />}
-              label={gt("View version comparison in Confluence")}
+              label={gt`View version comparison in Confluence`}
             >
               <button
                 type="button"
@@ -1684,7 +1672,7 @@ function KmsChangeRow({ item }: { readonly item: FineKmsChangeItem }) {
                 className="inline-flex items-center gap-0.5 rounded border border-border/70 px-1.5 py-0.5 text-3xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
               >
                 <GitCompareIcon className="size-3" />
-                <span>{gt("Diff")}</span>
+                <span>{gt`Diff`}</span>
               </button>
             </SharedTooltipTrigger>
           ) : null}
@@ -1697,7 +1685,7 @@ function KmsChangeRow({ item }: { readonly item: FineKmsChangeItem }) {
         ) : null}
         {item.versionMessages.length > 0 ? (
           <span className="truncate">
-            {gt("Note: {note}", { note: item.versionMessages.join(" / ") })}
+            {gt`Note: ${{ note: item.versionMessages.join(" / ") }}`}
           </span>
         ) : null}
       </div>
