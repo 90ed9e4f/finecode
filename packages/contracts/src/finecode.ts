@@ -760,6 +760,7 @@ export const FineJiraWorklogConfig = Schema.Struct({
   workdaysOnly: Schema.Boolean,
   targetDailyHours: Schema.Number,
   granularityMinutes: Schema.Number,
+  fallbackIssueKey: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });
 export type FineJiraWorklogConfig = typeof FineJiraWorklogConfig.Type;
 
@@ -825,6 +826,7 @@ export const FineJiraProjectFeatureProfile = Schema.Struct({
   baseBranch: TrimmedNonEmptyString,
   docDir: TrimmedNonEmptyString,
   recentTopics: Schema.Array(Schema.String),
+  fallbackWorklogIssueKey: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });
 export type FineJiraProjectFeatureProfile = typeof FineJiraProjectFeatureProfile.Type;
 
@@ -837,6 +839,7 @@ export const FineJiraUpsertFeatureProfileInput = Schema.Struct({
   subtaskIssueType: Schema.optionalKey(Schema.NullOr(TrimmedString)),
   baseBranch: Schema.optionalKey(TrimmedString),
   docDir: Schema.optionalKey(TrimmedString),
+  fallbackWorklogIssueKey: Schema.optionalKey(Schema.NullOr(TrimmedString)),
 });
 export type FineJiraUpsertFeatureProfileInput = typeof FineJiraUpsertFeatureProfileInput.Type;
 
@@ -1177,14 +1180,24 @@ export const FineJiraUpdateWorklogConfigInput = Schema.Struct({
   workdaysOnly: Schema.Boolean,
   targetDailyHours: Schema.Number,
   granularityMinutes: Schema.optionalKey(Schema.Number),
+  fallbackIssueKey: Schema.optionalKey(Schema.NullOr(TrimmedString)),
 });
 export type FineJiraUpdateWorklogConfigInput = typeof FineJiraUpdateWorklogConfigInput.Type;
+
+export const FineJiraRunWorklogOverrideItem = Schema.Struct({
+  issueKey: TrimmedNonEmptyString,
+  summary: Schema.optionalKey(Schema.String),
+  timeSpentSeconds: Schema.Number,
+  comment: TrimmedNonEmptyString,
+});
+export type FineJiraRunWorklogOverrideItem = typeof FineJiraRunWorklogOverrideItem.Type;
 
 export const FineJiraRunWorklogInput = Schema.Struct({
   accountId: Schema.optionalKey(TrimmedNonEmptyString),
   dryRun: Schema.optionalKey(Schema.Boolean),
   retryPendingDraft: Schema.optionalKey(Schema.Boolean),
   force: Schema.optionalKey(Schema.Boolean),
+  overrideItems: Schema.optionalKey(Schema.Array(FineJiraRunWorklogOverrideItem)),
 });
 export type FineJiraRunWorklogInput = typeof FineJiraRunWorklogInput.Type;
 
@@ -1588,3 +1601,84 @@ export const FineKmsMarkReadInput = Schema.Struct({
   markAll: Schema.optionalKey(Schema.Boolean),
 });
 export type FineKmsMarkReadInput = typeof FineKmsMarkReadInput.Type;
+
+export const FineDailyWorkflowStatus = Schema.Literals([
+  "draft",
+  "designed",
+  "implemented",
+  "self-iterating",
+]);
+export type FineDailyWorkflowStatus = typeof FineDailyWorkflowStatus.Type;
+
+export const FineDailyWorkflowSourceKind = Schema.Literals(["env", "user", "workspace", "bundled"]);
+export type FineDailyWorkflowSourceKind = typeof FineDailyWorkflowSourceKind.Type;
+
+export const FineDailyWorkflowMetaEntry = Schema.Struct({
+  key: Schema.String,
+  value: Schema.String,
+});
+export type FineDailyWorkflowMetaEntry = typeof FineDailyWorkflowMetaEntry.Type;
+
+export const FineDailyWorkflowFileEntry = Schema.Struct({
+  relativePath: Schema.String,
+  absolutePath: Schema.String,
+  sizeBytes: Schema.Number,
+});
+export type FineDailyWorkflowFileEntry = typeof FineDailyWorkflowFileEntry.Type;
+
+export const FineDailyWorkflowSummary = Schema.Struct({
+  id: Schema.String,
+  slug: Schema.String,
+  order: Schema.NullOr(Schema.String),
+  name: Schema.String,
+  status: FineDailyWorkflowStatus,
+  version: Schema.NullOr(Schema.Number),
+  category: Schema.NullOr(Schema.String),
+  summary: Schema.NullOr(Schema.String),
+  triggers: Schema.Array(Schema.String),
+  baseBranch: Schema.NullOr(Schema.String),
+  deployTarget: Schema.NullOr(Schema.String),
+  modules: Schema.Array(Schema.String),
+  mcpTools: Schema.Array(Schema.String),
+  extraMeta: Schema.Array(FineDailyWorkflowMetaEntry),
+  hasFlowchart: Schema.Boolean,
+  sourceKind: FineDailyWorkflowSourceKind,
+  dirPath: Schema.String,
+  workflowFilePath: Schema.String,
+  flowchartFilePath: Schema.NullOr(Schema.String),
+  updatedAt: Schema.NullOr(Schema.String),
+});
+export type FineDailyWorkflowSummary = typeof FineDailyWorkflowSummary.Type;
+
+export const FineDailyWorkflowSourceDir = Schema.Struct({
+  kind: FineDailyWorkflowSourceKind,
+  path: Schema.String,
+  exists: Schema.Boolean,
+});
+export type FineDailyWorkflowSourceDir = typeof FineDailyWorkflowSourceDir.Type;
+
+export const FineDailyWorkflowListInput = Schema.Struct({});
+export type FineDailyWorkflowListInput = typeof FineDailyWorkflowListInput.Type;
+
+export const FineDailyWorkflowListResult = Schema.Struct({
+  workflows: Schema.Array(FineDailyWorkflowSummary),
+  sourceDirs: Schema.Array(FineDailyWorkflowSourceDir),
+  primaryDirPath: Schema.NullOr(Schema.String),
+  readmeMarkdown: Schema.NullOr(Schema.String),
+});
+export type FineDailyWorkflowListResult = typeof FineDailyWorkflowListResult.Type;
+
+export const FineDailyWorkflowDetailInput = Schema.Struct({
+  id: TrimmedNonEmptyString,
+});
+export type FineDailyWorkflowDetailInput = typeof FineDailyWorkflowDetailInput.Type;
+
+export const FineDailyWorkflowDetailResult = Schema.Struct({
+  workflow: FineDailyWorkflowSummary,
+  markdown: Schema.String,
+  rawMarkdown: Schema.String,
+  flowchartSvg: Schema.NullOr(Schema.String),
+  flowchartDesc: Schema.NullOr(Schema.String),
+  files: Schema.Array(FineDailyWorkflowFileEntry),
+});
+export type FineDailyWorkflowDetailResult = typeof FineDailyWorkflowDetailResult.Type;

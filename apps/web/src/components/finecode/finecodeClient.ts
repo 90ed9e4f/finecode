@@ -11,6 +11,7 @@ import {
   deleteFineJiraRule,
   deployFineDockerStack,
   deployFinePlugin,
+  getFineDailyWorkflowDetail,
   getFineDockerStackStatus,
   getFineJiraAttachmentData,
   getFineJiraCreateMeta,
@@ -19,6 +20,7 @@ import {
   getFineProjectStatus,
   getFineToolchainDoctor,
   linkFineJiraThread,
+  listFineDailyWorkflows,
   unbindFineJiraThread,
   listFineJiraFavouriteFilters,
   markFineJiraRead,
@@ -66,6 +68,10 @@ import {
   verifyAndBuildFinePlugin,
 } from "@t3tools/client-runtime/finecode";
 import type {
+  FineDailyWorkflowDetailInput,
+  FineDailyWorkflowDetailResult,
+  FineDailyWorkflowListInput,
+  FineDailyWorkflowListResult,
   FineDockerStackActionInput,
   FineDockerStackActionResult,
   FineDockerStackStatusInput,
@@ -627,4 +633,18 @@ export function callKmsMarkRead(
   payload: FineKmsMarkReadInput,
 ): Promise<FineCallOutcome<FineKmsOverviewResult>> {
   return runFineEffect(markFineKmsRead(prepared, payload));
+}
+
+export function callDailyWorkflowsList(
+  prepared: PreparedConnection,
+  payload: FineDailyWorkflowListInput = {},
+): Promise<FineCallOutcome<FineDailyWorkflowListResult>> {
+  return runFineEffect(listFineDailyWorkflows(prepared, payload));
+}
+
+export function callDailyWorkflowDetail(
+  prepared: PreparedConnection,
+  payload: FineDailyWorkflowDetailInput,
+): Promise<FineCallOutcome<FineDailyWorkflowDetailResult>> {
+  return runFineEffect(getFineDailyWorkflowDetail(prepared, payload));
 }

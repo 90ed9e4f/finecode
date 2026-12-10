@@ -370,6 +370,7 @@ import { useRemoteOpenState } from "~/remoteOpen";
 import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
 import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
 import {
+  ElectronTitlebarControlsNoDragShield,
   PanelLayoutControls,
   type PanelLayoutControlsProps,
   RightPanelMaximizeControl,
@@ -2800,6 +2801,7 @@ export default function ChatView(props: ChatViewProps) {
     addDeviceSurfaceStable,
     addDiffSurfaceStable,
     addFilesSurfaceStable,
+    addGitWorkspaceSurfaceStable,
     addJiraSurfaceStable,
     addPluginHostSurfaceStable,
     addPullRequestSurfaceStable,
@@ -2817,6 +2819,7 @@ export default function ChatView(props: ChatViewProps) {
     openFileSurfaceStable,
     toggleJiraSurfaceStable,
     toggleFeatureDevSurfaceStable,
+    toggleGitWorkspaceSurfaceStable,
     togglePluginHostSurfaceStable,
     toggleRightPanelMaximizedStable,
     toggleRightPanelStable,
@@ -3908,6 +3911,9 @@ export default function ChatView(props: ChatViewProps) {
     pluginHostPanelOpen: rightPanelOpen && activeRightPanelSurface?.kind === "plugin-host",
     onTogglePluginHostPanel:
       activeThreadRef && activeProject !== null ? togglePluginHostSurfaceStable : undefined,
+    gitWorkspacePanelOpen: rightPanelOpen && activeRightPanelSurface?.kind === "git-workspace",
+    onToggleGitWorkspacePanel:
+      activeThreadRef && activeProject !== null ? toggleGitWorkspaceSurfaceStable : undefined,
     onToggleTerminal: toggleTerminalVisibilityStable,
     onToggleThreadPanel: toggleThreadPanelStable,
     onToggleRightPanel: toggleRightPanelStable,
@@ -3991,12 +3997,7 @@ export default function ChatView(props: ChatViewProps) {
               COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
             )}
           >
-            {isElectron && rightPanelControlsAtRoot ? (
-              <span
-                aria-hidden
-                className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-60 [-webkit-app-region:no-drag]"
-              />
-            ) : null}
+            {isElectron ? <ElectronTitlebarControlsNoDragShield /> : null}
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
             {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
             <ChatHeader
@@ -4720,6 +4721,7 @@ export default function ChatView(props: ChatViewProps) {
           onAddTerminal={addTerminalSurfaceStable}
           onAddDiff={addDiffSurfaceStable}
           onAddFiles={addFilesSurfaceStable}
+          onAddGitWorkspace={addGitWorkspaceSurfaceStable}
           onAddPullRequest={addPullRequestSurfaceStable}
           onAddPullRequests={addPullRequestsSurfaceStable}
           onAddDevice={addDeviceSurfaceStable}
@@ -4731,6 +4733,7 @@ export default function ChatView(props: ChatViewProps) {
           terminalAvailable={activeProject !== null && canOperateTerminal}
           diffAvailable={diffAvailable}
           filesAvailable={activeProject !== null}
+          gitWorkspaceAvailable={activeThreadRef !== null && activeProject !== null}
           pullRequestAvailable={pullRequestSurfaceAvailable}
           pullRequestsAvailable={linkedItemsSurfaceAvailable}
           deviceAvailable={activeThreadRef !== null}

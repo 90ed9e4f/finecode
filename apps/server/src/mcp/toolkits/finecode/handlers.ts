@@ -473,6 +473,7 @@ export const layer = McpToolAccess.toLayer(FineCodeToolkit, {
           ...(args.retryPendingDraft !== undefined
             ? { retryPendingDraft: args.retryPendingDraft }
             : {}),
+          ...(args.overrideItems !== undefined ? { overrideItems: [...args.overrideItems] } : {}),
         })
         .pipe(Effect.mapError(toMcpFailure));
     }),

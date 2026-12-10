@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1540 1040" role="img" aria-labelledby="business-trip-workflow-title business-trip-workflow-desc" id="business-trip-workflow-root">
+  <title id="business-trip-workflow-title">出差记录沉淀与工时复盘流程</title>
+  <desc id="business-trip-workflow-desc">出差前登记客户名称、目的与预计天数并绑定出差 Jira 任务开启工时保护；出差结束后按最终确认的实际天数与产出，对齐 KMS 历史总结模板生成草稿，人工确认后在指定父页面创建子页面，并逐日校准补录 Jira 工时，最终汇入跨工作流季度与年度复盘分析。</desc>
+  <defs>
+    <style>
+      #business-trip-workflow-root text { font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;fill:#283143 }
+      #business-trip-workflow-root .title { font-size:36px;font-weight:700 }
+      #business-trip-workflow-root .stage { font-size:18px;font-weight:650;fill:#566176 }
+      #business-trip-workflow-root .n { font-size:18.5px;font-weight:620 }
+      #business-trip-workflow-root .sub { font-size:14px;fill:#566176 }
+      #business-trip-workflow-root .box { fill:#ffffff;stroke:#9ca7b7;stroke-width:1.5 }
+      #business-trip-workflow-root .diamond { fill:#fff5ed;stroke:#bb5c3d;stroke-width:1.6 }
+      #business-trip-workflow-root .box.start, #business-trip-workflow-root .box.end { fill:#30394b;stroke:#30394b }
+      #business-trip-workflow-root .white { fill:#ffffff }
+      #business-trip-workflow-root .box.hold { fill:#fbefe8;stroke:#c2775d }
+      #business-trip-workflow-root .band { fill:#eeefec;stroke:#cbd0d8;stroke-width:1.3;stroke-dasharray:5 4 }
+      #business-trip-workflow-root .wire { fill:none;stroke:#495a70;stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round }
+      #business-trip-workflow-root .wire.retry { stroke:#aa4b2b;stroke-dasharray:6 5 }
+      #business-trip-workflow-root .label { font-size:14px;font-weight:600;paint-order:stroke;stroke:#f6f6f4;stroke-width:5;stroke-linejoin:round;fill:#495a70 }
+      #business-trip-workflow-root .label.retry { fill:#9b3e22 }
+    </style>
+    <marker id="bt-main" viewBox="0 0 9 8" markerWidth="8" markerHeight="7" refX="8" refY="4" orient="auto">
+      <path d="M0 0L9 4L0 8Z" fill="#495a70"/>
+    </marker>
+    <marker id="bt-retry" viewBox="0 0 9 8" markerWidth="8" markerHeight="7" refX="8" refY="4" orient="auto">
+      <path d="M0 0L9 4L0 8Z" fill="#aa4b2b"/>
+    </marker>
+  </defs>
+
+  <rect width="1540" height="1040" fill="#f6f6f4"/>
+
+  <!-- Header & Stage dividers -->
+  <text x="48" y="54" class="title" text-anchor="start">出差记录沉淀与工时复盘流程</text>
+  <text x="48" y="96" class="stage" text-anchor="start">01   出差前登记与行程工时保护</text>
+  <text x="810" y="96" class="stage" text-anchor="start">02   KMS 模板建页与 Jira 工时校准</text>
+  <path d="M48 109 H754 M810 109 H1492" stroke="#c6cbd3" stroke-width="1.2"/>
+
+  <!-- Stage 03 container -->
+  <text x="48" y="838" class="stage" text-anchor="start">03   跨工作流统一工时分类与季度 / 年度复盘闭环</text>
+  <path d="M48 851 H1492" stroke="#c6cbd3" stroke-width="1.2"/>
+  <rect x="48" y="866" width="1444" height="128" rx="10" class="band"/>
+
+  <!-- Wires: Column 1 -->
+  <path d="M290 166 V192" class="wire main" marker-end="url(#bt-main)"/>
+  <path d="M290 256 V282" class="wire main" marker-end="url(#bt-main)"/>
+  <path d="M415 316 H500" class="wire main" marker-end="url(#bt-main)"/>
+  <path d="M622 348 V414 H460" class="wire main" marker-end="url(#bt-main)"/>
+  <path d="M290 350 V382" class="wire main" marker-end="url(#bt-main)"/>
+  <path d="M290 446 V478" class="wire main" marker-end="url(#bt-main)"/>
+  <path d="M290 546 V580" class="wire main" marker-end="url(#bt-main)"/>
+  <!-- Cross column: finalize_trip -> fetch_template -->
+  <path d="M460 612 H780 V156 H855" class="wire main" marker-end="url(#bt-main)"/>
+
+  <!-- Wires: Column 2 -->
+  <path d="M1020 188 V216" class="wire main" marker-end="url(#bt-main)"/>
+  <path d="M1020 280 V308" class="wire main" marker-end="url(#bt-main)"/>
+  <path d="M1145 342 H1230" class="wire retry" marker-end="url(#bt-retry)"/>
+  <path d="M1355 312 V248 H1185" class="wire retry" marker-end="url(#bt-retry)"/>
+  <path d="M1020 376 V406" class="wire main" marker-end="url(#bt-main)"/>
+  <path d="M1020 470 V498" class="wire main" marker-end="url(#bt-main)"/>
+  <path d="M1020 564 V592" class="wire main" marker-end="url(#bt-main)"/>
+  <path d="M1155 626 H1230" class="wire retry" marker-end="url(#bt-retry)"/>
+  <path d="M1355 595 V438 H1185" class="wire retry" marker-end="url(#bt-retry)"/>
+  <path d="M1020 660 V696" class="wire main" marker-end="url(#bt-main)"/>
+
+  <!-- Wires: Stage 03 Review Analytics -->
+  <path d="M382 930 H424" class="wire main" marker-end="url(#bt-main)"/>
+  <path d="M736 930 H778" class="wire main" marker-end="url(#bt-main)"/>
+  <path d="M1090 930 H1132" class="wire main" marker-end="url(#bt-main)"/>
+
+  <!-- Nodes: Column 1 -->
+  <g data-step-id="pre_trip_notice">
+    <rect x="135" y="124" width="310" height="42" rx="21" class="box start"/>
+    <text x="290" y="151" class="n white" text-anchor="middle">收到出差通知并告知 FineCode</text>
+    <text x="462" y="143" class="sub" text-anchor="start">客户名称 · 出差目的</text>
+    <text x="462" y="162" class="sub" text-anchor="start">预计天数（可先待定）</text>
+  </g>
+
+  <g data-step-id="register_trip">
+    <rect x="120" y="192" width="340" height="64" rx="8" class="box step"/>
+    <text x="290" y="219" class="n" text-anchor="middle">登记本次出差档案</text>
+    <text x="290" y="241" class="sub" text-anchor="middle">状态 planned / in_progress · 关联 KMS 父页面</text>
+  </g>
+
+  <g data-step-id="match_jira">
+    <polygon points="290,282 415,316 290,350 165,316" class="diamond"/>
+    <text x="290" y="322" class="n" text-anchor="middle">已绑定出差 Jira 任务？</text>
+    <text x="456" y="306" class="label main" text-anchor="middle">否</text>
+    <text x="302" y="370" class="label main" text-anchor="start">是</text>
+  </g>
+
+  <g data-step-id="create_or_bind_jira">
+    <rect x="500" y="284" width="244" height="64" rx="8" class="box step"/>
+    <text x="622" y="311" class="n" text-anchor="middle">绑定或新建出差 Jira 单</text>
+    <text x="622" y="333" class="sub" text-anchor="middle">长期汇总单 / 单次出差子任务</text>
+  </g>
+
+  <g data-step-id="worklog_guard">
+    <rect x="120" y="382" width="340" height="64" rx="8" class="box step"/>
+    <text x="290" y="409" class="n" text-anchor="middle">开启出差期间工时保护</text>
+    <text x="290" y="431" class="sub" text-anchor="middle">联动 17:30 自动工时，避免误记研发杂项兜底单</text>
+  </g>
+
+  <g data-step-id="wait_post_trip">
+    <rect x="120" y="478" width="340" height="68" rx="8" class="box hold"/>
+    <text x="290" y="506" class="n" text-anchor="middle">HITL 等待：出差结束回传信息</text>
+    <text x="290" y="528" class="sub" text-anchor="middle">确认最终实际起止日期、天数与主要工作内容</text>
+  </g>
+
+  <g data-step-id="finalize_trip">
+    <rect x="120" y="580" width="340" height="64" rx="8" class="box step"/>
+    <text x="290" y="607" class="n" text-anchor="middle">锁定最终行程天数与工作摘要</text>
+    <text x="290" y="629" class="sub" text-anchor="middle">展开实际工作日清单，整理现场成果与遗留待办</text>
+  </g>
+
+  <!-- Nodes: Column 2 -->
+  <g data-step-id="fetch_template">
+    <rect x="855" y="124" width="330" height="64" rx="8" class="box step"/>
+    <text x="1020" y="151" class="n" text-anchor="middle">拉取 KMS 模板与父页规范</text>
+    <text x="1020" y="173" class="sub" text-anchor="middle">读取 2025 出差总结参考页与当年父页命名格式</text>
+  </g>
+
+  <g data-step-id="draft_record">
+    <rect x="855" y="216" width="330" height="64" rx="8" class="box step"/>
+    <text x="1020" y="243" class="n" text-anchor="middle">生成结构化出差记录草稿</text>
+    <text x="1020" y="265" class="sub" text-anchor="middle">客户、时间、目的、事项、结论、待办与 Jira 单号</text>
+  </g>
+
+  <g data-step-id="confirm_draft">
+    <polygon points="1020,308 1145,342 1020,376 895,342" class="diamond"/>
+    <text x="1020" y="348" class="n" text-anchor="middle">人工审核草稿确认？</text>
+    <text x="1186" y="332" class="label retry" text-anchor="middle">需修改</text>
+    <text x="1032" y="396" class="label main" text-anchor="start">确认发布</text>
+  </g>
+
+  <g data-step-id="revise_draft">
+    <rect x="1230" y="312" width="250" height="60" rx="8" class="box hold"/>
+    <text x="1355" y="338" class="n" text-anchor="middle">补充细节或微调结构</text>
+    <text x="1355" y="359" class="sub" text-anchor="middle">修订后重新预览确认</text>
+  </g>
+
+  <g data-step-id="create_kms_page">
+    <rect x="855" y="406" width="330" height="64" rx="8" class="box step"/>
+    <text x="1020" y="433" class="n" text-anchor="middle">在 KMS 父页面下创建子页面</text>
+    <text x="1020" y="455" class="sub" text-anchor="middle">POST /rest/api/content · 回读校验永久链接</text>
+  </g>
+
+  <g data-step-id="sync_worklog">
+    <rect x="855" y="498" width="330" height="66" rx="8" class="box step"/>
+    <text x="1020" y="525" class="n" text-anchor="middle">按最终工作日校准 Jira 工时</text>
+    <text x="1020" y="547" class="sub" text-anchor="middle">逐日去重补齐 8h · 备注含 [出差]、客户与 KMS 链接</text>
+  </g>
+
+  <g data-step-id="verify_write">
+    <polygon points="1020,592 1155,626 1020,660 885,626" class="diamond"/>
+    <text x="1020" y="632" class="n" text-anchor="middle">建页与工时写入成功？</text>
+    <text x="1192" y="616" class="label retry" text-anchor="middle">失败</text>
+    <text x="1032" y="681" class="label main" text-anchor="start">成功</text>
+  </g>
+
+  <g data-step-id="write_failed_hold">
+    <rect x="1230" y="595" width="250" height="62" rx="8" class="box hold"/>
+    <text x="1355" y="621" class="n" text-anchor="middle">HITL 暂停：保留草稿</text>
+    <text x="1355" y="642" class="sub" text-anchor="middle">PAT / Cookie 续期后一键重试</text>
+  </g>
+
+  <g data-step-id="archive">
+    <rect x="885" y="696" width="270" height="42" rx="21" class="box end"/>
+    <text x="1020" y="723" class="n white" text-anchor="middle">本次出差记录与工时归档完成</text>
+  </g>
+
+  <!-- Nodes: Stage 03 Cross-workflow Review Band -->
+  <g data-step-id="review_taxonomy">
+    <rect x="72" y="894" width="310" height="72" rx="8" class="box step"/>
+    <text x="227" y="923" class="n" text-anchor="middle">统一工时分类标签体系</text>
+    <text x="227" y="947" class="sub" text-anchor="middle">[新功能] [重构] [缺陷] [调研] [出差]</text>
+  </g>
+
+  <g data-step-id="review_jira_agg">
+    <rect x="424" y="894" width="312" height="72" rx="8" class="box step"/>
+    <text x="580" y="923" class="n" text-anchor="middle">拉取 Jira 周期全量 Worklog</text>
+    <text x="580" y="947" class="sub" text-anchor="middle">按季度 / 年度聚合各任务与标签耗时</text>
+  </g>
+
+  <g data-step-id="review_kms_join">
+    <rect x="778" y="894" width="312" height="72" rx="8" class="box step"/>
+    <text x="934" y="923" class="n" text-anchor="middle">关联 KMS 出差子页面档案</text>
+    <text x="934" y="947" class="sub" text-anchor="middle">汇总服务客户清单、出差天数与现场成果</text>
+  </g>
+
+  <g data-step-id="review_report">
+    <rect x="1132" y="894" width="336" height="72" rx="8" class="box step"/>
+    <text x="1300" y="923" class="n" text-anchor="middle">输出工时构成与复盘分析</text>
+    <text x="1300" y="947" class="sub" text-anchor="middle">研发 vs 客户支持占比，辅助季度/年度复盘</text>
+  </g>
+</svg>

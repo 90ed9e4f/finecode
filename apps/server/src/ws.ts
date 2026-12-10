@@ -4245,6 +4245,7 @@ export const layerWsRpc = (
             Effect.tap(() => refreshGitStatus(input.cwd)),
           ),
         [WS_METHODS.vcsListRefs]: (input) => gitWorkflow.listRefs(input),
+        [WS_METHODS.vcsListWorkspaceOverview]: (input) => gitWorkflow.workspaceOverview(input),
         [WS_METHODS.vcsCreateWorktree]: (input) =>
           // A project that tracks repositories gets a task folder, as its new worktree threads do.
           taskFolders.createForProjectFolder(input, { projectCommands }).pipe(
@@ -4289,6 +4290,8 @@ export const layerWsRpc = (
                   .pipe(Effect.ignoreCause({ log: true }), Effect.forkDetach, Effect.asVoid),
               ),
             ),
+        [WS_METHODS.vcsPruneWorktrees]: (input) =>
+          gitWorkflow.pruneWorktrees(input).pipe(Effect.tap(() => refreshGitStatus(input.cwd))),
         [WS_METHODS.vcsCreateRef]: (input) =>
           (input.switchRef
             ? assertCheckoutIdle("GitWorkflowService.createRef", input.cwd)
@@ -4306,6 +4309,12 @@ export const layerWsRpc = (
             Effect.andThen(gitWorkflow.switchRef(input)),
             Effect.tap(() => vcsStatusBroadcaster.refreshAfterCheckout(input.cwd)),
           ),
+        [WS_METHODS.vcsDeleteLocalBranch]: ({ cwd, refName, force }) =>
+          gitWorkflow.deleteLocalBranch({
+            cwd,
+            refName,
+            ...(force === true ? { force: true } : {}),
+          }),
         [WS_METHODS.vcsInit]: (input) =>
           vcsProvisioning.initRepository(input).pipe(Effect.tap(() => refreshGitStatus(input.cwd))),
         [WS_METHODS.reviewGetBranchCommits]: (input) => review.getBranchCommits(input),

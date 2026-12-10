@@ -47,7 +47,14 @@ import type { threadPullRequestPanelTarget } from "../pullRequest/pullRequestDet
 import { readLoadedDeviceState } from "../../state/device";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { openDeviceSetupDialog } from "./ChatOverlayHosts";
-import { registerJiraPanelHost, registerPluginHostPanelHost } from "../finecode/finecodeBus";
+import {
+  closeRadarPanel,
+  isRadarPanelOpen,
+  registerJiraPanelHost,
+  registerOnRadarPanelOpen,
+  registerPluginHostPanelHost,
+  toggleRadarPanelMaximized,
+} from "../finecode/finecodeBus";
 import { previewEnvironment } from "../../state/preview";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { ChatShortcutCommands } from "./useChatShortcuts";
@@ -173,6 +180,16 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().open(activeThreadRef, "files");
   };
   const addFilesSurfaceStable = useStableCallback(addFilesSurface);
+  const addGitWorkspaceSurface = () => {
+    if (!activeThreadRef || !activeProject) return;
+    useRightPanelStore.getState().open(activeThreadRef, "git-workspace");
+  };
+  const addGitWorkspaceSurfaceStable = useStableCallback(addGitWorkspaceSurface);
+  const toggleGitWorkspaceSurface = () => {
+    if (!activeThreadRef || !activeProject) return;
+    useRightPanelStore.getState().toggle(activeThreadRef, "git-workspace");
+  };
+  const toggleGitWorkspaceSurfaceStable = useStableCallback(toggleGitWorkspaceSurface);
   const addPullRequestsSurface = () => {
     if (!activeThreadRef || !pullRequestsSurfaceAvailable) return;
     useRightPanelStore.getState().open(activeThreadRef, "pull-requests");
@@ -294,6 +311,10 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   };
   const activateRightPanelSurfaceStable = useStableCallback(activateRightPanelSurface);
   const toggleRightPanel = () => {
+    if (isRadarPanelOpen()) {
+      closeRadarPanel();
+      return;
+    }
     if (!activeThreadRef) return;
     if (rightPanelOpen) {
       closePreviewPanel();
@@ -321,6 +342,10 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   };
   const toggleThreadPanelStable = useStableCallback(toggleThreadPanel);
   const toggleRightPanelMaximized = () => {
+    if (isRadarPanelOpen()) {
+      toggleRadarPanelMaximized();
+      return;
+    }
     if (!activeThreadRef) return;
     if (!rightPanelOpen) {
       // A closed panel opens straight into maximized.
@@ -406,15 +431,20 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
       addPluginHostSurfaceStable();
       return true;
     });
+    const unregisterRadarOpen = registerOnRadarPanelOpen(() => {
+      closePreviewPanelStable();
+    });
     return () => {
       unregisterJira();
       unregisterPluginHost();
+      unregisterRadarOpen();
     };
   }, [
     activeThreadRef,
     addFeatureDevSurfaceStable,
     addJiraSurfaceStable,
     addPluginHostSurfaceStable,
+    closePreviewPanelStable,
     embedded,
   ]);
 
@@ -433,6 +463,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     addDeviceSurfaceStable,
     addDiffSurfaceStable,
     addFilesSurfaceStable,
+    addGitWorkspaceSurfaceStable,
     addJiraSurfaceStable,
     addFeatureDevSurfaceStable,
     addPluginHostSurfaceStable,
@@ -452,6 +483,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     openFileSurfaceStable,
     toggleJiraSurfaceStable,
     toggleFeatureDevSurfaceStable,
+    toggleGitWorkspaceSurfaceStable,
     togglePluginHostSurfaceStable,
     toggleRightPanelMaximizedStable,
     toggleRightPanelStable,

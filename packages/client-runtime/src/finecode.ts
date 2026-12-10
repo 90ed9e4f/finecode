@@ -1,4 +1,6 @@
 import type {
+  FineDailyWorkflowDetailInput,
+  FineDailyWorkflowListInput,
   FineDockerStackActionInput,
   FineDockerStackStatusInput,
   FineDockerUpgradeDoraInput,
@@ -759,4 +761,26 @@ export const markFineKmsRead = (prepared: PreparedConnection, payload: FineKmsMa
     method: "POST",
     path: (urls) => urls.kmsMarkRead(),
     run: ({ client, headers }) => client.kmsMarkRead({ headers, payload }),
+  });
+
+export const listFineDailyWorkflows = (
+  prepared: PreparedConnection,
+  payload: FineDailyWorkflowListInput = {},
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    path: (urls) => urls.dailyWorkflowsList(),
+    run: ({ client, headers }) => client.dailyWorkflowsList({ headers, payload }),
+  });
+
+export const getFineDailyWorkflowDetail = (
+  prepared: PreparedConnection,
+  payload: FineDailyWorkflowDetailInput,
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    path: (urls) => urls.dailyWorkflowDetail(),
+    run: ({ client, headers }) => client.dailyWorkflowDetail({ headers, payload }),
   });

@@ -1751,6 +1751,16 @@ function OpenCommandPaletteDialog(props: {
 
   if (activeThread != null) {
     const threadRef = scopeThreadRef(activeThread.environmentId, activeThread.id);
+    actionItems.push({
+      kind: "action",
+      value: "action:open-git-workspace",
+      searchTerms: ["git", "worktree", "worktrees", "branch", "branches", "cleanup", "prune"],
+      title: gt`Show Git branches & worktrees`,
+      icon: <FolderGit2Icon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().open(threadRef, "git-workspace");
+      },
+    });
     const hasSubagents =
       activeThread.pendingBackgroundTasks.some((task) => task.kind === "subagent") ||
       (activeThread.runningSubagentCount ?? 0) > 0 ||
@@ -2131,6 +2141,25 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:finecode-daily-workflows",
+    searchTerms: [
+      "daily workflows",
+      "workflows",
+      "workflow",
+      "flowchart",
+      "日常工作流",
+      "工作流",
+      "流程图",
+    ],
+    title: gt`Open daily workflows`,
+    icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/daily-workflows" });
+    },
+  });
 
   actionItems.push({
     kind: "action",

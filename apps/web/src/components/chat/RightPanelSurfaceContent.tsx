@@ -43,6 +43,9 @@ const PreviewPanel = lazy(() =>
   import("../preview/PreviewPanel").then((module) => ({ default: module.PreviewPanel })),
 );
 const DiffPanel = lazy(() => import("../DiffPanel"));
+const GitWorkspacePanel = lazy(() =>
+  import("../GitWorkspacePanel").then((module) => ({ default: module.GitWorkspacePanel })),
+);
 const DevicePanel = lazy(() =>
   import("../device/DevicePanel").then((module) => ({ default: module.DevicePanel })),
 );
@@ -156,6 +159,19 @@ export function RightPanelSurfaceContent(props: {
             composerDraftTarget={props.composerDraftTarget}
             workspaceMutationId={props.workspaceRevision}
             visible={visible}
+          />
+        </Suspense>
+      );
+    case "git-workspace":
+      return (
+        <Suspense fallback={null}>
+          <GitWorkspacePanel
+            key={`${props.environmentId}:${props.files.workspaceRoot ?? ""}`}
+            environmentId={props.environmentId}
+            projectId={props.files.projectId ?? props.pullRequest.projectId ?? null}
+            projectName={props.files.projectName}
+            cwd={props.files.workspaceRoot ?? null}
+            activeThreadId={threadRef.threadId}
           />
         </Suspense>
       );

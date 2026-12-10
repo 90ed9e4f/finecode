@@ -16,6 +16,7 @@ import {
   FineJiraRoundGate,
   FineJiraRoundStatus,
   FineJiraRoundStepId,
+  FineJiraRunWorklogOverrideItem,
   FineJiraRunWorklogResult,
   FineJiraTaskCategory,
   FineJiraUpdateRoundStepInput,
@@ -346,11 +347,12 @@ const FineJiraAddWorklogTool = Tool.make("fine_jira_add_worklog", {
 const FineJiraRunDailyWorklogTool = Tool.make("fine_jira_run_daily_worklog", {
   ...shared,
   description:
-    "Preview (`dryRun: true`), execute, or retry a pending draft of the daily 8-hour normalized worklog run across active Jira tasks.",
+    "Preview (`dryRun: true`), execute, retry a pending draft, or submit edited `overrideItems` for the daily 8-hour normalized worklog run across bound Jira tasks and unbound miscellaneous threads (routed to the project/global fallback issue key). Strictly add-only (never deletes Jira worklogs; skips duplicates).",
   parameters: Schema.Struct({
     accountId: Schema.optionalKey(TrimmedNonEmptyString),
     dryRun: Schema.optionalKey(Schema.Boolean),
     retryPendingDraft: Schema.optionalKey(Schema.Boolean),
+    overrideItems: Schema.optionalKey(Schema.Array(FineJiraRunWorklogOverrideItem)),
   }),
   success: FineJiraRunWorklogResult,
 })

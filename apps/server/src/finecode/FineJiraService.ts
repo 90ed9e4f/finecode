@@ -77,6 +77,7 @@ import * as Semaphore from "effect/Semaphore";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
+import * as ProjectionStoreV2 from "../orchestration-v2/ProjectionStore.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import {
   createFineJiraClient,
@@ -89,8 +90,11 @@ import {
   parseJiraSearchUrl,
 } from "./FineJiraClient.ts";
 import {
+  buildStructuredWorklogComment,
   type DailyWorklogCandidate,
+  extractHighlightsFromThreadMessages,
   formatLocalDateKeyFromMillis,
+  formatWorklogDateStartedBjt,
   formatWorklogHours,
   isSameLocalDate,
   isWorklogDueAtMillis,
@@ -914,8 +918,19 @@ function toOperationError(operation: string, cause: unknown): FineJiraOperationE
   });
 }
 
+export interface TodayActiveThreadActivity {
+  readonly threadId: ThreadId;
+  readonly projectId: ProjectId;
+  readonly title: string;
+  readonly worktreePath: string | null;
+  readonly highlights: ReadonlyArray<string>;
+}
+
 export interface FineJiraServiceOptions {
   readonly postCreateReassignDelays?: ReadonlyArray<Duration.Input>;
+  readonly readTodayThreads?: (
+    dateKey: string,
+  ) => Effect.Effect<ReadonlyArray<TodayActiveThreadActivity>, never>;
 }
 
 const DEFAULT_POST_CREATE_REASSIGN_DELAYS: ReadonlyArray<Duration.Input> = [
@@ -931,6 +946,7 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
 ) {
   const postCreateReassignDelays =
     options?.postCreateReassignDelays ?? DEFAULT_POST_CREATE_REASSIGN_DELAYS;
+  const projectionStoreOpt = yield* Effect.serviceOption(ProjectionStoreV2.ProjectionStoreV2);
   const config = yield* ServerConfig.ServerConfig;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -2673,6 +2689,21 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
         detail: "Parent issue must be a valid Jira key or browse URL (for example PROJ-100).",
       });
     }
+    const hasFallbackInput = input.fallbackWorklogIssueKey !== undefined;
+    const parsedFallback = input.fallbackWorklogIssueKey
+      ? parseJiraIssueKeyInput(input.fallbackWorklogIssueKey)
+      : null;
+    if (
+      input.fallbackWorklogIssueKey &&
+      input.fallbackWorklogIssueKey.trim().length > 0 &&
+      !parsedFallback
+    ) {
+      return yield* new FineJiraValidationError({
+        field: "fallbackWorklogIssueKey",
+        detail:
+          "Fallback worklog issue must be a valid Jira key or browse URL (for example PROJ-200).",
+      });
+    }
 
     const derivedProjectKey =
       input.projectKey?.trim().toUpperCase() ||
@@ -2743,6 +2774,9 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
           baseBranch: input.baseBranch?.trim() || existing?.baseBranch || "feature",
           docDir: input.docDir?.trim() || existing?.docDir || "docs/features",
           recentTopics: existing?.recentTopics ?? [],
+          fallbackWorklogIssueKey: hasFallbackInput
+            ? parsedFallback
+            : (existing?.fallbackWorklogIssueKey ?? null),
         };
         const nextProfiles = existing
           ? (cfg.featureProfiles ?? []).map((p) =>
@@ -3020,6 +3054,17 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
       Math.min(120, Math.floor(input.granularityMinutes ?? 30)),
     );
 
+    const hasFallbackInput = input.fallbackIssueKey !== undefined;
+    const parsedFallback = input.fallbackIssueKey
+      ? parseJiraIssueKeyInput(input.fallbackIssueKey)
+      : null;
+    if (input.fallbackIssueKey && input.fallbackIssueKey.trim().length > 0 && !parsedFallback) {
+      return yield* new FineJiraValidationError({
+        field: "fallbackIssueKey",
+        detail: "Fallback issue must be a valid Jira key or browse URL (for example PROJ-200).",
+      });
+    }
+
     const nextConfig: FineJiraWorklogConfig = {
       enabled: input.enabled,
       accountId: input.accountId.trim(),
@@ -3028,6 +3073,7 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
       workdaysOnly: input.workdaysOnly,
       targetDailyHours,
       granularityMinutes,
+      ...(hasFallbackInput ? { fallbackIssueKey: parsedFallback } : {}),
     };
 
     const state = yield* lock.withPermits(1)(
@@ -3039,15 +3085,22 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
             detail: `Jira account '${nextConfig.accountId}' does not exist.`,
           });
         }
-        yield* writeConfig({ ...cfg, worklog: nextConfig });
+        const mergedWorklog: FineJiraWorklogConfig = {
+          ...nextConfig,
+          fallbackIssueKey: hasFallbackInput
+            ? parsedFallback
+            : (cfg.worklog?.fallbackIssueKey ?? null),
+        };
+        yield* writeConfig({ ...cfg, worklog: mergedWorklog });
         return yield* readState();
       }),
     );
 
+    const savedCfg = yield* readConfig();
     const wlState = state.worklogState ?? EMPTY_WORKLOG_STATE;
     const todayKey = formatLocalDateKeyFromMillis(yield* Clock.currentTimeMillis);
     return {
-      config: nextConfig,
+      config: savedCfg.worklog ?? nextConfig,
       lastRunDate: wlState.lastRunDate,
       lastRunAt: wlState.lastRunAt,
       lastRunStatus: wlState.lastRunStatus,
@@ -3059,7 +3112,6 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
 
   const readTodayGitCommits = Effect.fn("FineJiraService.readTodayGitCommits")(function* (
     worktreePath: string | null,
-    issueKey: string,
     dateKey: string,
   ): Effect.fn.Return<ReadonlyArray<string>, never> {
     if (!worktreePath) return [];
@@ -3073,10 +3125,10 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
         args: [
           "log",
           `--since=${dateKey} 00:00:00`,
-          `--grep=${issueKey}`,
+          "--no-merges",
           "--pretty=format:%s",
           "-n",
-          "8",
+          "10",
         ],
         cwd: worktreePath,
         timeout: Duration.seconds(8),
@@ -3087,6 +3139,55 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
+  });
+
+  const readTodayActiveThreads = Effect.fn("FineJiraService.readTodayActiveThreads")(function* (
+    dateKey: string,
+  ): Effect.fn.Return<ReadonlyArray<TodayActiveThreadActivity>, never> {
+    if (options?.readTodayThreads) {
+      return yield* options.readTodayThreads(dateKey);
+    }
+    if (Option.isNone(projectionStoreOpt)) return [];
+    const store = projectionStoreOpt.value;
+    const shellSnapshot = yield* store.getShellSnapshot().pipe(Effect.orElseSucceed(() => null));
+    if (!shellSnapshot) return [];
+
+    const todayShells = shellSnapshot.threads
+      .filter((t) => {
+        if (t.deletedAt !== null || t.archivedAt !== null) return false;
+        if (t.delegatedFrom !== undefined) return false;
+        const trimmedTitle = t.title.trim();
+        if (
+          t.latestRunId === null &&
+          (trimmedTitle === "New thread" || trimmedTitle === "新会话")
+        ) {
+          return false;
+        }
+        const timestamps = [t.updatedAt, t.latestRunCompletedAt, t.latestRunRequestedAt].filter(
+          (v): v is DateTime.Utc => v !== null && v !== undefined,
+        );
+        return timestamps.some((v) => isSameLocalDate(DateTime.formatIso(v), dateKey));
+      })
+      .toSorted((a, b) => DateTime.toEpochMillis(b.updatedAt) - DateTime.toEpochMillis(a.updatedAt))
+      .slice(0, 24);
+
+    const results: TodayActiveThreadActivity[] = [];
+    for (const thread of todayShells) {
+      const windowSnap = yield* store
+        .getThreadSnapshotWindow(thread.id, { rowLimit: 18, userTurnLimit: 4 })
+        .pipe(Effect.orElseSucceed(() => null));
+      const todayMessages = (windowSnap?.projection.messages ?? [])
+        .filter((m) => isSameLocalDate(DateTime.formatIso(m.createdAt), dateKey))
+        .map((m) => ({ role: m.role, text: m.text }));
+      results.push({
+        threadId: thread.id,
+        projectId: thread.projectId,
+        title: thread.title,
+        worktreePath: thread.worktreePath ?? null,
+        highlights: extractHighlightsFromThreadMessages(todayMessages, 3),
+      });
+    }
+    return results;
   });
 
   const runDailyWorklog: FineJiraService["Service"]["runDailyWorklog"] = Effect.fn(
@@ -3192,6 +3293,7 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
             issueKey: item.issueKey,
             timeSpentSeconds: item.timeSpentSeconds,
             comment: item.comment,
+            started: formatWorklogDateStartedBjt(draft.dateKey),
           })
           .pipe(Effect.result);
         if (postRes._tag === "Failure") {
@@ -3263,6 +3365,164 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
       });
     }
 
+    // Custom edited-preview submission path (never deletes; skips issues already logged today).
+    if (input.overrideItems && input.overrideItems.length > 0 && !dryRun) {
+      const normalizedItems: Array<{
+        readonly issueKey: string;
+        readonly summary: string;
+        readonly timeSpentSeconds: number;
+        readonly comment: string;
+      }> = [];
+      for (const rawItem of input.overrideItems) {
+        const parsedKey = parseJiraIssueKeyInput(rawItem.issueKey);
+        if (!parsedKey) {
+          return yield* new FineJiraValidationError({
+            field: "overrideItems",
+            detail: `Invalid Jira issue key: ${rawItem.issueKey}`,
+          });
+        }
+        const seconds = Math.max(60, Math.round(rawItem.timeSpentSeconds));
+        const comment = rawItem.comment.trim();
+        if (!comment) {
+          return yield* new FineJiraValidationError({
+            field: "overrideItems",
+            detail: `Worklog comment for ${parsedKey} cannot be empty.`,
+          });
+        }
+        normalizedItems.push({
+          issueKey: parsedKey,
+          summary: rawItem.summary?.trim() || parsedKey,
+          timeSpentSeconds: seconds,
+          comment,
+        });
+      }
+
+      const authRes = yield* resolveAccountAuth(accountId).pipe(Effect.result);
+      const prevToday =
+        state.worklogState?.loggedTodayDate === todayKey
+          ? state.worklogState.loggedTodaySeconds
+          : 0;
+      if (authRes._tag === "Failure") {
+        const errMsg = authRes.failure.message;
+        return {
+          ok: false,
+          dateKey: todayKey,
+          dryRun: false,
+          loggedBeforeSeconds: prevToday,
+          allocatedSeconds: 0,
+          entries: normalizedItems.map((item) => ({
+            ...item,
+            status: "failed" as const,
+            error: errMsg,
+          })),
+          error: errMsg,
+        };
+      }
+
+      const { auth } = authRes.success;
+      const results: FineJiraRunWorklogItemResult[] = [];
+      const failedDraftItems: Array<{
+        readonly issueKey: string;
+        readonly summary: string;
+        readonly timeSpentSeconds: number;
+        readonly comment: string;
+        readonly status: "pending" | "posted" | "failed";
+        readonly error: string | null;
+      }> = [];
+      let newlyPostedSeconds = 0;
+      let loggedBeforeSeconds = 0;
+      let firstError: string | null = null;
+      const startedBjt = formatWorklogDateStartedBjt(todayKey);
+
+      for (const item of normalizedItems) {
+        const existingCheck = yield* client
+          .listWorklogs({ auth, issueKey: item.issueKey })
+          .pipe(Effect.result);
+        if (existingCheck._tag === "Success") {
+          const todayForIssue = existingCheck.success
+            .filter(
+              (w) =>
+                isSameLocalDate(w.started, todayKey) &&
+                isViewerAuthor(account, w.authorUsername, w.authorDisplayName),
+            )
+            .reduce((sum, w) => sum + w.timeSpentSeconds, 0);
+          if (todayForIssue > 0) {
+            loggedBeforeSeconds += todayForIssue;
+            results.push({
+              ...item,
+              status: "skipped_duplicate",
+              error: null,
+            });
+            continue;
+          }
+        }
+        const postRes = yield* client
+          .addWorklog({
+            auth,
+            issueKey: item.issueKey,
+            timeSpentSeconds: item.timeSpentSeconds,
+            comment: item.comment,
+            started: startedBjt,
+          })
+          .pipe(Effect.result);
+        if (postRes._tag === "Failure") {
+          if (postRes.failure.reason === "auth_expired") {
+            yield* updateAccountStatus(account.id, {
+              status: "auth_expired",
+              lastError: postRes.failure.detail,
+            }).pipe(Effect.ignore);
+          }
+          firstError ??= postRes.failure.detail;
+          results.push({
+            ...item,
+            status: "failed",
+            error: postRes.failure.detail,
+          });
+          failedDraftItems.push({ ...item, status: "failed", error: postRes.failure.detail });
+        } else {
+          newlyPostedSeconds += postRes.success.timeSpentSeconds;
+          results.push({
+            ...item,
+            timeSpentSeconds: postRes.success.timeSpentSeconds,
+            status: "posted",
+            error: null,
+          });
+        }
+      }
+
+      const effectiveBefore = Math.max(prevToday, loggedBeforeSeconds);
+      const totalToday = effectiveBefore + newlyPostedSeconds;
+      const allOk = failedDraftItems.length === 0;
+      yield* persistWorklogState({
+        lastRunDate: todayKey,
+        lastRunAt: ts,
+        lastRunStatus: allOk ? "ok" : "failed",
+        lastRunSummary: allOk
+          ? `手动确认记入 ${results.filter((r) => r.status === "posted").length} 项（本次 ${formatWorklogHours(newlyPostedSeconds)}，当日合计 ${formatWorklogHours(totalToday)}）`
+          : `部分失败（已记 ${formatWorklogHours(newlyPostedSeconds)}，${failedDraftItems.length} 项待补录）`,
+        loggedTodayDate: todayKey,
+        loggedTodaySeconds: totalToday,
+        pendingDraft: allOk
+          ? null
+          : {
+              dateKey: todayKey,
+              accountId,
+              createdAt: ts,
+              error: firstError,
+              items: failedDraftItems,
+            },
+      });
+      return {
+        ok: allOk,
+        dateKey: todayKey,
+        dryRun: false,
+        loggedBeforeSeconds: effectiveBefore,
+        allocatedSeconds: newlyPostedSeconds,
+        entries: results,
+        error: firstError,
+      };
+    }
+
     // Gather eligible active tasks on this account.
     const issueMetaByKey = new Map<
       string,
@@ -3272,12 +3532,14 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
         readonly statusCategory: "todo" | "in_progress" | "done";
         readonly assigneeUsername: string | null;
         readonly updated: string;
+        readonly workflowKind: FineJiraWorkflowKind;
       }
     >();
     for (const rule of cfg.rules) {
       if (rule.accountId !== accountId) continue;
       const snap = state.ruleSnapshots[rule.id];
       if (!snap) continue;
+      const ruleKind = rule.workflowKind ?? inferWorkflowKind({ accountId: rule.accountId });
       for (const item of snap.items) {
         issueMetaByKey.set(item.key.toUpperCase(), {
           key: item.key,
@@ -3285,6 +3547,7 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
           statusCategory: item.statusCategory,
           assigneeUsername: item.assigneeUsername,
           updated: item.updated,
+          workflowKind: ruleKind,
         });
       }
     }
@@ -3298,9 +3561,39 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
           statusCategory: created.statusCategory,
           assigneeUsername: created.assigneeUsername,
           updated: created.updated,
+          workflowKind: created.workflowKind,
         });
       }
     }
+
+    const todayThreads = yield* readTodayActiveThreads(todayKey);
+    const allBindings = collectThreadBindings(cfg, state);
+    const bindingByThreadId = new Map(allBindings.map((b) => [b.threadId, b]));
+    const todayThreadsByCKey = new Map<string, TodayActiveThreadActivity[]>();
+    const unboundTodayThreads: TodayActiveThreadActivity[] = [];
+    for (const thread of todayThreads) {
+      const binding = bindingByThreadId.get(thread.threadId);
+      if (binding) {
+        const cKey = issueCompositeKey(binding.accountId, binding.issueKey);
+        const list = todayThreadsByCKey.get(cKey) ?? [];
+        list.push(thread);
+        todayThreadsByCKey.set(cKey, list);
+      } else {
+        unboundTodayThreads.push(thread);
+      }
+    }
+
+    const commitCache = new Map<string, ReadonlyArray<string>>();
+    const readCommitsCached = Effect.fn("FineJiraService.readCommitsCached")(function* (
+      worktreePath: string | null,
+    ) {
+      if (!worktreePath) return [] as ReadonlyArray<string>;
+      const cached = commitCache.get(worktreePath);
+      if (cached) return cached;
+      const fetched = yield* readTodayGitCommits(worktreePath, todayKey);
+      commitCache.set(worktreePath, fetched);
+      return fetched;
+    });
 
     interface RawCandidate {
       readonly issueKey: string;
@@ -3310,7 +3603,7 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
     }
     const rawCandidates = new Map<string, RawCandidate>();
 
-    // Priority 1: Active rounds on this account (excluding archived/completed/handed-off/disabled).
+    // Source 1: Active workflow rounds on this account (excluding archived/completed/handed-off/disabled).
     for (const [cKey, rounds] of Object.entries(state.roundsByKey ?? {})) {
       if (!cKey.startsWith(`${accountId}::`)) continue;
       const latest = rounds[rounds.length - 1];
@@ -3330,27 +3623,122 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
         continue;
       }
       const summary = meta?.summary ?? latest.threadTitle ?? key;
-      const commits = yield* readTodayGitCommits(latest.worktreePath, key, todayKey);
-      const doneSteps = latest.steps.filter((s) => s.status === "done").map((s) => s.id);
-      const updatedToday = isSameLocalDate(latest.updatedAt, todayKey);
+      const boundToday = todayThreadsByCKey.get(cKey) ?? [];
+      const worktreePaths = [
+        ...new Set(
+          [latest.worktreePath, ...boundToday.map((t) => t.worktreePath)].filter((p): p is string =>
+            Boolean(p),
+          ),
+        ),
+      ];
+      const commits: string[] = [];
+      for (const wp of worktreePaths) {
+        commits.push(...(yield* readCommitsCached(wp)));
+      }
+      const threadHighlights = boundToday.flatMap((t) => [...t.highlights]);
+      const updatedToday = isSameLocalDate(latest.updatedAt, todayKey) || boundToday.length > 0;
       const weight =
-        1 + commits.length * 1.5 + (updatedToday ? 1 : 0) + (latest.status === "running" ? 1 : 0);
-      const commitSummary =
-        commits.length > 0 ? `；当日提交：${commits.slice(0, 3).join(" / ")}` : "";
-      const stepSummary = latest.currentStep
-        ? `当前阶段：${latest.currentStep}`
-        : doneSteps.length > 0
-          ? `已完成 ${doneSteps.length} 步`
-          : "持续推进研发";
+        1 +
+        commits.length * 1.5 +
+        (updatedToday ? 1.2 : 0) +
+        (latest.status === "running" ? 0.8 : 0) +
+        boundToday.length * 0.5;
+      const comment = buildStructuredWorklogComment({
+        issueKey: meta?.key ?? key,
+        summary,
+        workflowKind: latest.workflowKind ?? meta?.workflowKind,
+        currentStep: latest.currentStep,
+        steps: latest.steps,
+        commits,
+        threadHighlights,
+        docPaths: latest.docPaths,
+      });
       rawCandidates.set(key.toUpperCase(), {
         issueKey: meta?.key ?? key,
         summary,
         weight,
-        comment: `推进 ${meta?.key ?? key} ${summary}（${stepSummary}${commitSummary}）`,
+        comment,
       });
     }
 
-    // Priority 2: If no active rounds exist, include in-progress tasks assigned to viewer on this account.
+    // Source 2: Today's active threads bound directly to a Jira task on this account (even without a formal round).
+    for (const [cKey, boundThreads] of todayThreadsByCKey.entries()) {
+      if (!cKey.startsWith(`${accountId}::`)) continue;
+      const key = cKey.slice(`${accountId}::`.length);
+      const upper = key.toUpperCase();
+      if (rawCandidates.has(upper)) continue;
+      const meta = issueMetaByKey.get(upper);
+      if (meta?.assigneeUsername && !isViewerAuthor(account, meta.assigneeUsername, null)) {
+        continue;
+      }
+      const firstBinding = bindingByThreadId.get(boundThreads[0]!.threadId);
+      const summary = meta?.summary ?? firstBinding?.summary ?? boundThreads[0]?.title ?? key;
+      const worktreePaths = [
+        ...new Set(boundThreads.map((t) => t.worktreePath).filter((p): p is string => Boolean(p))),
+      ];
+      const commits: string[] = [];
+      for (const wp of worktreePaths) {
+        commits.push(...(yield* readCommitsCached(wp)));
+      }
+      const threadHighlights = boundThreads.flatMap((t) => [...t.highlights]);
+      const comment = buildStructuredWorklogComment({
+        issueKey: meta?.key ?? key,
+        summary,
+        workflowKind: firstBinding?.workflowKind ?? meta?.workflowKind,
+        commits,
+        threadHighlights,
+      });
+      rawCandidates.set(upper, {
+        issueKey: meta?.key ?? key,
+        summary,
+        weight: 1 + commits.length * 1.5 + boundThreads.length * 0.8,
+        comment,
+      });
+    }
+
+    // Source 3: Unbound today-active threads -> group into project/global fallback worklog issue (e.g. PROJ-1001).
+    const profileByProjectId = new Map((cfg.featureProfiles ?? []).map((p) => [p.projectId, p]));
+    const unboundByFallbackKey = new Map<string, TodayActiveThreadActivity[]>();
+    for (const thread of unboundTodayThreads) {
+      const profile = profileByProjectId.get(thread.projectId);
+      const projectFallback =
+        profile && profile.accountId === accountId ? profile.fallbackWorklogIssueKey : null;
+      const fallbackKey = projectFallback || wlConfig.fallbackIssueKey || null;
+      if (!fallbackKey) continue;
+      const normalizedFallback = fallbackKey.trim().toUpperCase();
+      const list = unboundByFallbackKey.get(normalizedFallback) ?? [];
+      list.push(thread);
+      unboundByFallbackKey.set(normalizedFallback, list);
+    }
+    for (const [fbUpper, threads] of unboundByFallbackKey.entries()) {
+      if (rawCandidates.has(fbUpper)) continue;
+      const meta = issueMetaByKey.get(fbUpper);
+      const worktreePaths = [
+        ...new Set(threads.map((t) => t.worktreePath).filter((p): p is string => Boolean(p))),
+      ];
+      const commits: string[] = [];
+      for (const wp of worktreePaths) {
+        commits.push(...(yield* readCommitsCached(wp)));
+      }
+      const fallbackThreadTitles = threads.map((t) => t.title);
+      const threadHighlights = threads.flatMap((t) => [...t.highlights]);
+      const comment = buildStructuredWorklogComment({
+        issueKey: meta?.key ?? fbUpper,
+        summary: meta?.summary ?? fbUpper,
+        isFallback: true,
+        fallbackThreadTitles,
+        commits,
+        threadHighlights,
+      });
+      rawCandidates.set(fbUpper, {
+        issueKey: meta?.key ?? fbUpper,
+        summary: meta?.summary ?? `零散会话兜底 (${fbUpper})`,
+        weight: 1 + threads.length * 0.75 + commits.length * 1.2,
+        comment,
+      });
+    }
+
+    // Source 4: If Sources 1-3 found nothing, fall back to in-progress issues assigned to viewer on this account.
     if (rawCandidates.size === 0) {
       for (const meta of issueMetaByKey.values()) {
         if (meta.statusCategory === "done") continue;
@@ -3365,7 +3753,11 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
           issueKey: meta.key,
           summary: meta.summary,
           weight: meta.statusCategory === "in_progress" ? 2 : 1,
-          comment: `推进 ${meta.key} ${meta.summary}`,
+          comment: buildStructuredWorklogComment({
+            issueKey: meta.key,
+            summary: meta.summary,
+            workflowKind: meta.workflowKind,
+          }),
         });
       }
     }
@@ -3593,6 +3985,7 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
     let newlyPostedSeconds = 0;
     let firstPostError: string | null = null;
 
+    const startedBjt = formatWorklogDateStartedBjt(todayKey);
     for (const item of plan.items) {
       const postRes = yield* client
         .addWorklog({
@@ -3600,6 +3993,7 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
           issueKey: item.issueKey,
           timeSpentSeconds: item.timeSpentSeconds,
           comment: item.comment,
+          started: startedBjt,
         })
         .pipe(Effect.result);
       if (postRes._tag === "Failure") {

@@ -103,6 +103,10 @@ import {
 } from "./orchestrationV2.ts";
 import { Project, ProjectMutation, ProjectSnapshot } from "./project.ts";
 import {
+  FineDailyWorkflowDetailInput,
+  FineDailyWorkflowDetailResult,
+  FineDailyWorkflowListInput,
+  FineDailyWorkflowListResult,
   FineHarnessStatus,
   FineHarnessSyncInput,
   FineHostLogsInput,
@@ -1907,6 +1911,22 @@ class EnvironmentFineCodeHttpApi extends HttpApiGroup.make("finecode")
       headers: OptionalBearerHeaders,
       payload: FineKmsMarkReadInput,
       success: FineKmsOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("dailyWorkflowsList", "/api/finecode/daily-workflows/list", {
+      headers: OptionalBearerHeaders,
+      payload: FineDailyWorkflowListInput,
+      success: FineDailyWorkflowListResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("dailyWorkflowDetail", "/api/finecode/daily-workflows/detail", {
+      headers: OptionalBearerHeaders,
+      payload: FineDailyWorkflowDetailInput,
+      success: FineDailyWorkflowDetailResult,
       error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
     }).middleware(EnvironmentAuthenticatedAuth),
   ) {}

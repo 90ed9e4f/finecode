@@ -2,6 +2,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 
 import {
   GitManagerError,
@@ -14,6 +15,8 @@ import {
   type VcsCreateWorktreeResult,
   type VcsListRefsInput,
   type VcsListRefsResult,
+  type VcsWorkspaceOverviewInput,
+  type VcsWorkspaceOverviewResult,
   type GitManagerServiceError,
   type VcsError,
   type GitPreparePullRequestThreadInput,
@@ -33,6 +36,7 @@ import {
 import { trimAsciiWhitespace } from "@t3tools/contracts";
 import * as GitManager from "./GitManager.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import { readGitWorkspaceOverview } from "../vcs/gitWorkspaceOverview.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import { withGitCheckoutLease } from "../workspace/workspaceLease.ts";
 
@@ -48,6 +52,14 @@ export class GitWorkflowService extends Context.Service<
       readonly cwd: string;
       readonly refName: string;
     }) => Effect.Effect<boolean, GitCommandError>;
+    readonly isAncestor: (input: {
+      readonly cwd: string;
+      readonly ancestor: string;
+      readonly descendant: string;
+    }) => Effect.Effect<boolean, GitCommandError>;
+    readonly workspaceOverview: (
+      input: VcsWorkspaceOverviewInput,
+    ) => Effect.Effect<VcsWorkspaceOverviewResult, GitCommandError>;
     readonly status: (
       input: VcsStatusInput,
     ) => Effect.Effect<VcsStatusResult, GitManagerServiceError>;
@@ -209,6 +221,7 @@ export const make = Effect.gen(function* () {
   const git = yield* GitVcsDriver.GitVcsDriver;
   const gitManager = yield* GitManager.GitManager;
   const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
 
   // Nested projects and path aliases must share the checkout's branch-mutation lease.
   const withCheckoutLease = <A, E, R>(rootPath: string, effect: Effect.Effect<A, E, R>) =>
@@ -356,6 +369,56 @@ export const make = Effect.gen(function* () {
             ),
             Effect.map((result) => result.stdout.trim().length > 0),
           );
+    }),
+    isAncestor: Effect.fn("GitWorkflowService.isAncestor")(function (input) {
+      const args = ["merge-base", "--is-ancestor", input.ancestor, input.descendant];
+      return ensureGitCommand("GitWorkflowService.isAncestor", input.cwd).pipe(
+        Effect.andThen(
+          git.execute({
+            operation: "GitWorkflowService.isAncestor",
+            cwd: input.cwd,
+            args,
+            allowNonZeroExit: true,
+          }),
+        ),
+        // 1 is the only status that answers the question; anything else failed to read the refs.
+        Effect.flatMap((result) =>
+          result.exitCode === 0
+            ? Effect.succeed(true)
+            : result.exitCode === 1
+              ? Effect.succeed(false)
+              : Effect.fail(
+                  new GitCommandError({
+                    operation: "GitWorkflowService.isAncestor",
+                    command: "git",
+                    cwd: input.cwd,
+                    argumentCount: args.length,
+                    exitCode: result.exitCode,
+                    detail: "git merge-base failed instead of answering the ancestry check.",
+                  }),
+                ),
+        ),
+      );
+    }),
+    workspaceOverview: Effect.fn("GitWorkflowService.workspaceOverview")(function* (input) {
+      const isGitRepository = yield* detectGitRepositoryForCommand(
+        "GitWorkflowService.workspaceOverview",
+        input.cwd,
+      );
+      if (!isGitRepository) {
+        return {
+          isRepo: false,
+          repositoryRoot: null,
+          defaultBranch: null,
+          currentBranch: null,
+          worktrees: [],
+          branches: [],
+        };
+      }
+      return yield* readGitWorkspaceOverview(git, input.cwd).pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+      );
     }),
     status: Effect.fn("GitWorkflowService.status")(function (input) {
       return detectGitRepositoryForStatus("GitWorkflowService.status", input.cwd).pipe(

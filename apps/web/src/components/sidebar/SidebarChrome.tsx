@@ -2,12 +2,9 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   BlocksIcon,
-  BugIcon,
   ChartNoAxesColumnIcon,
-  CompassIcon,
-  GitBranchIcon,
-  PlugZapIcon,
   SettingsIcon,
+  WorkflowIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
@@ -54,15 +51,6 @@ import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUp
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import {
-  openFeatureDevWorkbench,
-  openJiraWorkbench,
-  openPluginHostPanel,
-  toggleRadarPanel,
-  useFeatureUnreadCount,
-  useJiraUnreadCount,
-  useKmsUnreadCount,
-} from "../finecode/finecodeBus";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
@@ -261,34 +249,19 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   });
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
-  const jiraUnreadCount = useJiraUnreadCount();
-  const featureUnreadCount = useFeatureUnreadCount();
-  const kmsUnreadCount = useKmsUnreadCount();
   const [hiddenEntries] = useHiddenNavigationEntries();
   const closeMobileSidebar = () => {
     if (isMobile) {
       setOpenMobile(false);
     }
   };
-  const handleJiraClick = () => {
-    closeMobileSidebar();
-    openJiraWorkbench({ mode: "bug", tab: "tasks" });
-  };
-  const handleFeatureDevClick = () => {
-    closeMobileSidebar();
-    openFeatureDevWorkbench({ tab: "tasks" });
-  };
-  const handlePluginHostClick = () => {
-    closeMobileSidebar();
-    openPluginHostPanel();
-  };
-  const handleRadarClick = () => {
-    closeMobileSidebar();
-    toggleRadarPanel();
-  };
   const handleSkillsClick = () => {
     closeMobileSidebar();
     void navigate({ to: "/skills" });
+  };
+  const handleDailyWorkflowsClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/daily-workflows" });
   };
   const handlePullRequestsClick = () => {
     closeMobileSidebar();
@@ -351,56 +324,14 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             />
           ) : null}
           <SidebarUtilityItem
-            icon={
-              <span className="relative inline-flex items-center justify-center">
-                <BugIcon className="size-4" />
-                {jiraUnreadCount > 0 ? (
-                  <span className="absolute -top-1 -right-1 flex min-w-3.5 items-center justify-center rounded-full bg-destructive px-0.5 text-3xs font-semibold leading-3.5 text-white">
-                    {jiraUnreadCount > 9 ? "9+" : jiraUnreadCount}
-                  </span>
-                ) : null}
-              </span>
-            }
-            label={gt`Bug fix`}
-            onClick={handleJiraClick}
-          />
-          <SidebarUtilityItem
-            icon={
-              <span className="relative inline-flex items-center justify-center">
-                <GitBranchIcon className="size-4" />
-                {featureUnreadCount > 0 ? (
-                  <span className="absolute -top-1 -right-1 flex min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-3xs font-semibold leading-3.5 text-primary-foreground">
-                    {featureUnreadCount > 9 ? "9+" : featureUnreadCount}
-                  </span>
-                ) : null}
-              </span>
-            }
-            label={gt`Feature dev`}
-            onClick={handleFeatureDevClick}
-          />
-          <SidebarUtilityItem
-            icon={<PlugZapIcon className="size-4" />}
-            label={gt`Host debug`}
-            onClick={handlePluginHostClick}
-          />
-          <SidebarUtilityItem
             icon={<BlocksIcon />}
             label={gt`Skills`}
             onClick={handleSkillsClick}
           />
           <SidebarUtilityItem
-            icon={
-              <span className="relative inline-flex items-center justify-center">
-                <CompassIcon className="size-4" />
-                {kmsUnreadCount > 0 ? (
-                  <span className="absolute -top-1 -right-1 flex min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-3xs font-semibold leading-3.5 text-primary-foreground">
-                    {kmsUnreadCount > 9 ? "9+" : kmsUnreadCount}
-                  </span>
-                ) : null}
-              </span>
-            }
-            label={gt`Tech lounge & KMS`}
-            onClick={handleRadarClick}
+            icon={<WorkflowIcon />}
+            label={gt`Daily workflows`}
+            onClick={handleDailyWorkflowsClick}
           />
           {!hiddenEntries.includes("usage") ? (
             <SidebarUtilityItem

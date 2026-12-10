@@ -403,6 +403,17 @@ export interface RadarPanelFocusRequest {
 const RADAR_DOCK_WIDTH_STORAGE_KEY = "finecode:radar:dock-width:v1";
 const DEFAULT_RADAR_DOCK_WIDTH = 520;
 const MIN_RADAR_DOCK_WIDTH = 360;
+const MIN_RADAR_MAIN_CONTENT_WIDTH = 360;
+
+export function getRadarDockWidthCss(width: number): string {
+  const normalized = Math.max(MIN_RADAR_DOCK_WIDTH, Math.round(width));
+  return `clamp(${MIN_RADAR_DOCK_WIDTH}px, ${normalized}px, max(${MIN_RADAR_DOCK_WIDTH}px, calc(100vw - ${MIN_RADAR_MAIN_CONTENT_WIDTH}px)))`;
+}
+
+export function getRadarDockOffsetCss(dock: RadarDockState): string | null {
+  if (!dock.open || dock.maximized) return null;
+  return getRadarDockWidthCss(dock.width);
+}
 
 function readInitialRadarDockWidth(): number {
   if (typeof window === "undefined") return DEFAULT_RADAR_DOCK_WIDTH;
@@ -436,12 +447,24 @@ let radarFocusCounter = 0;
 let kmsUnreadCount = 0;
 
 const radarListeners = new Set<() => void>();
+const radarOpenListeners = new Set<() => void>();
 const kmsRefreshListeners = new Set<() => void>();
 
 function emitRadar() {
   for (const listener of radarListeners) {
     listener();
   }
+}
+
+export function isRadarPanelOpen(): boolean {
+  return radarDockState.open;
+}
+
+export function registerOnRadarPanelOpen(listener: () => void): () => void {
+  radarOpenListeners.add(listener);
+  return () => {
+    radarOpenListeners.delete(listener);
+  };
 }
 
 export function openRadarPanel(options?: RadarPanelOpenOptions): void {
@@ -452,6 +475,9 @@ export function openRadarPanel(options?: RadarPanelOpenOptions): void {
       kmsDateKey: options.kmsDateKey ?? null,
       openKmsConfig: options.openKmsConfig ?? false,
     };
+  }
+  for (const listener of radarOpenListeners) {
+    listener();
   }
   radarDockState = {
     ...radarDockState,

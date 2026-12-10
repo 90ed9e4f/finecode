@@ -488,7 +488,7 @@ export function FineJiraCreateIssueDrawer({
                 value={effectiveProjectKey}
                 disabled={asSubtask && parsedParentKey !== null}
                 onChange={(e) => setProjectKey(e.target.value)}
-                placeholder={gt`e.g. JSD`}
+                placeholder={gt`e.g. PROJ`}
               />
             )}
           </div>

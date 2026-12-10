@@ -2277,7 +2277,7 @@ describe("orphan worktree reports", () => {
           const config = yield* ServerConfig.ServerConfig;
           const checkout = yield* fs.makeTempDirectoryScoped({ prefix: "cleanup-dev-checkout-" });
           yield* fs.writeFileString(`${checkout}/.git`, "gitdir: /repo/.git/worktrees/dev\n");
-          const baseDir = worktreeHome ? `${checkout}/.t3` : config.baseDir;
+          const baseDir = worktreeHome ? `${checkout}/.finecode` : config.baseDir;
           const fixture = yield* cleanupFixture().pipe(
             Effect.provideService(ServerConfig.ServerConfig, {
               ...config,
@@ -2389,6 +2389,133 @@ describe("storage cleanup reports and local file policies", () => {
           ],
         });
         expect(yield* fixture.fs.exists(fixture.worktree)).toBe(false);
+      }),
+    ),
+  );
+  it.effect("keeps a removed worktree's T3 branch when the repository has no remote", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        yield* TestClock.setTime(NOW_MS);
+        const { service, fs, repo, worktree, command, setThreads } = yield* cleanupFixture();
+        const branch = "t3/read-only-child";
+        const branches = () =>
+          command(repo, ["for-each-ref", "--format=%(refname:short)", "refs/heads/"]).pipe(
+            Effect.map((result) => result.stdout.trim().split("\n")),
+          );
+        yield* command(worktree, ["branch", "-m", branch]);
+        yield* fs.writeFileString(`${worktree}/tracked.txt`, "merged\n");
+        yield* command(worktree, ["commit", "-am", "merged"]);
+        yield* command(repo, ["merge", "--ff-only", branch]);
+        setThreads([shell({ branch, worktreePath: worktree, archivedAt: at(-DAY_MS) })]);
+
+        const report = yield* service.runNow;
+        expect(report.entries[0]).toMatchObject({ outcome: "removed" });
+        expect(yield* fs.exists(worktree)).toBe(false);
+        expect(yield* branches()).toEqual(["main", branch]);
+      }),
+    ),
+  );
+  it.effect("deletes a removed worktree's T3 branch when only the remote default holds it", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        yield* TestClock.setTime(NOW_MS);
+        const { service, fs, repo, worktree, command, setThreads } = yield* cleanupFixture();
+        const branch = "t3/read-only-child";
+        const branches = () =>
+          command(repo, ["for-each-ref", "--format=%(refname:short)", "refs/heads/"]).pipe(
+            Effect.map((result) => result.stdout.trim().split("\n")),
+          );
+        const remote = yield* fs.realPath(
+          yield* fs.makeTempDirectoryScoped({ prefix: "cleanup-remote-" }),
+        );
+        yield* command(remote, ["init", "--bare", "-b", "main"]);
+        yield* command(repo, ["remote", "add", "origin", remote.replaceAll("\\", "/")]);
+        yield* command(repo, ["push", "origin", "main"]);
+        yield* command(repo, [
+          "symbolic-ref",
+          "refs/remotes/origin/HEAD",
+          "refs/remotes/origin/main",
+        ]);
+        yield* command(worktree, ["branch", "-m", branch]);
+        yield* fs.writeFileString(`${worktree}/tracked.txt`, "merged elsewhere\n");
+        yield* command(worktree, ["commit", "-am", "merged elsewhere"]);
+        yield* command(repo, ["push", "origin", `${branch}:main`]);
+        yield* command(repo, ["fetch", "origin"]);
+        setThreads([shell({ branch, worktreePath: worktree, archivedAt: at(-DAY_MS) })]);
+
+        const report = yield* service.runNow;
+        expect(report.entries[0]).toMatchObject({ outcome: "removed" });
+        expect(yield* fs.exists(worktree)).toBe(false);
+        expect(yield* branches()).toEqual(["main"]);
+      }),
+    ),
+  );
+  it.effect("keeps a removed worktree's T3 branch when its pushed ref lags the tip", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        yield* TestClock.setTime(NOW_MS);
+        const { service, fs, repo, worktree, command, setThreads } = yield* cleanupFixture();
+        const branch = "t3/read-only-child";
+        const branches = () =>
+          command(repo, ["for-each-ref", "--format=%(refname:short)", "refs/heads/"]).pipe(
+            Effect.map((result) => result.stdout.trim().split("\n")),
+          );
+        const remote = yield* fs.realPath(
+          yield* fs.makeTempDirectoryScoped({ prefix: "cleanup-remote-" }),
+        );
+        yield* command(remote, ["init", "--bare", "-b", "main"]);
+        yield* command(repo, ["remote", "add", "origin", remote.replaceAll("\\", "/")]);
+        yield* command(repo, ["push", "origin", "main"]);
+        yield* command(repo, [
+          "symbolic-ref",
+          "refs/remotes/origin/HEAD",
+          "refs/remotes/origin/main",
+        ]);
+        yield* command(worktree, ["branch", "-m", branch]);
+        yield* fs.writeFileString(`${worktree}/tracked.txt`, "pushed\n");
+        yield* command(worktree, ["commit", "-am", "pushed"]);
+        yield* command(repo, ["push", "origin", branch]);
+        yield* fs.writeFileString(`${worktree}/tracked.txt`, "merged elsewhere\n");
+        yield* command(worktree, ["commit", "-am", "merged elsewhere"]);
+        yield* command(repo, ["push", "origin", `${branch}:main`]);
+        yield* command(repo, ["fetch", "origin"]);
+        setThreads([shell({ branch, worktreePath: worktree, archivedAt: at(-DAY_MS) })]);
+
+        const report = yield* service.runNow;
+        expect(report.entries[0]).toMatchObject({ outcome: "removed" });
+        expect(yield* fs.exists(worktree)).toBe(false);
+        expect(yield* branches()).toEqual(["main", branch]);
+      }),
+    ),
+  );
+  it.effect("keeps a removed worktree's T3 branch when the remote default has no symref", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        yield* TestClock.setTime(NOW_MS);
+        const { service, fs, repo, worktree, command, setThreads } = yield* cleanupFixture();
+        const branch = "t3/read-only-child";
+        const branches = () =>
+          command(repo, ["for-each-ref", "--format=%(refname:short)", "refs/heads/"]).pipe(
+            Effect.map((result) => result.stdout.trim().split("\n")),
+          );
+        const remote = yield* fs.realPath(
+          yield* fs.makeTempDirectoryScoped({ prefix: "cleanup-remote-" }),
+        );
+        yield* command(remote, ["init", "--bare", "-b", "main"]);
+        yield* command(repo, ["remote", "add", "origin", remote.replaceAll("\\", "/")]);
+        yield* command(repo, ["push", "origin", "main"]);
+        yield* command(worktree, ["branch", "-m", branch]);
+        yield* fs.writeFileString(`${worktree}/tracked.txt`, "merged elsewhere\n");
+        yield* command(worktree, ["commit", "-am", "merged elsewhere"]);
+        yield* command(repo, ["push", "origin", `${branch}:main`]);
+        yield* command(repo, ["fetch", "origin"]);
+        yield* command(repo, ["symbolic-ref", "--delete", "refs/remotes/origin/HEAD"]);
+        setThreads([shell({ branch, worktreePath: worktree, archivedAt: at(-DAY_MS) })]);
+
+        const report = yield* service.runNow;
+        expect(report.entries[0]).toMatchObject({ outcome: "removed" });
+        expect(yield* fs.exists(worktree)).toBe(false);
+        expect(yield* branches()).toEqual(["main", branch]);
       }),
     ),
   );

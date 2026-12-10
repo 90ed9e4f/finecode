@@ -566,6 +566,17 @@ export function createVcsEnvironmentAtoms<R, E>(
       concurrency: vcsCommandConcurrency,
       onSettled: invalidateRefs,
     }),
+    pruneWorktrees: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:vcs:prune-worktrees",
+      tag: WS_METHODS.vcsPruneWorktrees,
+      scheduler: vcsCommandScheduler,
+      concurrency: vcsCommandConcurrency,
+      onSettled: invalidateRefs,
+    }),
+    workspaceOverview: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:vcs:workspace-overview",
+      tag: WS_METHODS.vcsListWorkspaceOverview,
+    }),
     createRef: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:vcs:create-ref",
       tag: WS_METHODS.vcsCreateRef,
@@ -576,6 +587,13 @@ export function createVcsEnvironmentAtoms<R, E>(
     switchRef: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:vcs:switch-ref",
       tag: WS_METHODS.vcsSwitchRef,
+      scheduler: vcsCommandScheduler,
+      concurrency: vcsCommandConcurrency,
+      onSettled: invalidateRefs,
+    }),
+    deleteLocalBranch: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:vcs:delete-local-branch",
+      tag: WS_METHODS.vcsDeleteLocalBranch,
       scheduler: vcsCommandScheduler,
       concurrency: vcsCommandConcurrency,
       onSettled: invalidateRefs,

@@ -211,8 +211,8 @@ export function FineRadarRightPanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/70 px-2.5">
-        <div className="inline-flex items-center rounded-md bg-muted/60 p-0.5">
+      <div className="drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center justify-between gap-2 border-b border-border/70 px-2.5">
+        <div className="inline-flex items-center rounded-md bg-muted/60 p-0.5 [-webkit-app-region:no-drag]">
           <button
             type="button"
             onClick={() => handleTabChange("forums")}
@@ -247,7 +247,7 @@ export function FineRadarRightPanel({
         </div>
 
         {onToggleMaximized || onClose ? (
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1 [-webkit-app-region:no-drag]">
             {onToggleMaximized ? (
               <SharedTooltipTrigger
                 render={<span className="inline-flex" />}

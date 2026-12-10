@@ -16,6 +16,7 @@ import {
 } from "../auth/http.ts";
 import { traceLocalHandlerWork } from "../cloud/traceRelayRequest.ts";
 import * as ProjectService from "../project/ProjectService.ts";
+import * as FineDailyWorkflowsService from "./FineDailyWorkflowsService.ts";
 import * as FineHarnessService from "./FineHarnessService.ts";
 import * as FineJiraService from "./FineJiraService.ts";
 import { syncThreadJiraTitlePrefix } from "./fineJiraThreadTitle.ts";
@@ -59,6 +60,15 @@ const failFineKmsError = Effect.fn("environment.finecode.failKmsError")(function
   return yield* failEnvironmentInternal("internal_error", cause);
 });
 
+const failFineDailyWorkflowError = Effect.fn("environment.finecode.failDailyWorkflowError")(
+  function* (cause: FineDailyWorkflowsService.FineDailyWorkflowServiceError) {
+    if (cause._tag === "FineDailyWorkflowValidationError") {
+      return yield* failEnvironmentInvalidRequest("invalid_command");
+    }
+    return yield* failEnvironmentInternal("internal_error", cause);
+  },
+);
+
 export const layer = HttpApiBuilder.group(
   EnvironmentHttpApi,
   "finecode",
@@ -68,7 +78,18 @@ export const layer = HttpApiBuilder.group(
     const jiraService = yield* FineJiraService.FineJiraService;
     const kmsService = yield* FineKmsService.FineKmsService;
     const skillsService = yield* FineSkillsService.FineSkillsService;
+    const dailyWorkflowsService = yield* FineDailyWorkflowsService.FineDailyWorkflowsService;
     const projects = yield* ProjectService.ProjectService;
+
+    const listProjectWorkspaceRoots = () =>
+      projects.snapshot.pipe(
+        Effect.map((snapshot) =>
+          snapshot.projects
+            .filter((project) => !project.deletedAt)
+            .map((project) => project.workspaceRoot),
+        ),
+        Effect.orElseSucceed(() => [] as ReadonlyArray<string>),
+      );
 
     return handlers
       .handle(
@@ -838,6 +859,32 @@ export const layer = HttpApiBuilder.group(
             traceLocalHandlerWork,
             Effect.catch((cause) => failFineKmsError(cause)),
           );
+        }),
+      )
+      .handle(
+        "dailyWorkflowsList",
+        Effect.fn("environment.finecode.dailyWorkflowsList")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          const workspaceRoots = yield* listProjectWorkspaceRoots();
+          return yield* dailyWorkflowsService.listWorkflows({ workspaceRoots }).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineDailyWorkflowError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "dailyWorkflowDetail",
+        Effect.fn("environment.finecode.dailyWorkflowDetail")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          const workspaceRoots = yield* listProjectWorkspaceRoots();
+          return yield* dailyWorkflowsService
+            .getWorkflowDetail(args.payload.id, { workspaceRoots })
+            .pipe(
+              traceLocalHandlerWork,
+              Effect.catch((cause) => failFineDailyWorkflowError(cause)),
+            );
         }),
       );
   }),

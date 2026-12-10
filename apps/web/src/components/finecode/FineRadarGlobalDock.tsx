@@ -9,6 +9,7 @@ import { usePrimaryEnvironmentId } from "~/state/environments";
 import { FineRadarRightPanel } from "./FineRadarRightPanel";
 import {
   closeRadarPanel,
+  getRadarDockWidthCss,
   setRadarDockWidth,
   toggleRadarPanelMaximized,
   useRadarDockState,
@@ -41,6 +42,7 @@ export function FineRadarGlobalDock({ hidden = false }: { readonly hidden?: bool
   const visible = dock.open && !hidden;
   const maximized = visible && dock.maximized;
   const width = clampDockWidth(dock.width);
+  const widthCss = getRadarDockWidthCss(dock.width);
 
   const handleResizePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (maximized) return;
@@ -87,7 +89,7 @@ export function FineRadarGlobalDock({ hidden = false }: { readonly hidden?: bool
     : visible
       ? {
           position: "relative",
-          width: `${width}px`,
+          width: widthCss,
           height: "100dvh",
           flexShrink: 0,
           zIndex: 20,
@@ -98,7 +100,7 @@ export function FineRadarGlobalDock({ hidden = false }: { readonly hidden?: bool
           position: "fixed",
           left: HIDDEN_DOCK_OFFSET,
           top: HIDDEN_DOCK_OFFSET,
-          width: `${width}px`,
+          width: widthCss,
           height: "100dvh",
           zIndex: -1,
           visibility: "visible",

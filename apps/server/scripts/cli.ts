@@ -98,6 +98,13 @@ const buildCmd = Command.make(
       } else {
         yield* Effect.logWarning("[cli] Web dist not found. Skipping client bundle.");
       }
+
+      const dailyWorkflowsSource = path.join(repoRoot, "docs/finecode/daily-workflows");
+      const dailyWorkflowsTarget = path.join(serverDir, "dist/daily-workflows");
+      if (yield* fs.exists(dailyWorkflowsSource)) {
+        yield* fs.copy(dailyWorkflowsSource, dailyWorkflowsTarget);
+        yield* Effect.log("[cli] Bundled daily workflows into dist/daily-workflows");
+      }
     }),
 ).pipe(Command.withDescription("Build the server package (tsdown + bundle web client)."));
 

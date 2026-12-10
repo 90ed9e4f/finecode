@@ -209,6 +209,69 @@ export const VcsSwitchRefInput = Schema.Struct({
 });
 export type VcsSwitchRefInput = typeof VcsSwitchRefInput.Type;
 
+export const VcsDeleteLocalBranchInput = Schema.Struct({
+  cwd: NonBlankString,
+  refName: GitRefName,
+  force: Schema.optional(Schema.Boolean),
+});
+export type VcsDeleteLocalBranchInput = typeof VcsDeleteLocalBranchInput.Type;
+
+export const VcsPruneWorktreesInput = Schema.Struct({
+  cwd: NonBlankString,
+});
+export type VcsPruneWorktreesInput = typeof VcsPruneWorktreesInput.Type;
+
+export const VcsWorkspaceOverviewInput = Schema.Struct({
+  cwd: NonBlankString,
+});
+export type VcsWorkspaceOverviewInput = typeof VcsWorkspaceOverviewInput.Type;
+
+export const VcsWorkspaceWorktreeEntry = Schema.Struct({
+  path: NonBlankString,
+  branch: Schema.NullOr(GitRefName),
+  headSha: Schema.NullOr(Schema.String),
+  isMain: Schema.Boolean,
+  isCurrent: Schema.Boolean,
+  detached: Schema.Boolean,
+  locked: Schema.Boolean,
+  prunable: Schema.Boolean,
+  prunableReason: Schema.NullOr(Schema.String),
+  dirtyCount: Schema.NullOr(NonNegativeInt),
+  mergedIntoDefault: Schema.NullOr(Schema.Boolean),
+  parentBranch: Schema.NullOr(GitRefName),
+  commitsAheadOfParent: Schema.NullOr(NonNegativeInt),
+});
+export type VcsWorkspaceWorktreeEntry = typeof VcsWorkspaceWorktreeEntry.Type;
+
+export const VcsWorkspaceBranchEntry = Schema.Struct({
+  name: GitRefName,
+  headSha: Schema.NullOr(Schema.String),
+  current: Schema.Boolean,
+  isDefault: Schema.Boolean,
+  worktreePath: Schema.NullOr(NonBlankString),
+  upstreamRef: Schema.NullOr(GitRefName),
+  upstreamGone: Schema.Boolean,
+  aheadCount: Schema.NullOr(NonNegativeInt),
+  behindCount: Schema.NullOr(NonNegativeInt),
+  mergedIntoDefault: Schema.NullOr(Schema.Boolean),
+  isT3Managed: Schema.Boolean,
+  committerDateIso: Schema.NullOr(Schema.String),
+  subject: Schema.NullOr(Schema.String),
+  parentBranch: Schema.NullOr(GitRefName),
+  commitsAheadOfParent: Schema.NullOr(NonNegativeInt),
+});
+export type VcsWorkspaceBranchEntry = typeof VcsWorkspaceBranchEntry.Type;
+
+export const VcsWorkspaceOverviewResult = Schema.Struct({
+  isRepo: Schema.Boolean,
+  repositoryRoot: Schema.NullOr(NonBlankString),
+  defaultBranch: Schema.NullOr(GitRefName),
+  currentBranch: Schema.NullOr(GitRefName),
+  worktrees: Schema.Array(VcsWorkspaceWorktreeEntry),
+  branches: Schema.Array(VcsWorkspaceBranchEntry),
+});
+export type VcsWorkspaceOverviewResult = typeof VcsWorkspaceOverviewResult.Type;
+
 export const VcsInitInput = Schema.Struct({
   cwd: NonBlankString,
   kind: Schema.optional(VcsDriverKind),
@@ -390,6 +453,7 @@ export const GitCommandFailureReason = Schema.Literals([
   "authentication_failed",
   "branch_already_exists",
   "branch_checked_out_in_worktree",
+  "branch_not_fully_merged",
   "config_locked",
   "host_key_unverified",
   "not_a_repository",

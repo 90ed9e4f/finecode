@@ -492,8 +492,10 @@ function formatJiraDateTimeFromMillis(epochMs: number): string {
 function parseWorklogRecord(issueKey: string, entry: unknown): FineJiraWorklogEntry | null {
   const wObj = asRecord(entry);
   if (!wObj) return null;
-  const id = asString(wObj["id"]);
-  const started = asString(wObj["started"]);
+  const rawId = wObj["id"];
+  const id =
+    asString(rawId) ?? (typeof rawId === "number" && Number.isFinite(rawId) ? String(rawId) : null);
+  const started = asString(wObj["started"]) ?? asString(wObj["dateStarted"]);
   if (!id || !started) return null;
   const authorObj = asRecord(wObj["author"]) ?? asRecord(wObj["updateAuthor"]);
   const timeSpentSeconds = asNumber(wObj["timeSpentSeconds"], 0);
@@ -1441,6 +1443,13 @@ export function createFineJiraClient(fetchImpl: FetchLike = fetch) {
     return entries;
   });
 
+  // Cache WorklogPRO endpoint availability per Jira base URL so we avoid repeated 404 probes.
+  const worklogProPathByBaseUrl = new Map<string, string | null>();
+  const WORKLOG_PRO_PATHS = [
+    "/rest/com.deniz.jira.worklog/1.0/worklog",
+    "/rest/worklogpro/1.0/worklog",
+  ] as const;
+
   const addWorklog = Effect.fn("FineJiraClient.addWorklog")(function* (input: {
     readonly auth: FineJiraConnectionAuth;
     readonly issueKey: string;
@@ -1451,14 +1460,78 @@ export function createFineJiraClient(fetchImpl: FetchLike = fetch) {
     const key = input.issueKey.trim();
     const nowMs = yield* Clock.currentTimeMillis;
     const started = input.started?.trim() || formatJiraDateTimeFromMillis(nowMs);
+    const seconds = Math.max(60, Math.round(input.timeSpentSeconds));
+    const comment = input.comment.trim();
+    const baseKey = normalizeJiraBaseUrl(input.auth.baseUrl) ?? input.auth.baseUrl;
+
+    // Prefer WorklogPRO API with `addToComment: false` so worklog logs do not spam Jira comments.
+    const cachedProPath = worklogProPathByBaseUrl.get(baseKey);
+    const proPathsToTry =
+      cachedProPath === null
+        ? []
+        : cachedProPath !== undefined
+          ? [cachedProPath]
+          : [...WORKLOG_PRO_PATHS];
+
+    for (const proPath of proPathsToTry) {
+      const proRes = yield* requestJson({
+        operation: "addWorklog",
+        auth: input.auth,
+        method: "POST",
+        path: proPath,
+        body: {
+          issueKey: key,
+          timeSpentSeconds: seconds,
+          dateStarted: started,
+          comment,
+          addToComment: false,
+        },
+      }).pipe(Effect.result);
+
+      if (proRes._tag === "Success") {
+        worklogProPathByBaseUrl.set(baseKey, proPath);
+        const parsed = parseWorklogRecord(key, proRes.success);
+        if (parsed) return parsed;
+        const obj = asRecord(proRes.success);
+        const nested = obj ? parseWorklogRecord(key, obj["worklog"]) : null;
+        if (nested) return nested;
+        const rawId = obj?.["id"];
+        return {
+          id:
+            asString(rawId) ??
+            (typeof rawId === "number" && Number.isFinite(rawId)
+              ? String(rawId)
+              : `worklogpro-${nowMs}`),
+          issueKey: key,
+          authorUsername: null,
+          authorDisplayName: null,
+          started,
+          timeSpent: `${Math.max(1, Math.round(seconds / 60))}m`,
+          timeSpentSeconds: seconds,
+          comment,
+        };
+      }
+
+      // Auth/permission failures should fail fast instead of falling back.
+      if (proRes.failure.reason === "auth_expired") {
+        return yield* proRes.failure;
+      }
+      if (proRes.failure.statusCode !== 404 && proRes.failure.statusCode !== 405) {
+        break;
+      }
+    }
+    if (cachedProPath === undefined && proPathsToTry.length > 0) {
+      worklogProPathByBaseUrl.set(baseKey, null);
+    }
+
     const data = yield* requestJson({
       operation: "addWorklog",
       auth: input.auth,
       method: "POST",
       path: `/rest/api/2/issue/${encodeURIComponent(key)}/worklog`,
       body: {
-        timeSpentSeconds: Math.max(60, Math.round(input.timeSpentSeconds)),
-        comment: input.comment.trim(),
+        timeSpentSeconds: seconds,
+        comment,
         started,
       },
     });

@@ -998,6 +998,9 @@ export function FineFeatureConfigTab({
     boundFeatureProfile?.accountId ?? defaultWorkAccountId,
   );
   const [fpParentKey, setFpParentKey] = useState(boundFeatureProfile?.parentIssueKey ?? "");
+  const [fpFallbackKey, setFpFallbackKey] = useState(
+    boundFeatureProfile?.fallbackWorklogIssueKey ?? "",
+  );
   const [fpBaseBranch, setFpBaseBranch] = useState(boundFeatureProfile?.baseBranch ?? "feature");
   const [fpDocDir, setFpDocDir] = useState(boundFeatureProfile?.docDir ?? "docs/features");
   const [fpSyncedProjectId, setFpSyncedProjectId] = useState<string>(selectedProjectId);
@@ -1006,6 +1009,7 @@ export function FineFeatureConfigTab({
     const nextProf = featureProfiles.find((p) => p.projectId === selectedProjectId) ?? null;
     setFpAccountId(nextProf?.accountId ?? defaultWorkAccountId);
     setFpParentKey(nextProf?.parentIssueKey ?? "");
+    setFpFallbackKey(nextProf?.fallbackWorklogIssueKey ?? "");
     setFpBaseBranch(nextProf?.baseBranch ?? "feature");
     setFpDocDir(nextProf?.docDir ?? "docs/features");
   }
@@ -1020,7 +1024,17 @@ export function FineFeatureConfigTab({
   const [wlTargetHours, setWlTargetHours] = useState(
     String(wlStatus?.config.targetDailyHours ?? 8),
   );
+  const [wlFallbackKey, setWlFallbackKey] = useState(wlStatus?.config.fallbackIssueKey ?? "");
   const [wlPreview, setWlPreview] = useState<FineJiraRunWorklogResult | null>(null);
+  const [wlDraftRows, setWlDraftRows] = useState<
+    Array<{
+      readonly issueKey: string;
+      readonly summary: string;
+      readonly selected: boolean;
+      readonly hoursText: string;
+      readonly comment: string;
+    }>
+  >([]);
   const [busy, setBusy] = useState<
     "fp_save" | "fp_delete" | "wl_save" | "wl_preview" | "wl_run" | null
   >(null);
@@ -1032,6 +1046,7 @@ export function FineFeatureConfigTab({
       projectId: selectedProjectId as ProjectId,
       accountId: fpAccountId,
       parentIssueKey: fpParentKey.trim() || null,
+      fallbackWorklogIssueKey: fpFallbackKey.trim() || null,
       baseBranch: fpBaseBranch.trim() || "feature",
       docDir: fpDocDir.trim() || "docs/features",
     });
@@ -1045,6 +1060,7 @@ export function FineFeatureConfigTab({
       return;
     }
     setFpParentKey(outcome.value.parentIssueKey ?? "");
+    setFpFallbackKey(outcome.value.fallbackWorklogIssueKey ?? "");
     await onMutated();
     toastManager.add({
       type: "success",
@@ -1093,6 +1109,7 @@ export function FineFeatureConfigTab({
       workdaysOnly: wlWorkdaysOnly,
       targetDailyHours: Number.isFinite(targetDailyHours) ? targetDailyHours : 8,
       granularityMinutes: 30,
+      fallbackIssueKey: wlFallbackKey.trim() || null,
     });
     setBusy(null);
     if (!outcome.ok) {
@@ -1103,6 +1120,7 @@ export function FineFeatureConfigTab({
       });
       return;
     }
+    setWlFallbackKey(outcome.value.config.fallbackIssueKey ?? "");
     await onMutated();
     toastManager.add({
       type: "success",
@@ -1113,13 +1131,33 @@ export function FineFeatureConfigTab({
   const handleRunWorklog = async (options: {
     readonly dryRun?: boolean;
     readonly retryPendingDraft?: boolean;
+    readonly submitEditedDraft?: boolean;
   }) => {
     if (!prepared) return;
+    const overrideItems = options.submitEditedDraft
+      ? wlDraftRows
+          .filter((row) => row.selected)
+          .map((row) => ({
+            issueKey: row.issueKey,
+            summary: row.summary,
+            timeSpentSeconds: Math.max(1800, Math.round((Number(row.hoursText) || 0.5) * 3600)),
+            comment: row.comment.trim(),
+          }))
+          .filter((row) => row.comment.length > 0)
+      : undefined;
+    if (options.submitEditedDraft && (!overrideItems || overrideItems.length === 0)) {
+      toastManager.add({
+        type: "warning",
+        title: gt`Select at least one worklog entry with a description`,
+      });
+      return;
+    }
     setBusy(options.dryRun ? "wl_preview" : "wl_run");
     const outcome = await callJiraRunDailyWorklog(prepared, {
       accountId: wlAccountId,
       ...(options.dryRun ? { dryRun: true } : {}),
       ...(options.retryPendingDraft ? { retryPendingDraft: true } : {}),
+      ...(overrideItems ? { overrideItems } : {}),
     });
     setBusy(null);
     if (!outcome.ok) {
@@ -1131,17 +1169,34 @@ export function FineFeatureConfigTab({
       return;
     }
     setWlPreview(outcome.value);
-    if (!options.dryRun) {
-      await onMutated();
-      toastManager.add({
-        type: outcome.value.ok ? "success" : "warning",
-        title: outcome.value.ok
-          ? gt`Worklog updated (${{ hours: formatWorklogHoursCompact(outcome.value.allocatedSeconds) }})`
-          : gt`Worklog partially failed`,
-        description: outcome.value.error ?? undefined,
-      });
+    if (options.dryRun) {
+      setWlDraftRows(
+        outcome.value.entries.map((entry) => ({
+          issueKey: entry.issueKey,
+          summary: entry.summary,
+          selected: true,
+          hoursText: String(Math.round((entry.timeSpentSeconds / 3600) * 10) / 10),
+          comment: entry.comment,
+        })),
+      );
+      return;
     }
+    if (outcome.value.ok) {
+      setWlDraftRows([]);
+    }
+    await onMutated();
+    toastManager.add({
+      type: outcome.value.ok ? "success" : "warning",
+      title: outcome.value.ok
+        ? gt`Worklog updated (${{ hours: formatWorklogHoursCompact(outcome.value.allocatedSeconds) }})`
+        : gt`Worklog partially failed`,
+      description: outcome.value.error ?? undefined,
+    });
   };
+
+  const selectedDraftSeconds = wlDraftRows
+    .filter((row) => row.selected)
+    .reduce((sum, row) => sum + Math.max(0, Math.round((Number(row.hoursText) || 0) * 3600)), 0);
 
   return (
     <div className="space-y-4">
@@ -1268,7 +1323,19 @@ export function FineFeatureConfigTab({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid gap-1">
+              <Label htmlFor="fine-jira-fp-fallback">
+                <T>Fallback worklog issue</T>
+              </Label>
+              <Input
+                id="fine-jira-fp-fallback"
+                value={fpFallbackKey}
+                onChange={(e) => setFpFallbackKey(e.target.value)}
+                placeholder={gt`e.g. PROJ-200`}
+              />
+            </div>
+
             <div className="grid gap-1">
               <Label htmlFor="fine-jira-fp-branch">
                 <T>Base branch</T>
@@ -1350,7 +1417,7 @@ export function FineFeatureConfigTab({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div className="grid gap-1">
             <Label>
               <T>Worklog Jira site</T>
@@ -1402,6 +1469,18 @@ export function FineFeatureConfigTab({
               onChange={(e) => setWlTargetHours(e.target.value)}
             />
           </div>
+
+          <div className="grid gap-1">
+            <Label htmlFor="fine-jira-wl-fallback">
+              <T>Default fallback issue</T>
+            </Label>
+            <Input
+              id="fine-jira-wl-fallback"
+              value={wlFallbackKey}
+              onChange={(e) => setWlFallbackKey(e.target.value)}
+              placeholder={gt`e.g. PROJ-1001`}
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-xs">
@@ -1451,15 +1530,100 @@ export function FineFeatureConfigTab({
         ) : null}
 
         {wlPreview ? (
-          <div className="space-y-1 rounded border border-border/70 bg-background/70 p-2 text-xs">
+          <div className="space-y-2 rounded border border-border/70 bg-background/70 p-2.5 text-xs">
             <div className="flex items-center justify-between text-2xs font-medium">
-              <span>{wlPreview.dryRun ? <T>Planned 8h split</T> : <T>Worklog result</T>}</span>
+              <span>
+                {wlPreview.dryRun ? (
+                  <T>Preview & edit today&apos;s worklog</T>
+                ) : (
+                  <T>Worklog result</T>
+                )}
+              </span>
               <span className="font-mono text-muted-foreground">
                 {formatWorklogHoursCompact(wlPreview.loggedBeforeSeconds)} +{" "}
-                {formatWorklogHoursCompact(wlPreview.allocatedSeconds)}
+                {formatWorklogHoursCompact(
+                  wlPreview.dryRun && wlDraftRows.length > 0
+                    ? selectedDraftSeconds
+                    : wlPreview.allocatedSeconds,
+                )}
               </span>
             </div>
-            {wlPreview.entries.length === 0 ? (
+            {wlPreview.dryRun && wlDraftRows.length > 0 ? (
+              <div className="space-y-2">
+                {wlDraftRows.map((row, idx) => (
+                  <div
+                    key={row.issueKey}
+                    className="space-y-1.5 rounded border border-border/60 bg-card p-2"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="flex items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={row.selected}
+                          onChange={(e) =>
+                            setWlDraftRows((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, selected: e.target.checked } : item,
+                              ),
+                            )
+                          }
+                        />
+                        <Badge size="sm" variant="secondary">
+                          {row.issueKey}
+                        </Badge>
+                      </label>
+                      <span className="min-w-0 flex-1 truncate text-2xs text-muted-foreground">
+                        {row.summary}
+                      </span>
+                      <div className="flex w-20 items-center gap-1">
+                        <Input
+                          size="sm"
+                          type="number"
+                          min={0.5}
+                          max={24}
+                          step={0.5}
+                          value={row.hoursText}
+                          disabled={!row.selected}
+                          onChange={(e) =>
+                            setWlDraftRows((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, hoursText: e.target.value } : item,
+                              ),
+                            )
+                          }
+                        />
+                        <span className="text-2xs text-muted-foreground">h</span>
+                      </div>
+                    </div>
+                    <Textarea
+                      size="sm"
+                      rows={2}
+                      value={row.comment}
+                      disabled={!row.selected}
+                      onChange={(e) =>
+                        setWlDraftRows((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, comment: e.target.value } : item,
+                          ),
+                        )
+                      }
+                    />
+                  </div>
+                ))}
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className="text-2xs text-muted-foreground">
+                    <T>Add-only: existing Jira worklogs today are skipped automatically.</T>
+                  </span>
+                  <Button
+                    size="xs"
+                    disabled={busy !== null || !prepared || selectedDraftSeconds <= 0}
+                    onClick={() => void handleRunWorklog({ submitEditedDraft: true })}
+                  >
+                    <T>Submit selected</T>
+                  </Button>
+                </div>
+              </div>
+            ) : wlPreview.entries.length === 0 ? (
               <div className="text-2xs text-muted-foreground">
                 <T>No additional worklog needed today.</T>
               </div>
@@ -1470,6 +1634,18 @@ export function FineFeatureConfigTab({
                   <span className="font-mono text-muted-foreground">
                     {formatWorklogHoursCompact(entry.timeSpentSeconds)}
                   </span>
+                  <Badge
+                    size="sm"
+                    variant={
+                      entry.status === "posted"
+                        ? "success"
+                        : entry.status === "failed"
+                          ? "error"
+                          : "outline"
+                    }
+                  >
+                    {entry.status}
+                  </Badge>
                   <span className="truncate text-muted-foreground">{entry.comment}</span>
                 </div>
               ))
@@ -1484,7 +1660,7 @@ export function FineFeatureConfigTab({
             disabled={busy !== null || !prepared}
             onClick={() => void handleRunWorklog({ dryRun: true })}
           >
-            <T>Preview split</T>
+            <T>Preview & edit</T>
           </Button>
           {wlStatus?.pendingDraft ? (
             <Button

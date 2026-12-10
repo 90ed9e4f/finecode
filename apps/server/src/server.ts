@@ -56,6 +56,7 @@ import * as SpawnWorker from "./process/SpawnWorker.ts";
 import * as NodePtyAdapter from "./terminal/NodePtyAdapter.ts";
 import * as PullRequestHttp from "./pullRequest/http.ts";
 import * as FineCodeHttp from "./finecode/http.ts";
+import * as FineDailyWorkflowsService from "./finecode/FineDailyWorkflowsService.ts";
 import * as FineDockerService from "./finecode/FineDockerService.ts";
 import * as FineHarnessService from "./finecode/FineHarnessService.ts";
 import * as FineJiraService from "./finecode/FineJiraService.ts";
@@ -1060,8 +1061,9 @@ const layerMakeRoutes = Layer.mergeAll(
         Layer.provideMerge(FineHarnessService.layer),
         Layer.provideMerge(FineDockerService.layer),
       ),
-      FineJiraService.layer,
+      FineJiraService.layer.pipe(Layer.provide(ProjectionStoreV2.layer)),
       FineKmsService.layer,
+      FineDailyWorkflowsService.layer,
     ),
   ),
   Layer.provide(layerServerSettings),

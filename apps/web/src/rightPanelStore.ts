@@ -9,6 +9,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { useClosedViewStore } from "./closedViewStore";
+import { closeRadarPanel } from "./components/finecode/finecodeBus";
 import { m } from "./i18n/messages";
 import { resolveStorage } from "./lib/storage";
 import type { LinkedThreadTarget } from "@t3tools/client-runtime/linked-thread";
@@ -25,6 +26,7 @@ const RIGHT_PANEL_KINDS = [
   "diff",
   "files",
   "file",
+  "git-workspace",
   "preview",
   "device",
   "terminal",
@@ -65,6 +67,7 @@ export type RightPanelSurface =
       splitDirection?: "horizontal" | "vertical";
     }
   | { id: "diff"; kind: "diff" }
+  | { id: "git-workspace"; kind: "git-workspace" }
   | {
       id: "files";
       kind: "files";
@@ -356,6 +359,8 @@ const singletonSurface = (
   switch (kind) {
     case "diff":
       return { id: "diff", kind };
+    case "git-workspace":
+      return { id: "git-workspace", kind };
     case "files":
       return { id: "files", kind };
     case "pull-requests":
@@ -665,6 +670,9 @@ const userActionOnThread = (
     };
   });
   const nextThread = updated.byThreadKey[threadKey] ?? EMPTY_THREAD_STATE;
+  if (nextThread.isOpen && !closesView) {
+    closeRadarPanel();
+  }
   const threadPanelVisibilityByThreadKey =
     nextThread.isOpen && !closesView
       ? updateThreadPanelVisibilityMap(

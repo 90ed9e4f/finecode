@@ -31,7 +31,11 @@ import {
   applyJiraKeyPrefixToThreadTitle,
   stripJiraKeyPrefixFromThreadTitle,
 } from "./fineJiraThreadTitle.ts";
-import { formatLocalDateKeyFromMillis } from "./fineJiraWorklogPlanner.ts";
+import {
+  buildStructuredWorklogComment,
+  extractHighlightsFromThreadMessages,
+  formatLocalDateKeyFromMillis,
+} from "./fineJiraWorklogPlanner.ts";
 
 function makeMemorySecretStore() {
   const store = new Map<string, Uint8Array>();
@@ -1397,8 +1401,8 @@ describe("FineJiraService polling diff & workflow lifecycle", () => {
               headers: { "content-type": "application/json" },
             });
           }
-          if (method === "POST" && url.includes("/worklog")) {
-            const match = url.match(/\/issue\/([^/]+)\/worklog/);
+          if (method === "POST" && /\/issue\/[^/]+\/worklog$/.test(url)) {
+            const match = url.match(/\/issue\/([^/]+)\/worklog$/);
             const issueKey = match?.[1] ?? "";
             const parsedBody = JSON.parse(String(init?.body ?? "{}")) as {
               timeSpentSeconds: number;
@@ -1421,6 +1425,9 @@ describe("FineJiraService polling diff & workflow lifecycle", () => {
               }),
               { status: 201, headers: { "content-type": "application/json" } },
             );
+          }
+          if (method === "POST" && url.includes("worklog")) {
+            return new Response("Not found", { status: 404 });
           }
           return new Response(JSON.stringify({}), {
             status: 200,
@@ -1718,6 +1725,232 @@ describe("FineJiraService polling diff & workflow lifecycle", () => {
           expect(overviewAfterUnbind.threadBindings?.some((b) => b.threadId === threadId)).toBe(
             false,
           );
+        }).pipe(Effect.provide(serviceLayer));
+      }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it("formats structured worklog comments with category tags, Chinese stages, commits, and thread highlights", () => {
+    const featureComment = buildStructuredWorklogComment({
+      issueKey: "FEAT-202",
+      summary: "[功能] 绘制助手：画布编辑与确认落库",
+      workflowKind: "feature",
+      currentStep: "verify",
+      steps: [
+        { id: "worktree", status: "done", meta: "feature", detail: null },
+        { id: "implement", status: "done", meta: null, detail: "双变体单测与确认页已通过" },
+        { id: "verify", status: "running", meta: null, detail: "实机联调验收" },
+      ],
+      commits: [
+        "feat(tree): 补充确认落库持久化接口",
+        "Merge branch 'feature'",
+        "fix(tree): 修复树节点拖拽抖动",
+      ],
+    });
+    expect(featureComment).toMatch(/^\[开发\/新功能\] 绘制助手：画布编辑与确认落库\//);
+    expect(featureComment).toContain("补充确认落库持久化接口");
+    expect(featureComment).toContain("修复树节点拖拽抖动");
+    expect(featureComment).not.toContain("Merge branch");
+    expect(featureComment).not.toContain("推进");
+    expect(featureComment).not.toContain("verify");
+
+    const fallbackComment = buildStructuredWorklogComment({
+      issueKey: "PROJ-200",
+      summary: "指标拆解日常支持",
+      isFallback: true,
+      fallbackThreadTitles: ["自动工时日志优化", "顶栏徽章重叠修复"],
+      threadHighlights: ["补齐 WorklogPRO 兼容接口"],
+    });
+    expect(fallbackComment).toBe(
+      "[开发/支持] 零散研发与问题处理/自动工时日志优化、顶栏徽章重叠修复、补齐 WorklogPRO 兼容接口",
+    );
+
+    const extracted = extractHighlightsFromThreadMessages([
+      {
+        role: "user",
+        text: '修复自动工时日志过简的问题，顺便支持零散会话归拢到兜底工单。\n[Attached image "x.png"]',
+      },
+      {
+        role: "assistant",
+        text: "已完成：\n1. **多源上下文采集**：读取 git 提交与会话摘要\n2. **兼容 WorklogPRO 接口**",
+      },
+    ]);
+    expect(extracted.length).toBeGreaterThanOrEqual(2);
+    expect(extracted).toContain("多源上下文采集");
+  });
+
+  it.effect(
+    "routes unbound active threads to project fallback issue, prefers WorklogPRO addToComment=false, and supports edited override submission",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const tempBaseDir = yield* fs.makeTempDirectoryScoped({ prefix: "finecode-jira-wl-rich-" });
+        const memorySecrets = makeMemorySecretStore();
+        const proPosts: Array<Record<string, unknown>> = [];
+        const existingLoggedByKey = new Map<string, string>();
+
+        const mockFetch: typeof fetch = async (input, init) => {
+          const url = typeof input === "string" ? input : input.toString();
+          const method = init?.method ?? "GET";
+          if (url.endsWith("/rest/api/2/myself")) {
+            return new Response(JSON.stringify({ name: "dev", displayName: "Dev User" }), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            });
+          }
+          if (url.endsWith("/rest/com.deniz.jira.worklog/1.0/worklog") && method === "POST") {
+            const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+            proPosts.push(body);
+            existingLoggedByKey.set(
+              String(body["issueKey"]).toUpperCase(),
+              String(body["dateStarted"] ?? ""),
+            );
+            return new Response(
+              JSON.stringify({
+                id: 9001 + proPosts.length,
+                issueKey: body["issueKey"],
+                dateStarted: body["dateStarted"],
+                timeSpentSeconds: body["timeSpentSeconds"],
+                comment: body["comment"],
+              }),
+              { status: 200, headers: { "content-type": "application/json" } },
+            );
+          }
+          if (url.includes("/worklog") && method === "GET") {
+            const match = url.match(/\/issue\/([^/]+)\/worklog/);
+            const issueKey = match?.[1]?.toUpperCase() ?? "";
+            const started = existingLoggedByKey.get(issueKey);
+            const worklogs = started
+              ? [
+                  {
+                    id: "existing-1",
+                    author: { name: "dev", displayName: "Dev User" },
+                    started,
+                    timeSpent: "2h",
+                    timeSpentSeconds: 7200,
+                    comment: "already logged",
+                  },
+                ]
+              : [];
+            return new Response(JSON.stringify({ worklogs }), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            });
+          }
+          return new Response("Not found", { status: 404 });
+        };
+
+        const configLayer = ServerConfig.ServerConfig.layerTest(tempBaseDir, {
+          prefix: "finecode-jira-wl-rich-",
+        }).pipe(Layer.provide(NodeServices.layer));
+        const secureRandomLayer = Layer.succeed(
+          SecureRandom.SecureRandom,
+          SecureRandom.make((size) => new Uint8Array(size).fill(9)),
+        );
+        const boundThreadId = ThreadId.make("thread-bound-1");
+        const unboundThreadId = ThreadId.make("thread-unbound-1");
+        const projId = ProjectId.make("proj-wl-1");
+
+        const serviceLayer = Layer.effect(
+          FineJiraService,
+          makeFineJiraService(createFineJiraClient(mockFetch), {
+            readTodayThreads: () =>
+              Effect.succeed([
+                {
+                  threadId: boundThreadId,
+                  projectId: projId,
+                  title: "FEAT-301 绘制助手确认落库",
+                  worktreePath: null,
+                  highlights: ["补齐持久化存储结构与双变体单测"],
+                },
+                {
+                  threadId: unboundThreadId,
+                  projectId: projId,
+                  title: "排查日志告警与小样式修复",
+                  worktreePath: null,
+                  highlights: ["修复顶栏图标重叠"],
+                },
+              ]),
+          }),
+        ).pipe(
+          Layer.provide(
+            Layer.mergeAll(configLayer, memorySecrets.layer, NodeServices.layer, secureRandomLayer),
+          ),
+        );
+
+        yield* Effect.gen(function* () {
+          const svc = yield* FineJiraService;
+          yield* svc.upsertAccount({
+            id: "jira-work",
+            name: "Work Jira",
+            baseUrl: "https://work.example.com",
+            authType: "cookie",
+            username: "dev",
+            secret: "JSESSIONID=ok",
+          });
+          yield* svc.probeAccount({ accountId: "jira-work" });
+          yield* svc.upsertFeatureProfile({
+            projectId: projId,
+            accountId: "jira-work",
+            parentIssueKey: null,
+            fallbackWorklogIssueKey: "PROJ-200",
+          });
+          yield* svc.linkThread({
+            accountId: "jira-work",
+            issueKey: "FEAT-301",
+            threadId: boundThreadId,
+          });
+
+          // Preview includes both bound task FEAT-301 and fallback issue PROJ-200 for unbound thread
+          const preview = yield* svc.runDailyWorklog({ accountId: "jira-work", dryRun: true });
+          expect(preview.ok).toBe(true);
+          expect(preview.entries.map((e) => e.issueKey).toSorted()).toEqual([
+            "FEAT-301",
+            "PROJ-200",
+          ]);
+          const featEntry = preview.entries.find((e) => e.issueKey === "FEAT-301");
+          const fallbackEntry = preview.entries.find((e) => e.issueKey === "PROJ-200");
+          expect(featEntry?.comment).toContain("[开发/新功能]");
+          expect(featEntry?.comment).toContain("补齐持久化存储结构与双变体单测");
+          expect(fallbackEntry?.comment).toContain("[开发/支持] 零散研发与问题处理/");
+          expect(fallbackEntry?.comment).toContain("排查日志告警与小样式修复");
+
+          // Submit edited overrideItems -> posts via WorklogPRO with addToComment=false & 09:00 BJT
+          const submitted = yield* svc.runDailyWorklog({
+            accountId: "jira-work",
+            overrideItems: [
+              {
+                issueKey: "FEAT-301",
+                summary: "绘制助手确认落库",
+                timeSpentSeconds: 5 * 3600,
+                comment: "[开发/新功能] 绘制助手/完成持久化落库与单测",
+              },
+              {
+                issueKey: "PROJ-200",
+                summary: "零散支持",
+                timeSpentSeconds: 3 * 3600,
+                comment: "[开发/支持] 日常问题排查/修复顶栏重叠",
+              },
+            ],
+          });
+          expect(submitted.ok).toBe(true);
+          expect(submitted.allocatedSeconds).toBe(8 * 3600);
+          expect(proPosts).toHaveLength(2);
+          expect(proPosts[0]?.["addToComment"]).toBe(false);
+          expect(String(proPosts[0]?.["dateStarted"])).toMatch(/T09:00:00\.000\+0800$/);
+
+          // Re-submitting same day skips already-logged issues without deleting/duplicating
+          const duplicateRun = yield* svc.runDailyWorklog({
+            accountId: "jira-work",
+            overrideItems: [
+              {
+                issueKey: "FEAT-301",
+                timeSpentSeconds: 3600,
+                comment: "[开发/新功能] 重复测试",
+              },
+            ],
+          });
+          expect(duplicateRun.entries[0]?.status).toBe("skipped_duplicate");
+          expect(proPosts).toHaveLength(2);
         }).pipe(Effect.provide(serviceLayer));
       }).pipe(Effect.provide(NodeServices.layer)),
   );

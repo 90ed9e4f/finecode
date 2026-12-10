@@ -87,6 +87,18 @@ describe("RPC authorization scopes", () => {
   it("still lets readers load settings the way installed Swift clients ask", () => {
     expect(requiredScopeForRpcMethod("server.getSettings")).toBe(AuthOrchestrationReadScope);
   });
+
+  it("requires source-control write access to delete a local branch and prune worktrees", () => {
+    expect(requiredScopeForRpcMethod(WS_METHODS.vcsDeleteLocalBranch)).toBe(
+      AuthSourceControlWriteScope,
+    );
+    expect(requiredScopeForRpcMethod(WS_METHODS.vcsPruneWorktrees)).toBe(
+      AuthSourceControlWriteScope,
+    );
+    expect(requiredScopeForRpcMethod(WS_METHODS.vcsListWorkspaceOverview)).toBe(
+      AuthOrchestrationReadScope,
+    );
+  });
 });
 
 it("requires operate permission for host retry while preserving read-only listing", () => {

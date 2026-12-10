@@ -1,6 +1,7 @@
 import {
   BugIcon,
   CompassIcon,
+  FolderGit2Icon,
   GitBranchIcon,
   PanelBottomIcon,
   PanelRightIcon,
@@ -21,6 +22,8 @@ import { useMobileSidebarSheetMounted } from "../ui/sidebar";
 import { Toggle } from "../ui/toggle";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
+  closeRadarPanel,
+  getRadarDockOffsetCss,
   toggleRadarPanel,
   useFeatureUnreadCount,
   useJiraUnreadCount,
@@ -53,6 +56,8 @@ export interface PanelLayoutControlsProps {
   onToggleFeatureDevPanel?: (() => void) | undefined;
   pluginHostPanelOpen?: boolean;
   onTogglePluginHostPanel?: (() => void) | undefined;
+  gitWorkspacePanelOpen?: boolean;
+  onToggleGitWorkspacePanel?: (() => void) | undefined;
   onToggleTerminal: () => void;
   onToggleThreadPanel: () => void;
   onToggleRightPanel: () => void;
@@ -79,6 +84,8 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   onToggleFeatureDevPanel,
   pluginHostPanelOpen = false,
   onTogglePluginHostPanel,
+  gitWorkspacePanelOpen = false,
+  onToggleGitWorkspacePanel,
   onToggleTerminal,
   onToggleThreadPanel,
   onToggleRightPanel,
@@ -88,6 +95,8 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   const featureUnreadCount = useFeatureUnreadCount();
   const kmsUnreadCount = useKmsUnreadCount();
   const radarDock = useRadarDockState();
+  const anyRightPanelOpen = rightPanelOpen || radarDock.open;
+  const rightPanelToggleAvailable = rightPanelAvailable || radarDock.open;
   const closeFromPanelByPointer = useRef(false);
   const threadPanelToggle = (
     <Toggle
@@ -216,6 +225,24 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
+      {showRightPanelControl && onToggleGitWorkspacePanel ? (
+        <SharedTooltipTrigger
+          render={<span className="flex shrink-0" />}
+          label={gt`Git branches & worktrees`}
+          side="bottom"
+        >
+          <Toggle
+            className="relative shrink-0 [-webkit-app-region:no-drag]"
+            pressed={gitWorkspacePanelOpen}
+            onPressedChange={onToggleGitWorkspacePanel}
+            aria-label={gt`Git branches & worktrees`}
+            variant="ghost"
+            size="sm"
+          >
+            <FolderGit2Icon className="size-4" />
+          </Toggle>
+        </SharedTooltipTrigger>
+      ) : null}
       {showRightPanelControl ? (
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}
@@ -243,7 +270,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}
           label={
-            rightPanelAvailable
+            rightPanelToggleAvailable
               ? rightPanelShortcutLabel
                 ? gt`Toggle right panel (${{ shortcut: rightPanelShortcutLabel }})`
                 : gt`Toggle right panel`
@@ -253,7 +280,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
         >
           <Toggle
             className="shrink-0 [-webkit-app-region:no-drag]"
-            pressed={rightPanelOpen}
+            pressed={anyRightPanelOpen}
             onPointerDown={() => {
               // The press moves focus onto this button, so read where it was first.
               closeFromPanelByPointer.current =
@@ -264,14 +291,18 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
               const isPointerClick = event instanceof MouseEvent && event.detail > 0;
               const shouldFocusChat = isPointerClick && closeFromPanelByPointer.current;
               closeFromPanelByPointer.current = false;
-              onToggleRightPanel();
+              if (radarDock.open && !rightPanelOpen) {
+                closeRadarPanel();
+              } else {
+                onToggleRightPanel();
+              }
               if (shouldFocusChat) requestWorkspaceContentFocus();
             }}
             aria-label={gt`Toggle right panel`}
             data-right-panel-toggle
             variant="ghost"
             size="sm"
-            disabled={!rightPanelAvailable}
+            disabled={!rightPanelToggleAvailable}
           >
             <PanelRightIcon className="size-4" />
           </Toggle>
@@ -368,7 +399,7 @@ export function WorkspaceTitlebarControls(props: {
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
   const radarDock = useRadarDockState();
   const hideForMaximizedRadar = radarDock.open && radarDock.maximized;
-  const dockOffsetPx = radarDock.open && !radarDock.maximized ? radarDock.width : 0;
+  const dockOffsetCss = getRadarDockOffsetCss(radarDock);
   return (
     <div
       ref={controlsRef}
@@ -377,8 +408,8 @@ export function WorkspaceTitlebarControls(props: {
         (mobileSidebarSheetMounted || hideForMaximizedRadar) && "hidden",
       )}
       style={
-        dockOffsetPx > 0
-          ? { right: `calc(var(--workspace-controls-right) + ${dockOffsetPx}px)` }
+        dockOffsetCss !== null
+          ? { right: `calc(var(--workspace-controls-right) + ${dockOffsetCss})` }
           : undefined
       }
       data-workspace-titlebar-controls
@@ -405,7 +436,29 @@ export function WorkspaceTitlebarControls(props: {
           />
         </span>
       ) : null}
-      <div className="pointer-events-auto flex h-full items-center">{props.children}</div>
+      <div className="pointer-events-auto flex h-full items-center [-webkit-app-region:no-drag]">
+        {props.children}
+      </div>
     </div>
   );
 }
+
+/** Cuts a no-drag cutout in Electron titlebars behind `WorkspaceTitlebarControls`, tracking the Tech Lounge dock offset. */
+export const ElectronTitlebarControlsNoDragShield = memo(
+  function ElectronTitlebarControlsNoDragShield() {
+    const radarDock = useRadarDockState();
+    if (radarDock.open && radarDock.maximized) return null;
+    const dockOffsetCss = getRadarDockOffsetCss(radarDock);
+    return (
+      <span
+        aria-hidden
+        className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-64 [-webkit-app-region:no-drag]"
+        style={
+          dockOffsetCss !== null
+            ? { right: `calc(var(--workspace-controls-right) + ${dockOffsetCss})` }
+            : undefined
+        }
+      />
+    );
+  },
+);
