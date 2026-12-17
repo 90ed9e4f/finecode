@@ -2,10 +2,13 @@ import { OrchestratorMcpFailure, type ProjectId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
+import * as FineCrmBiService from "../../../finecode/FineCrmBiService.ts";
 import * as FineHarnessService from "../../../finecode/FineHarnessService.ts";
 import * as FineJiraService from "../../../finecode/FineJiraService.ts";
 import { syncThreadJiraTitlePrefix } from "../../../finecode/fineJiraThreadTitle.ts";
 import * as FinePluginService from "../../../finecode/FinePluginService.ts";
+import * as FinePrReviewService from "../../../finecode/FinePrReviewService.ts";
+import * as FineSelfIterationService from "../../../finecode/FineSelfIterationService.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { readCaller } from "../../threadAccess.ts";
@@ -62,15 +65,55 @@ const requireJiraService = Effect.gen(function* () {
   return opt.value;
 });
 
+const requireCrmBiService = Effect.gen(function* () {
+  const opt = yield* Effect.serviceOption(FineCrmBiService.FineCrmBiService);
+  if (Option.isNone(opt)) {
+    return yield* new OrchestratorMcpFailure({
+      code: "orchestration_error",
+      message: "FineCrmBiService is unavailable in this environment.",
+    });
+  }
+  return opt.value;
+});
+
+const requirePrReviewService = Effect.gen(function* () {
+  const opt = yield* Effect.serviceOption(FinePrReviewService.FinePrReviewService);
+  if (Option.isNone(opt)) {
+    return yield* new OrchestratorMcpFailure({
+      code: "orchestration_error",
+      message: "FinePrReviewService is unavailable in this environment.",
+    });
+  }
+  return opt.value;
+});
+
+const requireSelfIterationService = Effect.gen(function* () {
+  const opt = yield* Effect.serviceOption(FineSelfIterationService.FineSelfIterationService);
+  if (Option.isNone(opt)) {
+    return yield* new OrchestratorMcpFailure({
+      code: "orchestration_error",
+      message: "FineSelfIterationService is unavailable in this environment.",
+    });
+  }
+  return opt.value;
+});
+
 const toMcpFailure = (
   error:
     | FinePluginService.FinePluginServiceError
     | FineHarnessService.FineHarnessOperationError
-    | FineJiraService.FineJiraServiceError,
+    | FineJiraService.FineJiraServiceError
+    | FineCrmBiService.FineCrmBiServiceError
+    | FinePrReviewService.FinePrReviewServiceError
+    | FineSelfIterationService.FineSelfIterationServiceError,
 ) =>
   new OrchestratorMcpFailure({
     code:
-      error._tag === "FinePluginValidationError" || error._tag === "FineJiraValidationError"
+      error._tag === "FinePluginValidationError" ||
+      error._tag === "FineJiraValidationError" ||
+      error._tag === "FineCrmBiValidationError" ||
+      error._tag === "FinePrReviewValidationError" ||
+      error._tag === "FineSelfIterationValidationError"
         ? "invalid_request"
         : "orchestration_error",
     message: error.message,
@@ -337,7 +380,7 @@ export const layer = McpToolAccess.toLayer(FineCodeToolkit, {
       const accountId =
         args.accountId ??
         profile?.accountId ??
-        overview.accounts.find((a) => a.id === "fineres-work")?.id ??
+        overview.accounts.find((a) => a.id === "jira-work" || a.id === "fineres-work")?.id ??
         overview.accounts[0]?.id;
       if (!accountId) {
         return yield* new OrchestratorMcpFailure({
@@ -595,6 +638,159 @@ export const layer = McpToolAccess.toLayer(FineCodeToolkit, {
         issueKey: binding?.issueKey ?? null,
       });
       return res;
+    }),
+  ),
+
+  fine_crmbi_status: McpToolAccess.reads(
+    Effect.fn("Mcp.fine_crmbi_status")(function* (args) {
+      const service = yield* requireCrmBiService;
+      if (args.probe) {
+        yield* service.probeConnection({}).pipe(Effect.ignore);
+      }
+      return yield* service.getOverview({}).pipe(Effect.mapError(toMcpFailure));
+    }),
+  ),
+
+  fine_crmbi_list_reports: McpToolAccess.reads(
+    Effect.fn("Mcp.fine_crmbi_list_reports")(function* (args) {
+      const service = yield* requireCrmBiService;
+      return yield* service
+        .listReports({
+          ...(args.keyword ? { keyword: args.keyword } : {}),
+          ...(args.parentId ? { parentId: args.parentId } : {}),
+          ...(args.limit !== undefined ? { limit: args.limit } : {}),
+        })
+        .pipe(Effect.mapError(toMcpFailure));
+    }),
+  ),
+
+  fine_crmbi_list_datasets: McpToolAccess.reads(
+    Effect.fn("Mcp.fine_crmbi_list_datasets")(function* (args) {
+      const service = yield* requireCrmBiService;
+      return yield* service
+        .listDatasets({
+          ...(args.keyword ? { keyword: args.keyword } : {}),
+          ...(args.packId ? { packId: args.packId } : {}),
+          ...(args.limit !== undefined ? { limit: args.limit } : {}),
+        })
+        .pipe(Effect.mapError(toMcpFailure));
+    }),
+  ),
+
+  fine_crmbi_inspect_dashboard: McpToolAccess.reads(
+    Effect.fn("Mcp.fine_crmbi_inspect_dashboard")(function* (args) {
+      const service = yield* requireCrmBiService;
+      return yield* service
+        .inspectDashboard({ reportIdOrUrl: args.reportIdOrUrl })
+        .pipe(Effect.mapError(toMcpFailure));
+    }),
+  ),
+
+  fine_crmbi_preview_dataset: McpToolAccess.reads(
+    Effect.fn("Mcp.fine_crmbi_preview_dataset")(function* (args) {
+      const service = yield* requireCrmBiService;
+      return yield* service
+        .previewDataset({
+          tableId: args.tableId,
+          ...(args.packId ? { packId: args.packId } : {}),
+          ...(args.limit !== undefined ? { limit: args.limit } : {}),
+        })
+        .pipe(Effect.mapError(toMcpFailure));
+    }),
+  ),
+
+  fine_crmbi_query_api: McpToolAccess.reads(
+    Effect.fn("Mcp.fine_crmbi_query_api")(function* (args) {
+      const service = yield* requireCrmBiService;
+      return yield* service
+        .queryApi({
+          path: args.path,
+          ...(args.method ? { method: args.method } : {}),
+          ...(args.body !== undefined ? { body: args.body } : {}),
+        })
+        .pipe(Effect.mapError(toMcpFailure));
+    }),
+  ),
+
+  fine_pr_review_inspect: McpToolAccess.reads(
+    Effect.fn("Mcp.fine_pr_review_inspect")(function* (args) {
+      const service = yield* requirePrReviewService;
+      return yield* service
+        .inspectPullRequest({
+          ...(args.accountId ? { accountId: args.accountId } : {}),
+          ...(args.url ? { url: args.url } : {}),
+          ...(args.host ? { host: args.host } : {}),
+          ...(args.projectKey ? { projectKey: args.projectKey } : {}),
+          ...(args.repoSlug ? { repoSlug: args.repoSlug } : {}),
+          ...(args.prNumber !== undefined ? { prNumber: args.prNumber } : {}),
+          ...(args.downloadReport !== undefined ? { downloadReport: args.downloadReport } : {}),
+        })
+        .pipe(Effect.mapError(toMcpFailure));
+    }),
+  ),
+
+  fine_pr_review_reply: McpToolAccess.writesWithCapability(
+    Effect.fn("Mcp.fine_pr_review_reply")(function* (args) {
+      const service = yield* requirePrReviewService;
+      return yield* service
+        .replyToScannerComment({
+          ...(args.accountId ? { accountId: args.accountId } : {}),
+          ...(args.url ? { url: args.url } : {}),
+          ...(args.host ? { host: args.host } : {}),
+          ...(args.projectKey ? { projectKey: args.projectKey } : {}),
+          ...(args.repoSlug ? { repoSlug: args.repoSlug } : {}),
+          ...(args.prNumber !== undefined ? { prNumber: args.prNumber } : {}),
+          ...(args.parentCommentId ? { parentCommentId: args.parentCommentId } : {}),
+          commitSha: args.commitSha,
+          body: args.body,
+          ...(args.fixCommitSha !== undefined ? { fixCommitSha: args.fixCommitSha } : {}),
+          ...(args.reportSha256 !== undefined ? { reportSha256: args.reportSha256 } : {}),
+          ...(args.force !== undefined ? { force: args.force } : {}),
+        })
+        .pipe(Effect.mapError(toMcpFailure));
+    }),
+  ),
+
+  fine_pr_review_status: McpToolAccess.reads(
+    Effect.fn("Mcp.fine_pr_review_status")(function* (args) {
+      const service = yield* requirePrReviewService;
+      return yield* service
+        .getStatus(args.pollNow !== undefined ? { pollNow: args.pollNow } : {})
+        .pipe(Effect.mapError(toMcpFailure));
+    }),
+  ),
+
+  fine_self_iteration_overview: McpToolAccess.reads(
+    Effect.fn("Mcp.fine_self_iteration_overview")(function* () {
+      const service = yield* requireSelfIterationService;
+      return yield* service.getOverview().pipe(Effect.mapError(toMcpFailure));
+    }),
+  ),
+
+  fine_self_iteration_record_proposals: McpToolAccess.writesWithCapability(
+    Effect.fn("Mcp.fine_self_iteration_record_proposals")(function* (args) {
+      const service = yield* requireSelfIterationService;
+      return yield* service
+        .recordProposals({
+          ...(args.scanRunId ? { scanRunId: args.scanRunId } : {}),
+          ...(args.summary !== undefined ? { summary: args.summary } : {}),
+          proposals: args.proposals,
+        })
+        .pipe(Effect.mapError(toMcpFailure));
+    }),
+  ),
+
+  fine_self_iteration_complete_dev: McpToolAccess.writesWithCapability(
+    Effect.fn("Mcp.fine_self_iteration_complete_dev")(function* (args) {
+      const service = yield* requireSelfIterationService;
+      return yield* service
+        .completeDev({
+          proposalId: args.proposalId,
+          status: args.status,
+          summary: args.summary,
+          ...(args.error !== undefined ? { error: args.error } : {}),
+        })
+        .pipe(Effect.mapError(toMcpFailure));
     }),
   ),
 });

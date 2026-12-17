@@ -26,6 +26,37 @@ describe("Bitbucket change request URLs", () => {
       number: 6,
     });
   });
+
+  it("reads Bitbucket Data Center pull requests on any custom hostname", () => {
+    expect(
+      definition.isChangeRequestReference(
+        "https://git.example.com/projects/TEAM/repos/sample-plugin/pull-requests/101/overview",
+      ),
+    ).toBe(true);
+    expect(
+      parse("https://git.example.com/projects/TEAM/repos/sample-plugin/pull-requests/101/overview"),
+    ).toEqual({
+      host: "git.example.com",
+      repository: "team/sample-plugin",
+      number: 101,
+      repositoryUrl: "https://git.example.com/projects/TEAM/repos/sample-plugin",
+    });
+    expect(
+      parse("https://git.example.com/users/alice/repos/sample-plugin/pull-requests/7/diff"),
+    ).toEqual({
+      host: "git.example.com",
+      repository: "~alice/sample-plugin",
+      number: 7,
+      repositoryUrl: "https://git.example.com/users/alice/repos/sample-plugin",
+    });
+    expect(
+      definition.changeRequestUrl({
+        host: "git.example.com",
+        repository: "team/sample-plugin",
+        number: 101,
+      }),
+    ).toBe("https://git.example.com/projects/TEAM/repos/sample-plugin/pull-requests/101");
+  });
 });
 
 describe("Bitbucket remotes", () => {
@@ -41,6 +72,24 @@ describe("Bitbucket remotes", () => {
       "Bitbucket Self-Hosted",
     );
     expect(recognize("https://notbitbucket.example.com/workspace/repo.git")).toBeNull();
+  });
+
+  it("recognises Bitbucket Data Center SSH:7999 and /scm/ HTTPS remotes", () => {
+    expect(recognize("ssh://git@git.example.com:7999/team/sample-plugin.git")).toEqual({
+      kind: "bitbucket",
+      name: "Bitbucket Self-Hosted",
+      baseUrl: "https://git.example.com",
+    });
+    expect(recognize("https://git.example.com/scm/team/sample-plugin.git")).toEqual({
+      kind: "bitbucket",
+      name: "Bitbucket Self-Hosted",
+      baseUrl: "https://git.example.com",
+    });
+    expect(recognize("ssh://git@git.example.com:7999/~alice/sample-plugin.git")).toEqual({
+      kind: "bitbucket",
+      name: "Bitbucket Self-Hosted",
+      baseUrl: "https://git.example.com",
+    });
   });
 
   it.each(["git@ssh.bitbucket.org:workspace/repo.git"])(

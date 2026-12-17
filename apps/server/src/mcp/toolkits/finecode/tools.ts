@@ -1,4 +1,10 @@
 import {
+  FineCrmBiApiQueryResult,
+  FineCrmBiDashboardInspectResult,
+  FineCrmBiDatasetCatalogResult,
+  FineCrmBiDatasetPreviewResult,
+  FineCrmBiOverviewResult,
+  FineCrmBiReportCatalogResult,
   FineDockerStackActionResult,
   FineDockerStackStatusResult,
   FineDockerUpgradeDoraResult,
@@ -27,6 +33,12 @@ import {
   FinePluginDeployResult,
   FinePluginManifestSummary,
   FinePluginVerifyBuildResult,
+  FinePrReviewInspectResult,
+  FinePrReviewReplyResult,
+  FinePrReviewStatusResult,
+  FineSelfIterationOverviewResult,
+  FineSelfIterationProposalDraft,
+  FineSelfIterationRecordProposalsResult,
   OrchestratorMcpFailure,
   ProjectId,
   TrimmedNonEmptyString,
@@ -410,6 +422,190 @@ const FineJiraBindThreadTool = Tool.make("fine_jira_bind_thread", {
   .annotate(Tool.Destructive, false)
   .annotate(Tool.OpenWorld, false);
 
+const FineCrmBiStatusTool = Tool.make("fine_crmbi_status", {
+  ...shared,
+  description:
+    "Check CRM-BI connector status, authenticated user, token expiration countdown, server baseUrl, and saved/bookmarked dashboards (e.g. attendance or business trip dashboards). Call this first before querying CRM-BI.",
+  parameters: Schema.Struct({
+    probe: Schema.optionalKey(Schema.Boolean),
+  }),
+  success: FineCrmBiOverviewResult,
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
+
+const FineCrmBiListReportsTool = Tool.make("fine_crmbi_list_reports", {
+  ...shared,
+  description:
+    "Browse or search the CRM-BI report directory (报表目录) using FineCode's stored token. Returns folder paths, report names, reportIds, and view URLs.",
+  parameters: Schema.Struct({
+    keyword: Schema.optionalKey(TrimmedString),
+    parentId: Schema.optionalKey(TrimmedString),
+    limit: Schema.optionalKey(Schema.Number),
+  }),
+  success: FineCrmBiReportCatalogResult,
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
+
+const FineCrmBiListDatasetsTool = Tool.make("fine_crmbi_list_datasets", {
+  ...shared,
+  description:
+    "Browse or search the CRM-BI public data / dataset directory (数据目录 / 业务包与数据表) using FineCode's stored token.",
+  parameters: Schema.Struct({
+    keyword: Schema.optionalKey(TrimmedString),
+    packId: Schema.optionalKey(TrimmedString),
+    limit: Schema.optionalKey(Schema.Number),
+  }),
+  success: FineCrmBiDatasetCatalogResult,
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
+
+const FineCrmBiInspectDashboardTool = Tool.make("fine_crmbi_inspect_dashboard", {
+  ...shared,
+  description:
+    "Inspect a CRM-BI dashboard by reportId or view URL, returning its reportName, sessionId, filter controls (with field names), and chart/table widgets.",
+  parameters: Schema.Struct({
+    reportIdOrUrl: TrimmedNonEmptyString,
+  }),
+  success: FineCrmBiDashboardInspectResult,
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
+
+const FineCrmBiPreviewDatasetTool = Tool.make("fine_crmbi_preview_dataset", {
+  ...shared,
+  description:
+    "Preview schema fields and sample rows of a CRM-BI dataset table from the data directory (数据目录) by tableId.",
+  parameters: Schema.Struct({
+    tableId: TrimmedNonEmptyString,
+    packId: Schema.optionalKey(TrimmedString),
+    limit: Schema.optionalKey(Schema.Number),
+  }),
+  success: FineCrmBiDatasetPreviewResult,
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
+
+const FineCrmBiQueryApiTool = Tool.make("fine_crmbi_query_api", {
+  ...shared,
+  description:
+    "Execute an authenticated read/query request against the configured CRM-BI FineBI decision API (relative path starting with `/v5/`, `/v10/`, or `/directory`) using FineCode's stored token without exposing the token.",
+  parameters: Schema.Struct({
+    path: TrimmedNonEmptyString,
+    method: Schema.optionalKey(Schema.Literals(["GET", "POST"])),
+    body: Schema.optionalKey(Schema.Unknown),
+  }),
+  success: FineCrmBiApiQueryResult,
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
+
+const FinePrReviewInspectTool = Tool.make("fine_pr_review_inspect", {
+  ...shared,
+  description:
+    "Inspect a Bitbucket Data Center pull request for automated scanner review comments (`<!-- plugin-builder-pr-review:v1 -->`), check deduplication status against processed/replied scans, and safely download its Markdown (or HTML fallback) report framed as untrusted data without exposing signed URLs.",
+  parameters: Schema.Struct({
+    accountId: Schema.optionalKey(TrimmedNonEmptyString),
+    url: Schema.optionalKey(TrimmedNonEmptyString),
+    host: Schema.optionalKey(TrimmedNonEmptyString),
+    projectKey: Schema.optionalKey(TrimmedNonEmptyString),
+    repoSlug: Schema.optionalKey(TrimmedNonEmptyString),
+    prNumber: Schema.optionalKey(Schema.Number),
+    downloadReport: Schema.optionalKey(Schema.Boolean),
+  }),
+  success: FinePrReviewInspectResult,
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, true);
+
+const FinePrReviewReplyTool = Tool.make("fine_pr_review_reply", {
+  ...shared,
+  description:
+    "Post a consolidated threaded reply directly under a Bitbucket Data Center PR scanner review comment (with commit SHA, fix results, and per-finding false-positive evidence). Enforces persistent and live-reply deduplication so already-replied commits are skipped safely, adds a self-reply marker to prevent loops, and reads back the PR comments to verify.",
+  parameters: Schema.Struct({
+    accountId: Schema.optionalKey(TrimmedNonEmptyString),
+    url: Schema.optionalKey(TrimmedNonEmptyString),
+    host: Schema.optionalKey(TrimmedNonEmptyString),
+    projectKey: Schema.optionalKey(TrimmedNonEmptyString),
+    repoSlug: Schema.optionalKey(TrimmedNonEmptyString),
+    prNumber: Schema.optionalKey(Schema.Number),
+    parentCommentId: Schema.optionalKey(TrimmedNonEmptyString),
+    commitSha: TrimmedNonEmptyString,
+    body: TrimmedNonEmptyString,
+    fixCommitSha: Schema.optionalKey(TrimmedString),
+    reportSha256: Schema.optionalKey(TrimmedString),
+    force: Schema.optionalKey(Schema.Boolean),
+  }),
+  success: FinePrReviewReplyResult,
+})
+  .annotate(Tool.Readonly, false)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, true);
+
+const FinePrReviewStatusTool = Tool.make("fine_pr_review_status", {
+  ...shared,
+  description:
+    "Inspect configured Bitbucket Data Center PR review accounts, deployment-side watch rules, and processed/seeded scan deduplication records, with an optional immediate poll (`pollNow: true`).",
+  parameters: Schema.Struct({
+    pollNow: Schema.optionalKey(Schema.Boolean),
+  }),
+  success: FinePrReviewStatusResult,
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, true);
+
+const FineSelfIterationOverviewTool = Tool.make("fine_self_iteration_overview", {
+  ...shared,
+  description:
+    "Inspect FineCode self-iteration schedule config, discovered workflow/habit proposals, recent history scans, and active self-development runs.",
+  // Omit `parameters` so Tool.make uses Tool.EmptyParams (`type: "object"` JSON Schema); Schema.Struct({}) breaks MCP registration.
+  success: FineSelfIterationOverviewResult,
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
+
+const FineSelfIterationRecordProposalsTool = Tool.make("fine_self_iteration_record_proposals", {
+  ...shared,
+  description:
+    "Record structured workflow/habit improvement proposals discovered from historical sessions, deduplicated by fingerprint, and settle the active scan run.",
+  parameters: Schema.Struct({
+    scanRunId: Schema.optionalKey(TrimmedNonEmptyString),
+    summary: Schema.optionalKey(TrimmedString),
+    proposals: Schema.Array(FineSelfIterationProposalDraft),
+  }),
+  success: FineSelfIterationRecordProposalsResult,
+})
+  .annotate(Tool.Readonly, false)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
+
+const FineSelfIterationCompleteDevTool = Tool.make("fine_self_iteration_complete_dev", {
+  ...shared,
+  description:
+    "Report completion (or failure) of an approved FineCode self-iteration development run after verification and desktop build.",
+  parameters: Schema.Struct({
+    proposalId: TrimmedNonEmptyString,
+    status: Schema.Literals(["ready", "failed"]),
+    summary: TrimmedNonEmptyString,
+    error: Schema.optionalKey(TrimmedString),
+  }),
+  success: FineSelfIterationOverviewResult,
+})
+  .annotate(Tool.Readonly, false)
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
+
 export const FineCodeToolkit = Toolkit.make(
   FinePluginInspectTool,
   FineSearchKnowledgeTool,
@@ -432,4 +628,16 @@ export const FineCodeToolkit = Toolkit.make(
   FineJiraRunDailyWorklogTool,
   FineJiraRoundUpdateTool,
   FineJiraBindThreadTool,
+  FineCrmBiStatusTool,
+  FineCrmBiListReportsTool,
+  FineCrmBiListDatasetsTool,
+  FineCrmBiInspectDashboardTool,
+  FineCrmBiPreviewDatasetTool,
+  FineCrmBiQueryApiTool,
+  FinePrReviewInspectTool,
+  FinePrReviewReplyTool,
+  FinePrReviewStatusTool,
+  FineSelfIterationOverviewTool,
+  FineSelfIterationRecordProposalsTool,
+  FineSelfIterationCompleteDevTool,
 );

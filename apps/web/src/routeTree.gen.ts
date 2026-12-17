@@ -26,6 +26,7 @@ import { Route as ChatPullRequestsRouteImport } from './routes/_chat.pull-reques
 import { Route as ChatNewRouteImport } from './routes/_chat.new'
 import { Route as ChatIssuesRouteImport } from './routes/_chat.issues'
 import { Route as ChatDailyWorkflowsRouteImport } from './routes/_chat.daily-workflows'
+import { Route as ChatCrmBiRouteImport } from './routes/_chat.crm-bi'
 import { Route as ThreadsEnvironmentIdThreadIdRouteImport } from './routes/threads.$environmentId.$threadId'
 import { Route as ChatSettingsWorktreesRouteImport } from './routes/_chat.settings.worktrees'
 import { Route as ChatSettingsVoiceRouteImport } from './routes/_chat.settings.voice'
@@ -141,6 +142,11 @@ const ChatIssuesRoute = ChatIssuesRouteImport.update({
 const ChatDailyWorkflowsRoute = ChatDailyWorkflowsRouteImport.update({
   id: '/daily-workflows',
   path: '/daily-workflows',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatCrmBiRoute = ChatCrmBiRouteImport.update({
+  id: '/crm-bi',
+  path: '/crm-bi',
   getParentRoute: () => ChatRoute,
 } as any)
 const ThreadsEnvironmentIdThreadIdRoute =
@@ -321,6 +327,7 @@ export interface FileRoutesByFullPath {
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
+  '/crm-bi': typeof ChatCrmBiRoute
   '/daily-workflows': typeof ChatDailyWorkflowsRoute
   '/issues': typeof ChatIssuesRoute
   '/new': typeof ChatNewRoute
@@ -370,6 +377,7 @@ export interface FileRoutesByTo {
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
+  '/crm-bi': typeof ChatCrmBiRoute
   '/daily-workflows': typeof ChatDailyWorkflowsRoute
   '/issues': typeof ChatIssuesRoute
   '/new': typeof ChatNewRoute
@@ -422,6 +430,7 @@ export interface FileRoutesById {
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
+  '/_chat/crm-bi': typeof ChatCrmBiRoute
   '/_chat/daily-workflows': typeof ChatDailyWorkflowsRoute
   '/_chat/issues': typeof ChatIssuesRoute
   '/_chat/new': typeof ChatNewRoute
@@ -475,6 +484,7 @@ export interface FileRouteTypes {
     | '/guest'
     | '/pair'
     | '/welcome'
+    | '/crm-bi'
     | '/daily-workflows'
     | '/issues'
     | '/new'
@@ -524,6 +534,7 @@ export interface FileRouteTypes {
     | '/guest'
     | '/pair'
     | '/welcome'
+    | '/crm-bi'
     | '/daily-workflows'
     | '/issues'
     | '/new'
@@ -575,6 +586,7 @@ export interface FileRouteTypes {
     | '/guest'
     | '/pair'
     | '/welcome'
+    | '/_chat/crm-bi'
     | '/_chat/daily-workflows'
     | '/_chat/issues'
     | '/_chat/new'
@@ -750,6 +762,13 @@ declare module '@tanstack/react-router' {
       path: '/daily-workflows'
       fullPath: '/daily-workflows'
       preLoaderRoute: typeof ChatDailyWorkflowsRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/crm-bi': {
+      id: '/_chat/crm-bi'
+      path: '/crm-bi'
+      fullPath: '/crm-bi'
+      preLoaderRoute: typeof ChatCrmBiRouteImport
       parentRoute: typeof ChatRoute
     }
     '/threads/$environmentId/$threadId': {
@@ -1046,6 +1065,7 @@ const ChatSettingsRouteWithChildren = ChatSettingsRoute._addFileChildren(
 )
 
 interface ChatRouteChildren {
+  ChatCrmBiRoute: typeof ChatCrmBiRoute
   ChatDailyWorkflowsRoute: typeof ChatDailyWorkflowsRoute
   ChatIssuesRoute: typeof ChatIssuesRoute
   ChatNewRoute: typeof ChatNewRoute
@@ -1061,6 +1081,7 @@ interface ChatRouteChildren {
 }
 
 const ChatRouteChildren: ChatRouteChildren = {
+  ChatCrmBiRoute: ChatCrmBiRoute,
   ChatDailyWorkflowsRoute: ChatDailyWorkflowsRoute,
   ChatIssuesRoute: ChatIssuesRoute,
   ChatNewRoute: ChatNewRoute,

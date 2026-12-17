@@ -5,7 +5,7 @@ import {
   type HtmlRenderReference,
 } from "@t3tools/shared/htmlRender";
 import { useGT } from "gt-react";
-import { MinusIcon, PlusIcon, XIcon } from "lucide-react";
+import { ExternalLinkIcon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { observeResize } from "~/lib/observeResize";
@@ -18,6 +18,7 @@ export function HtmlRenderDialog(props: {
   readonly src: string;
   readonly htmlRender: HtmlRenderReference;
   readonly threadRef?: ScopedThreadRef | undefined;
+  readonly onOpenInSystemBrowser?: () => void;
   readonly onClose: () => void;
 }) {
   const gt = useGT();
@@ -102,6 +103,16 @@ export function HtmlRenderDialog(props: {
               >
                 <PlusIcon />
               </Button>
+              {props.onOpenInSystemBrowser ? (
+                <Button
+                  aria-label={gt`Open in system browser`}
+                  size="icon-sm"
+                  variant="overlay"
+                  onClick={props.onOpenInSystemBrowser}
+                >
+                  <ExternalLinkIcon />
+                </Button>
+              ) : null}
             </div>
           </div>
         </div>

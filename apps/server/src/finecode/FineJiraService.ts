@@ -225,6 +225,22 @@ function isBugJiraAccountId(accountId: string | undefined): boolean {
   return accountId === "jira-bug" || accountId === "fanruan-test";
 }
 
+function resolveEffectiveWorklogConfig(cfg: StoredConfig): FineJiraWorklogConfig {
+  const raw = cfg.worklog ?? DEFAULT_WORKLOG_CONFIG;
+  if (cfg.accounts.some((a) => a.id === raw.accountId)) {
+    return raw;
+  }
+  const fallbackAccountId =
+    cfg.featureProfiles?.find((p) => cfg.accounts.some((a) => a.id === p.accountId))?.accountId ??
+    cfg.accounts.find((a) => isWorkJiraAccountId(a.id))?.id ??
+    cfg.accounts[0]?.id ??
+    raw.accountId;
+  return {
+    ...raw,
+    accountId: fallbackAccountId,
+  };
+}
+
 const RuleSnapshotItemSchema = Schema.Struct({
   key: Schema.String,
   summary: Schema.String,
@@ -1375,7 +1391,7 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
     });
 
     const unreadCount = items.filter((item) => item.isUnread).length;
-    const worklogConfig = cfg.worklog ?? DEFAULT_WORKLOG_CONFIG;
+    const worklogConfig = resolveEffectiveWorklogConfig(cfg);
     const wlState = state.worklogState ?? EMPTY_WORKLOG_STATE;
     const todayKey = formatLocalDateKeyFromMillis(yield* Clock.currentTimeMillis);
     const loggedTodaySeconds =
@@ -3195,7 +3211,7 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
   )(function* (input) {
     const cfg = yield* readConfig();
     const state = yield* readState();
-    const wlConfig = cfg.worklog ?? DEFAULT_WORKLOG_CONFIG;
+    const wlConfig = resolveEffectiveWorklogConfig(cfg);
     const accountId = input.accountId?.trim() || wlConfig.accountId;
     const nowMs = yield* Clock.currentTimeMillis;
     const todayKey = formatLocalDateKeyFromMillis(nowMs);
@@ -4085,7 +4101,7 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
     }
 
     // Silent daily 17:30 worklog tick (workdays only by default, normalized to ~8h/day).
-    const wlConfig = cfg.worklog ?? DEFAULT_WORKLOG_CONFIG;
+    const wlConfig = resolveEffectiveWorklogConfig(cfg);
     const wlState = state.worklogState ?? EMPTY_WORKLOG_STATE;
     if (isWorklogDueAtMillis(nowMs, wlConfig, wlState.lastRunDate)) {
       const targetAccount = accountById.get(wlConfig.accountId);

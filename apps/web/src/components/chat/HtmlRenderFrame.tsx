@@ -7,11 +7,12 @@ import {
   type HtmlRenderReference,
 } from "@t3tools/shared/htmlRender";
 import { T, useGT, Var } from "gt-react";
-import { Maximize2Icon } from "lucide-react";
+import { ExternalLinkIcon, Maximize2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useAssetUrlRefresh } from "~/assets/assetUrls";
 import { useLongLivedAssetUrl } from "~/assets/longLivedAssetUrls";
+import { readLocalApi } from "~/localApi";
 
 import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { Button } from "../ui/button";
@@ -84,6 +85,36 @@ export function HtmlRenderFrame(props: {
     return () => onFullscreenChange?.(false);
   }, [expanded, onFullscreenChange]);
 
+  const resolveFreshUrl = async () =>
+    loaded !== null && loaded.expiresAt - Date.now() > MIN_URL_LIFE_MS
+      ? src
+      : await refresh().catch(() => null);
+
+  const handleOpenInSystemBrowser = async () => {
+    const url = await resolveFreshUrl();
+    if (url === null) {
+      toastManager.add({
+        type: "error",
+        title: gt`Page unavailable`,
+        description: gt`Reconnect to the environment and try again.`,
+      });
+      return;
+    }
+    const externalUrl = new URL(url, window.location.href);
+    externalUrl.searchParams.delete(HTML_RENDER_FULLSCREEN_PARAM);
+    try {
+      const api = readLocalApi();
+      if (!api) throw new Error(gt`Link opening is unavailable.`);
+      await api.shell.openExternal(externalUrl.href);
+    } catch (error) {
+      toastManager.add({
+        type: "error",
+        title: gt`Unable to open in browser`,
+        description: error instanceof Error ? error.message : gt`An error occurred.`,
+      });
+    }
+  };
+
   return (
     <div ref={observeBox} className="group/html-render relative" style={{ height }}>
       {src !== null ? (
@@ -104,14 +135,29 @@ export function HtmlRenderFrame(props: {
             <SharedTooltipTrigger
               render={
                 <Button
+                  aria-label={gt`Open in system browser`}
+                  size="icon-xs"
+                  variant="glass"
+                  onClick={() => void handleOpenInSystemBrowser()}
+                />
+              }
+              label={
+                <>
+                  <T>Open in system browser</T>
+                </>
+              }
+              side="left"
+            >
+              <ExternalLinkIcon className="size-3.5" />
+            </SharedTooltipTrigger>
+            <SharedTooltipTrigger
+              render={
+                <Button
                   aria-label={gt`Open full screen`}
                   size="icon-xs"
                   variant="glass"
                   onClick={async () => {
-                    const url =
-                      loaded !== null && loaded.expiresAt - Date.now() > MIN_URL_LIFE_MS
-                        ? src
-                        : await refresh().catch(() => null);
+                    const url = await resolveFreshUrl();
                     if (url !== null) {
                       const fullscreenUrl = new URL(url, window.location.href);
                       fullscreenUrl.searchParams.set(HTML_RENDER_FULLSCREEN_PARAM, "");
@@ -140,6 +186,7 @@ export function HtmlRenderFrame(props: {
               src={expandedSrc}
               htmlRender={props.htmlRender}
               threadRef={props.threadRef}
+              onOpenInSystemBrowser={() => void handleOpenInSystemBrowser()}
               onClose={() => setExpandedSrc(null)}
             />
           ) : null}

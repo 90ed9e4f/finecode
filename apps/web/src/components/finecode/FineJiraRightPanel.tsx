@@ -1105,7 +1105,10 @@ export function FineJiraRightPanel({
   const activeStepMap = new Map((displayedRound?.steps ?? []).map((step) => [step.id, step]));
   const bugRuleCount = (overview?.rules ?? []).filter(
     (rule) =>
-      (rule.workflowKind ?? (rule.accountId === "fineres-work" ? "feature" : "bug")) === "bug",
+      (rule.workflowKind ??
+        (rule.accountId === "fineres-work" || rule.accountId === "jira-work"
+          ? "feature"
+          : "bug")) === "bug",
   ).length;
   const boundFeatureProfileCount = (overview?.featureProfiles ?? []).filter((profile) =>
     Boolean(profile.parentIssueKey),

@@ -44,7 +44,21 @@ import {
   type BitbucketPullRequest,
   type BitbucketRawComment,
 } from "./bitbucketPullRequestJson.ts";
-import type { ProviderListCursor } from "@t3tools/source-control-core/server/PullRequestProvider";
+import type {
+  ProviderChangeRequestWatchFingerprint,
+  ProviderListCursor,
+} from "@t3tools/source-control-core/server/PullRequestProvider";
+import {
+  dcPullRequestWebUrl,
+  dcRepoApiPath,
+  decodeDcActivitiesJson,
+  decodeDcBuildStatusesJson,
+  decodeDcCommitsPageJson,
+  decodeDcDiffStatJson,
+  decodeDcMergeabilityJson,
+  decodeDcPullRequestJson,
+  decodeDcPullRequestPageJson,
+} from "./bitbucketDataCenter.ts";
 
 export class BitbucketPullRequestReadError extends Schema.TaggedError<BitbucketPullRequestReadError>()(
   "BitbucketPullRequestReadError",
@@ -279,6 +293,11 @@ export class BitbucketPullRequestApi extends Context.Service<
       readonly commentId: string;
       readonly resolved: boolean;
     }) => Effect.Effect<void, BitbucketPullRequestApiError>;
+
+    readonly getWatchFingerprint: (input: {
+      readonly repository: string;
+      readonly number: number;
+    }) => Effect.Effect<ProviderChangeRequestWatchFingerprint | null, BitbucketPullRequestApiError>;
   }
 >()("@t3tools/source-control-bitbucket/server/BitbucketPullRequestApi") {}
 
@@ -582,13 +601,122 @@ export const make = Effect.gen(function* () {
     },
   );
 
+  const resolveDcBaseUrl = Effect.suspend(() =>
+    Effect.sync(() => bitbucket.getDataCenterBaseUrl).pipe(
+      Effect.flatten,
+      Effect.catchDefect(() => Effect.succeed<string | null>(null)),
+    ),
+  );
+
+  const readDcActivitiesAll = Effect.fn("BitbucketPullRequestApi.readDcActivitiesAll")(function* (
+    dcBaseUrl: string,
+    workspace: string,
+    slug: string,
+    number: number,
+  ) {
+    const repo = { projectKey: workspace, repoSlug: slug };
+    const prWebUrl = dcPullRequestWebUrl(dcBaseUrl, repo, number);
+    const allComments: Array<PullRequestComment> = [];
+    const allThreads: Array<PullRequestReviewThread> = [];
+    const allVersions: Array<string> = [];
+    let start = 0;
+    let truncated = false;
+    for (let page = 0; page < 10; page += 1) {
+      const response = yield* bitbucket.requestDataCenter({
+        baseUrl: dcBaseUrl,
+        method: "GET",
+        path: `${dcRepoApiPath(repo)}/pull-requests/${number}/activities?limit=100&start=${start}`,
+      });
+      const decoded = decodeDcActivitiesJson(response.body, prWebUrl);
+      if (!Result.isSuccess(decoded)) {
+        return yield* new BitbucketPullRequestReadError({
+          operation: "listComments",
+          cause: decoded.failure,
+        });
+      }
+      allComments.push(...decoded.success.comments);
+      allThreads.push(...decoded.success.threads);
+      allVersions.push(...decoded.success.commentVersions);
+      if (decoded.success.isLastPage || decoded.success.nextPageStart === null) {
+        break;
+      }
+      start = decoded.success.nextPageStart;
+      if (page === 9) truncated = true;
+    }
+    allComments.sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+    return {
+      comments: allComments,
+      threads: allThreads,
+      commentVersions: allVersions.toSorted(),
+      truncated,
+    };
+  });
+
   return BitbucketPullRequestApi.of({
-    getViewer: Effect.fn("BitbucketPullRequestApi.getViewer")(function () {
-      return viewer;
+    getViewer: Effect.fn("BitbucketPullRequestApi.getViewer")(function* () {
+      const dcBaseUrl = yield* resolveDcBaseUrl;
+      if (dcBaseUrl !== null) {
+        const response = yield* bitbucket.requestDataCenter({
+          baseUrl: dcBaseUrl,
+          method: "GET",
+          path: "/plugins/servlet/applinks/whoami",
+        });
+        const name = response.body.trim();
+        if (name.length === 0) {
+          return yield* new BitbucketViewerUnavailableError();
+        }
+        return name;
+      }
+      return yield* viewer;
     }),
 
-    listPullRequests: Effect.fn("BitbucketPullRequestApi.listPullRequests")(function (input) {
-      return withRepository(input.repository, (path) => {
+    listPullRequests: Effect.fn("BitbucketPullRequestApi.listPullRequests")(function* (input) {
+      const dcBaseUrl = yield* resolveDcBaseUrl;
+      if (dcBaseUrl !== null) {
+        return yield* withRepository(input.repository, (_path, workspace, slug) =>
+          Effect.gen(function* () {
+            const dcState =
+              input.state === "open"
+                ? "OPEN"
+                : input.state === "merged"
+                  ? "MERGED"
+                  : input.state === "closed"
+                    ? "DECLINED"
+                    : "ALL";
+            const response = yield* bitbucket.requestDataCenter({
+              baseUrl: dcBaseUrl,
+              method: "GET",
+              path: `${dcRepoApiPath({ projectKey: workspace, repoSlug: slug })}/pull-requests?state=${encodeURIComponent(dcState)}&limit=${Math.max(1, Math.min(input.limit, 100))}`,
+            });
+            const decoded = decodeDcPullRequestPageJson(response.body, dcBaseUrl);
+            if (!Result.isSuccess(decoded)) {
+              return yield* new BitbucketPullRequestReadError({
+                operation: "listPullRequests",
+                cause: decoded.failure,
+              });
+            }
+            const search = input.query?.trim().toLowerCase() ?? "";
+            const filtered = decoded.success.items.filter((item) => {
+              if (input.author && item.author?.login.toLowerCase() !== input.author.toLowerCase()) {
+                return false;
+              }
+              if (search.length > 0) {
+                return (
+                  item.title.toLowerCase().includes(search) ||
+                  item.headBranch.toLowerCase().includes(search) ||
+                  String(item.number) === search
+                );
+              }
+              return true;
+            });
+            return {
+              items: filtered.slice(0, input.limit),
+              truncated: !decoded.success.isLastPage || filtered.length > input.limit,
+            };
+          }),
+        );
+      }
+      return yield* withRepository(input.repository, (path) => {
         const search = input.query?.trim() ?? "";
         // Exclude already-sent IDs in the boundary millisecond before applying the page limit.
         const predicates = [
@@ -612,8 +740,28 @@ export const make = Effect.gen(function* () {
       });
     }),
 
-    getPullRequest: Effect.fn("BitbucketPullRequestApi.getPullRequest")(function (input) {
-      return withRepository(input.repository, (path) =>
+    getPullRequest: Effect.fn("BitbucketPullRequestApi.getPullRequest")(function* (input) {
+      const dcBaseUrl = yield* resolveDcBaseUrl;
+      if (dcBaseUrl !== null) {
+        return yield* withRepository(input.repository, (_path, workspace, slug) =>
+          Effect.gen(function* () {
+            const response = yield* bitbucket.requestDataCenter({
+              baseUrl: dcBaseUrl,
+              method: "GET",
+              path: `${dcRepoApiPath({ projectKey: workspace, repoSlug: slug })}/pull-requests/${input.number}`,
+            });
+            const decoded = decodeDcPullRequestJson(response.body, dcBaseUrl);
+            if (!Result.isSuccess(decoded)) {
+              return yield* new BitbucketPullRequestReadError({
+                operation: "getPullRequest",
+                cause: decoded.failure,
+              });
+            }
+            return decoded.success;
+          }),
+        );
+      }
+      return yield* withRepository(input.repository, (path) =>
         readPage({
           operation: "getPullRequest",
           // Settlement needs `closed_on`, omitted by default.
@@ -625,8 +773,10 @@ export const make = Effect.gen(function* () {
 
     // Permission endpoints may return 403/404/410 (CHANGE-2770); let writes enforce access.
     getRepositoryPermission: Effect.fn("BitbucketPullRequestApi.getRepositoryPermission")(
-      function (input) {
-        return withRepository(input.repository, (_path, workspace, slug) =>
+      function* (input) {
+        const dcBaseUrl = yield* resolveDcBaseUrl;
+        if (dcBaseUrl !== null) return true;
+        return yield* withRepository(input.repository, (_path, workspace, slug) =>
           readPage({
             operation: "getRepositoryPermission",
             url: `/user/workspaces/${encodeURIComponent(workspace)}/permissions/repositories?q=${encodeURIComponent(
@@ -638,7 +788,24 @@ export const make = Effect.gen(function* () {
       },
     ),
 
-    getPullRequestDiff: pullRequestDiff,
+    getPullRequestDiff: Effect.fn("BitbucketPullRequestApi.getPullRequestDiff")(function* (input) {
+      const dcBaseUrl = yield* resolveDcBaseUrl;
+      if (dcBaseUrl !== null) {
+        return yield* withRepository(input.repository, (_path, workspace, slug) =>
+          bitbucket
+            .requestDataCenter({
+              baseUrl: dcBaseUrl,
+              method: "GET",
+              path: `${dcRepoApiPath({ projectKey: workspace, repoSlug: slug })}/pull-requests/${input.number}.diff`,
+              maxBytes: DIFF_MAX_BYTES,
+            })
+            .pipe(
+              Effect.map((response) => ({ patch: response.body, truncated: response.truncated })),
+            ),
+        );
+      }
+      return yield* pullRequestDiff(input);
+    }),
 
     getFileRevisions: Effect.fn("BitbucketPullRequestApi.getFileRevisions")(function* (input) {
       if (input.paths.length === 0)
@@ -660,8 +827,27 @@ export const make = Effect.gen(function* () {
       );
     }),
 
-    getDiffStat: Effect.fn("BitbucketPullRequestApi.getDiffStat")(function (input) {
-      return withRepository(input.repository, (path) =>
+    getDiffStat: Effect.fn("BitbucketPullRequestApi.getDiffStat")(function* (input) {
+      const dcBaseUrl = yield* resolveDcBaseUrl;
+      if (dcBaseUrl !== null) {
+        return yield* withRepository(input.repository, (_path, workspace, slug) =>
+          bitbucket
+            .requestDataCenter({
+              baseUrl: dcBaseUrl,
+              method: "GET",
+              path: `${dcRepoApiPath({ projectKey: workspace, repoSlug: slug })}/pull-requests/${input.number}/changes?limit=1000`,
+            })
+            .pipe(
+              Effect.flatMap((response) => {
+                const decoded = decodeDcDiffStatJson(response.body);
+                return Result.isSuccess(decoded)
+                  ? Effect.succeed(decoded.success)
+                  : Effect.succeed({ additions: 0, deletions: 0, changedFiles: 0 });
+              }),
+            ),
+        );
+      }
+      return yield* withRepository(input.repository, (path) =>
         diffStatPages({
           url: `${path}/pullrequests/${input.number}/diffstat?pagelen=${MAX_PAGE_SIZE}`,
           totals: { additions: 0, deletions: 0, changedFiles: 0 },
@@ -669,8 +855,25 @@ export const make = Effect.gen(function* () {
       );
     }),
 
-    getMergeability: Effect.fn("BitbucketPullRequestApi.getMergeability")(function (input) {
-      return withRepository(input.repository, (path) =>
+    getMergeability: Effect.fn("BitbucketPullRequestApi.getMergeability")(function* (input) {
+      const dcBaseUrl = yield* resolveDcBaseUrl;
+      if (dcBaseUrl !== null) {
+        return yield* withRepository(input.repository, (_path, workspace, slug) =>
+          bitbucket
+            .requestDataCenter({
+              baseUrl: dcBaseUrl,
+              method: "GET",
+              path: `${dcRepoApiPath({ projectKey: workspace, repoSlug: slug })}/pull-requests/${input.number}/merge`,
+            })
+            .pipe(
+              Effect.map((response) => {
+                const decoded = decodeDcMergeabilityJson(response.body);
+                return Result.isSuccess(decoded) ? decoded.success : ("unknown" as const);
+              }),
+            ),
+        );
+      }
+      return yield* withRepository(input.repository, (path) =>
         readPage({
           operation: "getMergeability",
           url: `${path}/pullrequests/${input.number}/conflicts`,
@@ -679,8 +882,16 @@ export const make = Effect.gen(function* () {
       );
     }),
 
-    listComments: Effect.fn("BitbucketPullRequestApi.listComments")(function (input) {
-      return withRepository(input.repository, (path) =>
+    listComments: Effect.fn("BitbucketPullRequestApi.listComments")(function* (input) {
+      const dcBaseUrl = yield* resolveDcBaseUrl;
+      if (dcBaseUrl !== null) {
+        return yield* withRepository(input.repository, (_path, workspace, slug) =>
+          readDcActivitiesAll(dcBaseUrl, workspace, slug, input.number).pipe(
+            Effect.map(({ comments, threads, truncated }) => ({ comments, threads, truncated })),
+          ),
+        );
+      }
+      return yield* withRepository(input.repository, (path) =>
         commentsPage({
           url: `${path}/pullrequests/${input.number}/comments?pagelen=${CONVERSATION_PAGE_SIZE}`,
           page: 1,
@@ -690,8 +901,32 @@ export const make = Effect.gen(function* () {
       );
     }),
 
-    listCommits: Effect.fn("BitbucketPullRequestApi.listCommits")(function (input) {
-      return withRepository(input.repository, (path) =>
+    listCommits: Effect.fn("BitbucketPullRequestApi.listCommits")(function* (input) {
+      const dcBaseUrl = yield* resolveDcBaseUrl;
+      if (dcBaseUrl !== null) {
+        return yield* withRepository(input.repository, (_path, workspace, slug) =>
+          bitbucket
+            .requestDataCenter({
+              baseUrl: dcBaseUrl,
+              method: "GET",
+              path: `${dcRepoApiPath({ projectKey: workspace, repoSlug: slug })}/pull-requests/${input.number}/commits?limit=100`,
+            })
+            .pipe(
+              Effect.flatMap((response) => {
+                const decoded = decodeDcCommitsPageJson(response.body);
+                return Result.isSuccess(decoded)
+                  ? Effect.succeed(decoded.success.items)
+                  : Effect.fail(
+                      new BitbucketPullRequestReadError({
+                        operation: "listCommits",
+                        cause: decoded.failure,
+                      }),
+                    );
+              }),
+            ),
+        );
+      }
+      return yield* withRepository(input.repository, (path) =>
         itemPages({
           operation: "listCommits",
           url: `${path}/pullrequests/${input.number}/commits?pagelen=${CONVERSATION_PAGE_SIZE}`,
@@ -702,8 +937,31 @@ export const make = Effect.gen(function* () {
       );
     }),
 
-    listChecks: Effect.fn("BitbucketPullRequestApi.listChecks")(function (input) {
-      return withRepository(input.repository, (path) =>
+    listChecks: Effect.fn("BitbucketPullRequestApi.listChecks")(function* (input) {
+      const dcBaseUrl = yield* resolveDcBaseUrl;
+      if (dcBaseUrl !== null) {
+        return yield* withRepository(input.repository, (_path, workspace, slug) =>
+          Effect.gen(function* () {
+            const prResponse = yield* bitbucket.requestDataCenter({
+              baseUrl: dcBaseUrl,
+              method: "GET",
+              path: `${dcRepoApiPath({ projectKey: workspace, repoSlug: slug })}/pull-requests/${input.number}`,
+            });
+            const prDecoded = decodeDcPullRequestJson(prResponse.body, dcBaseUrl);
+            if (!Result.isSuccess(prDecoded) || !prDecoded.success.headSha) {
+              return [] as ReadonlyArray<PullRequestCheck>;
+            }
+            const statusResponse = yield* bitbucket.requestDataCenter({
+              baseUrl: dcBaseUrl,
+              method: "GET",
+              path: `/rest/build-status/1.0/commits/${encodeURIComponent(prDecoded.success.headSha)}`,
+            });
+            const decoded = decodeDcBuildStatusesJson(statusResponse.body);
+            return Result.isSuccess(decoded) ? sortChecks(decoded.success.items) : [];
+          }),
+        );
+      }
+      return yield* withRepository(input.repository, (path) =>
         itemPages({
           operation: "listChecks",
           url: `${path}/pullrequests/${input.number}/statuses?pagelen=${CONVERSATION_PAGE_SIZE}`,
@@ -832,8 +1090,21 @@ export const make = Effect.gen(function* () {
       );
     }),
 
-    comment: Effect.fn("BitbucketPullRequestApi.comment")(function (input) {
-      return withRepository(input.repository, (path) =>
+    comment: Effect.fn("BitbucketPullRequestApi.comment")(function* (input) {
+      const dcBaseUrl = yield* resolveDcBaseUrl;
+      if (dcBaseUrl !== null) {
+        return yield* withRepository(input.repository, (_path, workspace, slug) =>
+          bitbucket
+            .requestDataCenter({
+              baseUrl: dcBaseUrl,
+              method: "POST",
+              path: `${dcRepoApiPath({ projectKey: workspace, repoSlug: slug })}/pull-requests/${input.number}/comments`,
+              body: JSON.stringify({ text: input.body }),
+            })
+            .pipe(Effect.asVoid),
+        );
+      }
+      return yield* withRepository(input.repository, (path) =>
         bitbucket
           .request({
             method: "POST",
@@ -897,8 +1168,21 @@ export const make = Effect.gen(function* () {
       );
     }),
 
-    replyToComment: Effect.fn("BitbucketPullRequestApi.replyToComment")(function (input) {
-      return withRepository(input.repository, (path) =>
+    replyToComment: Effect.fn("BitbucketPullRequestApi.replyToComment")(function* (input) {
+      const dcBaseUrl = yield* resolveDcBaseUrl;
+      if (dcBaseUrl !== null) {
+        return yield* withRepository(input.repository, (_path, workspace, slug) =>
+          bitbucket
+            .requestDataCenter({
+              baseUrl: dcBaseUrl,
+              method: "POST",
+              path: `${dcRepoApiPath({ projectKey: workspace, repoSlug: slug })}/pull-requests/${input.number}/comments`,
+              body: JSON.stringify({ text: input.body, parent: { id: Number(input.commentId) } }),
+            })
+            .pipe(Effect.asVoid),
+        );
+      }
+      return yield* withRepository(input.repository, (path) =>
         bitbucket
           .request({
             method: "POST",
@@ -923,6 +1207,37 @@ export const make = Effect.gen(function* () {
               )}/resolve`,
             })
             .pipe(Effect.asVoid),
+        );
+      },
+    ),
+
+    getWatchFingerprint: Effect.fn("BitbucketPullRequestApi.getWatchFingerprint")(
+      function* (input) {
+        const dcBaseUrl = yield* resolveDcBaseUrl;
+        if (dcBaseUrl === null) return null;
+        return yield* withRepository(input.repository, (_path, workspace, slug) =>
+          Effect.all(
+            [
+              bitbucket.requestDataCenter({
+                baseUrl: dcBaseUrl,
+                method: "GET",
+                path: `${dcRepoApiPath({ projectKey: workspace, repoSlug: slug })}/pull-requests/${input.number}`,
+              }),
+              readDcActivitiesAll(dcBaseUrl, workspace, slug, input.number),
+            ],
+            { concurrency: 2 },
+          ).pipe(
+            Effect.map(([prResponse, activities]) => {
+              const decoded = decodeDcPullRequestJson(prResponse.body, dcBaseUrl);
+              const pr = Result.isSuccess(decoded) ? decoded.success : null;
+              return {
+                status: pr
+                  ? `${pr.state}:${pr.updatedAt}:${pr.headSha ?? ""}`
+                  : `raw:${prResponse.body.length}`,
+                remarks: activities.commentVersions.join("|"),
+              } satisfies ProviderChangeRequestWatchFingerprint;
+            }),
+          ),
         );
       },
     ),

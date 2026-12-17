@@ -204,6 +204,7 @@ import { isPreviewSupportedInRuntime } from "../previewStateStore";
 import {
   isBrowserPreviewFile,
   openFileInPreview,
+  openFileInSystemBrowser,
   openUrlInPreview,
   BrowserPreviewUnavailableError,
   isBrowserSettingsReadError,
@@ -668,6 +669,7 @@ function useChatMarkdownState(
   const environmentId = threadRef?.environmentId ?? explicitEnvironmentId ?? null;
   const canOperateHost = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const canOperatePreview = useEnvironmentScope(environmentId, AuthPreviewOperateScope);
+  const canReadFiles = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
   const isClientHost = useAtomValue(clientHostEnvironmentAtom(environmentId));
   const remoteOpen = useRemoteOpenResolution(environmentId);
   const downloadFile = useFileDownload(environmentId);
@@ -909,6 +911,28 @@ function useChatMarkdownState(
       openPreview,
     });
   };
+  const openMarkdownFileInSystemBrowser = async (path: string | Promise<string>) => {
+    const preparedConnection =
+      environmentId !== null ? readPreparedConnection(environmentId) : null;
+    if (environmentId === null || !canReadFiles || preparedConnection === null) {
+      return AsyncResult.failure<void, BrowserPreviewUnavailableError>(
+        Cause.fail(
+          new BrowserPreviewUnavailableError({
+            message: gt`Environment is not connected.`,
+          }),
+        ),
+      );
+    }
+    const resolvedPath = await path;
+    return openFileInSystemBrowser({
+      environmentId,
+      threadId: threadRef?.threadId,
+      filePath: resolvedPath,
+      workspaceRoot: cwd,
+      httpBaseUrl: preparedConnection.httpBaseUrl,
+      createAssetUrl,
+    });
+  };
   const findWorkspaceFileMatch = async (fileLinkMeta: MarkdownFileLinkMeta) => {
     const workspaceRelativePath = fileLinkMeta.workspaceLookupPath;
     if (
@@ -1125,6 +1149,17 @@ function useChatMarkdownState(
         onOpenInBrowser={
           canPreviewFiles && isBrowserPreviewFile(fileLinkMeta.filePath)
             ? () => openMarkdownFileInPreview(fileLinkMeta.filePath)
+            : undefined
+        }
+        onOpenInSystemBrowser={
+          canReadFiles &&
+          environmentId !== null &&
+          (threadRef !== undefined || Boolean(cwd)) &&
+          isBrowserPreviewFile(fileLinkMeta.filePath)
+            ? () =>
+                openMarkdownFileInSystemBrowser(
+                  resolveHostPath().then(({ absolutePath }) => absolutePath),
+                )
             : undefined
         }
       />

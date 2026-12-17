@@ -750,6 +750,29 @@ describe("open file in preview browser", () => {
       state.openedBrowserUrls[0],
     );
   });
+
+  it("opens an HTML file in the system browser via a freshly minted asset URL", async () => {
+    using _settings = setup();
+    using openSpy = vi.spyOn(window, "open").mockReturnValue(null);
+    state.file = {
+      relativePath: "page.html",
+      contents: "<h1>page</h1>",
+      byteLength: 13,
+      truncated: false,
+    };
+    await using screen = await render(filePreview("page.html"));
+    const button = screen.getByRole("button", { name: "Open in system browser" });
+
+    await userEvent.click(button);
+
+    await vi.waitFor(() =>
+      expect(openSpy).toHaveBeenCalledWith(
+        expect.stringMatching(/^http:\/\/environment\.test\/api\/assets\/mint-\d+\/page\.html$/),
+        "_blank",
+        "noopener,noreferrer",
+      ),
+    );
+  });
 });
 
 describe("workspace browser preview refresh", () => {

@@ -11,6 +11,7 @@ import {
   deleteFineJiraRule,
   deployFineDockerStack,
   deployFinePlugin,
+  getFineCrmBiOverview,
   getFineDailyWorkflowDetail,
   getFineDockerStackStatus,
   getFineJiraAttachmentData,
@@ -19,8 +20,15 @@ import {
   getFineJiraOverview,
   getFineProjectStatus,
   getFineToolchainDoctor,
+  inspectFineCrmBiDashboard,
   linkFineJiraThread,
+  listFineCrmBiDatasets,
+  listFineCrmBiReports,
   listFineDailyWorkflows,
+  previewFineCrmBiDataset,
+  probeFineCrmBiConnection,
+  queryFineCrmBiApi,
+  updateFineCrmBiConfig,
   unbindFineJiraThread,
   listFineJiraFavouriteFilters,
   markFineJiraRead,
@@ -66,8 +74,30 @@ import {
   updateFineSkillsConfig,
   upsertFineSkillsTarget,
   verifyAndBuildFinePlugin,
+  getFineSelfIterationOverview,
+  updateFineSelfIterationConfig,
+  scanFineSelfIterationNow,
+  approveFineSelfIterationProposal,
+  updateFineSelfIterationProposalStatus,
+  deleteFineSelfIterationProposal,
+  markFineSelfIterationRead,
 } from "@t3tools/client-runtime/finecode";
 import type {
+  FineCrmBiApiQueryInput,
+  FineCrmBiApiQueryResult,
+  FineCrmBiConfigUpdateInput,
+  FineCrmBiDashboardInspectInput,
+  FineCrmBiDashboardInspectResult,
+  FineCrmBiDatasetCatalogInput,
+  FineCrmBiDatasetCatalogResult,
+  FineCrmBiDatasetPreviewInput,
+  FineCrmBiDatasetPreviewResult,
+  FineCrmBiOverviewInput,
+  FineCrmBiOverviewResult,
+  FineCrmBiProbeInput,
+  FineCrmBiProbeResult,
+  FineCrmBiReportCatalogInput,
+  FineCrmBiReportCatalogResult,
   FineDailyWorkflowDetailInput,
   FineDailyWorkflowDetailResult,
   FineDailyWorkflowListInput,
@@ -93,6 +123,16 @@ import type {
   FineHostProbeInput,
   FineHostProbeResult,
   FineHostThreadSelectInput,
+  FineSelfIterationApproveInput,
+  FineSelfIterationApproveResult,
+  FineSelfIterationConfigUpdateInput,
+  FineSelfIterationMarkReadInput,
+  FineSelfIterationOverviewInput,
+  FineSelfIterationOverviewResult,
+  FineSelfIterationProposalDeleteInput,
+  FineSelfIterationProposalStatusUpdateInput,
+  FineSelfIterationScanInput,
+  FineSelfIterationScanResult,
   FineJiraAccount,
   FineJiraAccountIdInput,
   FineJiraAccountUpsertInput,
@@ -647,4 +687,109 @@ export function callDailyWorkflowDetail(
   payload: FineDailyWorkflowDetailInput,
 ): Promise<FineCallOutcome<FineDailyWorkflowDetailResult>> {
   return runFineEffect(getFineDailyWorkflowDetail(prepared, payload));
+}
+
+export function callCrmBiOverview(
+  prepared: PreparedConnection,
+  payload: FineCrmBiOverviewInput = {},
+): Promise<FineCallOutcome<FineCrmBiOverviewResult>> {
+  return runFineEffect(getFineCrmBiOverview(prepared, payload));
+}
+
+export function callCrmBiUpdateConfig(
+  prepared: PreparedConnection,
+  payload: FineCrmBiConfigUpdateInput,
+): Promise<FineCallOutcome<FineCrmBiOverviewResult>> {
+  return runFineEffect(updateFineCrmBiConfig(prepared, payload));
+}
+
+export function callCrmBiProbe(
+  prepared: PreparedConnection,
+  payload: FineCrmBiProbeInput = {},
+): Promise<FineCallOutcome<FineCrmBiProbeResult>> {
+  return runFineEffect(probeFineCrmBiConnection(prepared, payload));
+}
+
+export function callCrmBiListReports(
+  prepared: PreparedConnection,
+  payload: FineCrmBiReportCatalogInput = {},
+): Promise<FineCallOutcome<FineCrmBiReportCatalogResult>> {
+  return runFineEffect(listFineCrmBiReports(prepared, payload));
+}
+
+export function callCrmBiListDatasets(
+  prepared: PreparedConnection,
+  payload: FineCrmBiDatasetCatalogInput = {},
+): Promise<FineCallOutcome<FineCrmBiDatasetCatalogResult>> {
+  return runFineEffect(listFineCrmBiDatasets(prepared, payload));
+}
+
+export function callCrmBiInspectDashboard(
+  prepared: PreparedConnection,
+  payload: FineCrmBiDashboardInspectInput,
+): Promise<FineCallOutcome<FineCrmBiDashboardInspectResult>> {
+  return runFineEffect(inspectFineCrmBiDashboard(prepared, payload));
+}
+
+export function callCrmBiPreviewDataset(
+  prepared: PreparedConnection,
+  payload: FineCrmBiDatasetPreviewInput,
+): Promise<FineCallOutcome<FineCrmBiDatasetPreviewResult>> {
+  return runFineEffect(previewFineCrmBiDataset(prepared, payload));
+}
+
+export function callCrmBiQueryApi(
+  prepared: PreparedConnection,
+  payload: FineCrmBiApiQueryInput,
+): Promise<FineCallOutcome<FineCrmBiApiQueryResult>> {
+  return runFineEffect(queryFineCrmBiApi(prepared, payload));
+}
+
+export function callSelfIterationOverview(
+  prepared: PreparedConnection,
+  payload: FineSelfIterationOverviewInput = {},
+): Promise<FineCallOutcome<FineSelfIterationOverviewResult>> {
+  return runFineEffect(getFineSelfIterationOverview(prepared, payload));
+}
+
+export function callSelfIterationUpdateConfig(
+  prepared: PreparedConnection,
+  payload: FineSelfIterationConfigUpdateInput,
+): Promise<FineCallOutcome<FineSelfIterationOverviewResult>> {
+  return runFineEffect(updateFineSelfIterationConfig(prepared, payload));
+}
+
+export function callSelfIterationScanNow(
+  prepared: PreparedConnection,
+  payload: FineSelfIterationScanInput = {},
+): Promise<FineCallOutcome<FineSelfIterationScanResult>> {
+  return runFineEffect(scanFineSelfIterationNow(prepared, payload));
+}
+
+export function callSelfIterationApproveProposal(
+  prepared: PreparedConnection,
+  payload: FineSelfIterationApproveInput,
+): Promise<FineCallOutcome<FineSelfIterationApproveResult>> {
+  return runFineEffect(approveFineSelfIterationProposal(prepared, payload));
+}
+
+export function callSelfIterationUpdateProposalStatus(
+  prepared: PreparedConnection,
+  payload: FineSelfIterationProposalStatusUpdateInput,
+): Promise<FineCallOutcome<FineSelfIterationOverviewResult>> {
+  return runFineEffect(updateFineSelfIterationProposalStatus(prepared, payload));
+}
+
+export function callSelfIterationDeleteProposal(
+  prepared: PreparedConnection,
+  payload: FineSelfIterationProposalDeleteInput,
+): Promise<FineCallOutcome<FineSelfIterationOverviewResult>> {
+  return runFineEffect(deleteFineSelfIterationProposal(prepared, payload));
+}
+
+export function callSelfIterationMarkRead(
+  prepared: PreparedConnection,
+  payload: FineSelfIterationMarkReadInput,
+): Promise<FineCallOutcome<FineSelfIterationOverviewResult>> {
+  return runFineEffect(markFineSelfIterationRead(prepared, payload));
 }

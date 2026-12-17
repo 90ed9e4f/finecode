@@ -3,6 +3,7 @@ import {
   ArrowRightIcon,
   BlocksIcon,
   ChartNoAxesColumnIcon,
+  DatabaseIcon,
   SettingsIcon,
   WorkflowIcon,
 } from "lucide-react";
@@ -29,6 +30,7 @@ import {
   SidebarStageBackdrop,
   useEnvironmentStageLabel,
 } from "../SidebarStageBackdrop";
+import { useSelfIterationPendingCount } from "../finecode/finecodeBus";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import {
@@ -219,14 +221,16 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
 function SidebarUtilityItem({
   icon,
   label,
+  badgeCount,
   onClick,
 }: {
   icon: ReactNode;
   label: string;
+  badgeCount?: number;
   onClick: () => void;
 }) {
   return (
-    <SidebarMenuItem className="shrink-0">
+    <SidebarMenuItem className="relative shrink-0">
       <SharedTooltipTrigger
         render={
           <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
@@ -235,6 +239,11 @@ function SidebarUtilityItem({
         }
         label={label}
       />
+      {badgeCount !== undefined && badgeCount > 0 ? (
+        <span className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-3xs font-medium leading-none text-primary-foreground tabular-nums">
+          {badgeCount > 99 ? "99+" : badgeCount}
+        </span>
+      ) : null}
     </SidebarMenuItem>
   );
 }
@@ -249,6 +258,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   });
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
+  const selfIterationPendingCount = useSelfIterationPendingCount();
   const [hiddenEntries] = useHiddenNavigationEntries();
   const closeMobileSidebar = () => {
     if (isMobile) {
@@ -262,6 +272,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const handleDailyWorkflowsClick = () => {
     closeMobileSidebar();
     void navigate({ to: "/daily-workflows" });
+  };
+  const handleCrmBiClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/crm-bi" });
   };
   const handlePullRequestsClick = () => {
     closeMobileSidebar();
@@ -331,7 +345,13 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           <SidebarUtilityItem
             icon={<WorkflowIcon />}
             label={gt`Daily workflows`}
+            badgeCount={selfIterationPendingCount}
             onClick={handleDailyWorkflowsClick}
+          />
+          <SidebarUtilityItem
+            icon={<DatabaseIcon />}
+            label={gt`CRM-BI`}
+            onClick={handleCrmBiClick}
           />
           {!hiddenEntries.includes("usage") ? (
             <SidebarUtilityItem

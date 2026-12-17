@@ -56,12 +56,15 @@ import * as SpawnWorker from "./process/SpawnWorker.ts";
 import * as NodePtyAdapter from "./terminal/NodePtyAdapter.ts";
 import * as PullRequestHttp from "./pullRequest/http.ts";
 import * as FineCodeHttp from "./finecode/http.ts";
+import * as FineCrmBiService from "./finecode/FineCrmBiService.ts";
 import * as FineDailyWorkflowsService from "./finecode/FineDailyWorkflowsService.ts";
 import * as FineDockerService from "./finecode/FineDockerService.ts";
 import * as FineHarnessService from "./finecode/FineHarnessService.ts";
 import * as FineJiraService from "./finecode/FineJiraService.ts";
 import * as FineKmsService from "./finecode/FineKmsService.ts";
 import * as FinePluginService from "./finecode/FinePluginService.ts";
+import * as FinePrReviewService from "./finecode/FinePrReviewService.ts";
+import * as FineSelfIterationService from "./finecode/FineSelfIterationService.ts";
 import * as FineSkillsService from "./finecode/FineSkillsService.ts";
 import * as SpeechModelStore from "./speech/SpeechModelStore.ts";
 import * as LocalSpeechSynthesis from "./speech/LocalSpeechSynthesis.ts";
@@ -1004,6 +1007,8 @@ const layerMakeRoutes = Layer.mergeAll(
   ),
   Layer.effectDiscard(FineJiraService.startFineJiraPoller),
   Layer.effectDiscard(FineKmsService.startFineKmsPoller),
+  Layer.effectDiscard(FinePrReviewService.startFinePrReviewPoller),
+  Layer.effectDiscard(FineSelfIterationService.startFineSelfIterationPoller),
 ).pipe(
   Layer.provide(
     PullRequestReviewGuideService.layer.pipe(Layer.provide(PullRequestReviewGuides.layer)),
@@ -1064,6 +1069,9 @@ const layerMakeRoutes = Layer.mergeAll(
       FineJiraService.layer.pipe(Layer.provide(ProjectionStoreV2.layer)),
       FineKmsService.layer,
       FineDailyWorkflowsService.layer,
+      FineCrmBiService.layer,
+      FinePrReviewService.layer.pipe(Layer.provide(ProjectionStoreV2.layer)),
+      FineSelfIterationService.layer.pipe(Layer.provide(ProjectionStoreV2.layer)),
     ),
   ),
   Layer.provide(layerServerSettings),

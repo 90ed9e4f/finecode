@@ -1954,4 +1954,89 @@ describe("FineJiraService polling diff & workflow lifecycle", () => {
         }).pipe(Effect.provide(serviceLayer));
       }).pipe(Effect.provide(NodeServices.layer)),
   );
+
+  it.effect(
+    "resolves default worklog accountId to legacy fineres-work account when worklog config is unset",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const tempBaseDir = yield* fs.makeTempDirectoryScoped({
+          prefix: "finecode-jira-legacy-wl-",
+        });
+        const memorySecrets = makeMemorySecretStore();
+        let postedCount = 0;
+        const mockFetch: typeof fetch = async (input, init) => {
+          const url = typeof input === "string" ? input : input.toString();
+          const method = init?.method ?? "GET";
+          if (url.endsWith("/rest/com.deniz.jira.worklog/1.0/worklog") && method === "POST") {
+            const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+            postedCount += 1;
+            return new Response(
+              JSON.stringify({
+                id: 7001,
+                issueKey: body["issueKey"],
+                dateStarted: body["dateStarted"],
+                timeSpentSeconds: body["timeSpentSeconds"],
+                comment: body["comment"],
+              }),
+              { status: 200, headers: { "content-type": "application/json" } },
+            );
+          }
+          if (url.includes("/worklog") && method === "GET") {
+            return new Response(JSON.stringify({ worklogs: [] }), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            });
+          }
+          return new Response("Not found", { status: 404 });
+        };
+
+        const configLayer = ServerConfig.ServerConfig.layerTest(tempBaseDir, {
+          prefix: "finecode-jira-legacy-wl-",
+        }).pipe(Layer.provide(NodeServices.layer));
+        const secureRandomLayer = Layer.succeed(
+          SecureRandom.SecureRandom,
+          SecureRandom.make((size) => new Uint8Array(size).fill(7)),
+        );
+        const serviceLayer = Layer.effect(
+          FineJiraService,
+          makeFineJiraService(createFineJiraClient(mockFetch)),
+        ).pipe(
+          Layer.provide(
+            Layer.mergeAll(configLayer, memorySecrets.layer, NodeServices.layer, secureRandomLayer),
+          ),
+        );
+
+        yield* Effect.gen(function* () {
+          const svc = yield* FineJiraService;
+          // Simulate an existing user config with legacy accountId "fineres-work" (no "jira-work") and no explicit worklog block
+          yield* svc.deleteAccount({ accountId: "jira-work" });
+          yield* svc.upsertAccount({
+            id: "fineres-work",
+            name: "Work Jira",
+            baseUrl: "https://work.example.com",
+            authType: "cookie",
+            username: "",
+            secret: "JSESSIONID=valid",
+          });
+          yield* svc.startRound({
+            accountId: "fineres-work",
+            issueKey: "FEAT-401",
+            workflowKind: "feature",
+          });
+
+          const overview = yield* svc.getOverview({});
+          expect(overview.worklog?.config.accountId).toBe("fineres-work");
+
+          // Advance TestClock to a workday at 17:35 local time (2026-12-10 17:35+08:00 = 09:35Z)
+          yield* TestClock.setTime(Date.parse("2026-12-10T09:35:00.000Z"));
+          yield* svc.runDuePollCycle;
+
+          expect(postedCount).toBe(1);
+          const after = yield* svc.getOverview({});
+          expect(after.worklog?.lastRunDate).toBe("2026-12-10");
+          expect(after.worklog?.lastRunStatus).toBe("ok");
+        }).pipe(Effect.provide(serviceLayer));
+      }).pipe(Effect.provide(NodeServices.layer)),
+  );
 });

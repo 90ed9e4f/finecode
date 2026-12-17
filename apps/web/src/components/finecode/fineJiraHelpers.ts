@@ -66,7 +66,7 @@ export function resolveJiraWorkflowKind(input: {
   if (input.item?.workflowKind) return input.item.workflowKind;
   if (input.round?.baseBranch === "feature") return "feature";
   const accountId = input.item?.accountId ?? input.accountId;
-  if (accountId === "fineres-work") return "feature";
+  if (accountId === "fineres-work" || accountId === "jira-work") return "feature";
   return "bug";
 }
 

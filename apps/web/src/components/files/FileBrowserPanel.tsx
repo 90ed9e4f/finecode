@@ -6,9 +6,18 @@ import type {
   ContextMenuItem as TreeContextMenuItem,
   ContextMenuOpenContext as TreeContextMenuOpenContext,
 } from "@pierre/trees";
-import type { ContextMenuSource, EnvironmentId, ProjectEntry } from "@t3tools/contracts";
+import {
+  AuthFilesystemReadScope,
+  type ContextMenuSource,
+  type EnvironmentId,
+  type ProjectEntry,
+} from "@t3tools/contracts";
 import { FileTree, useFileTree, useFileTreeSearch, useFileTreeSelector } from "@pierre/trees/react";
-import { settlePromise } from "@t3tools/client-runtime/state/runtime";
+import {
+  isAtomCommandInterrupted,
+  settlePromise,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
@@ -16,9 +25,13 @@ import { T, useGT, useMessages } from "gt-react";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
 import { type Ref, useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { isBrowserPreviewFile, openFileInSystemBrowser } from "~/browser/openFileInPreview";
 import { Button } from "~/components/ui/button";
 import { InputGroup, InputGroupInput } from "~/components/ui/input-group";
 import { toastManager } from "~/components/ui/toast";
+import { assetEnvironment } from "~/state/assets";
+import { readPreparedConnection, useEnvironmentScope } from "~/state/session";
+import { useAtomQueryRunner } from "~/state/use-atom-query-runner";
 import { useComposerHandleContext } from "~/composerHandleContext";
 import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { useStableCallback } from "~/hooks/useStableCallback";
@@ -192,6 +205,11 @@ export default function FileBrowserPanel({
   const composerRef = useComposerHandleContext();
   const fileContextMenu = useFileContextMenu(environmentId);
   const downloadFile = useFileDownload(environmentId);
+  const canReadFiles = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
+  const createAssetUrl = useAtomQueryRunner(assetEnvironment.createUrl, {
+    reportFailure: false,
+    refresh: true,
+  });
   const {
     entries: directoryEntries,
     load,
@@ -255,12 +273,17 @@ export default function FileBrowserPanel({
         onOpenFilePreview !== undefined &&
         entryKindsRef.current.get(relativePath) === "file" &&
         isMarkdownPreviewFile(relativePath);
+      const canOpenInSystemBrowser =
+        canReadFiles && item.kind !== "directory" && isBrowserPreviewFile(relativePath);
       // The app menu owns focus; the tree's outside-click handler would dismiss it before click.
       context.close({ restoreFocus: !pointerIsFresh });
       void settlePromise(async () => {
         const clicked = await api.contextMenu.show(
           [
             ...(canOpenPreview ? [{ id: "open-preview", label: gt`Open preview` }] : []),
+            ...(canOpenInSystemBrowser
+              ? [{ id: "open-in-system-browser", label: gt`Open in system browser` }]
+              : []),
             ...fileMenuItems,
             ...(downloadFile && item.kind !== "directory"
               ? [{ id: "download", label: gt({ context: "verb, saves a file" })`Download` }]
@@ -282,6 +305,33 @@ export default function FileBrowserPanel({
         }
         if (clicked === "open-preview") {
           onOpenFilePreview?.(panelPath(relativePath));
+          return;
+        }
+        if (clicked === "open-in-system-browser") {
+          const httpBaseUrl = readPreparedConnection(environmentId)?.httpBaseUrl;
+          if (!httpBaseUrl) {
+            toastManager.add({
+              type: "error",
+              title: gt`Unable to open file in browser`,
+              description: gt`Reconnect to the environment and try again.`,
+            });
+            return;
+          }
+          const result = await openFileInSystemBrowser({
+            environmentId,
+            filePath: hostFolder ? joinHostPath(cwd, relativePath) : relativePath,
+            workspaceRoot: cwd,
+            httpBaseUrl,
+            createAssetUrl,
+          });
+          if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+            const error = squashAtomCommandFailure(result);
+            toastManager.add({
+              type: "error",
+              title: gt`Unable to open file in browser`,
+              description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+            });
+          }
           return;
         }
         if (clicked === "download") {

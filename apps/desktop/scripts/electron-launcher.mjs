@@ -18,7 +18,7 @@ const APP_BUNDLE_ID = isDevelopment
   ? `com.fanruan.finecode.dev.${devBundleIdSuffix || "local"}`
   : "com.fanruan.finecode";
 const APP_PROTOCOL_SCHEMES = isDevelopment ? ["finecode-dev"] : ["finecode"];
-const LAUNCHER_VERSION = 21;
+const LAUNCHER_VERSION = 22;
 const developmentMacIconPngPath = NodePath.join(
   repoRoot,
   "assets",
@@ -142,6 +142,16 @@ function makeDevelopmentLauncherScript({
   ].join("\n");
 }
 
+function makeProductionLauncherScript({ electronBinaryPath, mainEntryPath, desktopRoot }) {
+  return [
+    "#!/bin/sh",
+    `cd ${shellSingleQuote(desktopRoot)} || exit 1`,
+    "unset ELECTRON_RUN_AS_NODE",
+    `exec ${shellSingleQuote(electronBinaryPath)} ${shellSingleQuote(mainEntryPath)} "$@"`,
+    "",
+  ].join("\n");
+}
+
 const developmentEnvironmentFilePath = NodePath.join(
   desktopDir,
   ".electron-runtime",
@@ -156,13 +166,20 @@ function writeDevelopmentEnvironmentScript() {
   );
 }
 
-function writeDevelopmentLauncherScript(targetBinaryPath, electronBinaryPath) {
-  const script = makeDevelopmentLauncherScript({
-    electronBinaryPath,
-    mainEntryPath: NodePath.join(desktopDir, "dist-electron", "main.cjs"),
-    desktopRoot: desktopDir,
-    environmentFilePath: developmentEnvironmentFilePath,
-  });
+function writeLauncherScript(targetBinaryPath, electronBinaryPath) {
+  const mainEntryPath = NodePath.join(desktopDir, "dist-electron", "main.cjs");
+  const script = isDevelopment
+    ? makeDevelopmentLauncherScript({
+        electronBinaryPath,
+        mainEntryPath,
+        desktopRoot: desktopDir,
+        environmentFilePath: developmentEnvironmentFilePath,
+      })
+    : makeProductionLauncherScript({
+        electronBinaryPath,
+        mainEntryPath,
+        desktopRoot: desktopDir,
+      });
   if (
     NodeFS.existsSync(targetBinaryPath) &&
     NodeFS.readFileSync(targetBinaryPath, "utf8") === script
@@ -346,11 +363,9 @@ function buildMacLauncher(electronBinaryPath) {
   const sourceAppBundlePath = NodePath.resolve(NodePath.dirname(electronBinaryPath), "../..");
   const runtimeDir = NodePath.join(desktopDir, ".electron-runtime");
   const targetAppBundlePath = NodePath.join(runtimeDir, `${APP_DISPLAY_NAME}.app`);
-  const developmentPaths = resolveMacLauncherPaths(targetAppBundlePath);
-  const runtimeElectronBinaryPath = developmentPaths.runtimeElectronBinaryPath;
-  const launcherBinaryPath = isDevelopment
-    ? developmentPaths.launcherBinaryPath
-    : runtimeElectronBinaryPath;
+  const launcherPaths = resolveMacLauncherPaths(targetAppBundlePath);
+  const runtimeElectronBinaryPath = launcherPaths.runtimeElectronBinaryPath;
+  const launcherBinaryPath = launcherPaths.launcherBinaryPath;
   const iconPath = ensureMacIconIcns(runtimeDir);
   const metadataPath = NodePath.join(runtimeDir, "metadata.json");
 
@@ -368,16 +383,16 @@ function buildMacLauncher(electronBinaryPath) {
   const currentMetadata = readJson(metadataPath);
   if (
     NodeFS.existsSync(launcherBinaryPath) &&
-    (!isDevelopment || NodeFS.existsSync(runtimeElectronBinaryPath)) &&
+    NodeFS.existsSync(runtimeElectronBinaryPath) &&
     currentMetadata &&
     JSON.stringify(currentMetadata) === JSON.stringify(expectedMetadata)
   ) {
     if (isDevelopment) {
       // Protocol activations bypass the dev runner, so refresh the fallback environment on every launch.
       writeDevelopmentEnvironmentScript();
-      if (writeDevelopmentLauncherScript(launcherBinaryPath, runtimeElectronBinaryPath)) {
-        signMacLauncherBundle(targetAppBundlePath);
-      }
+    }
+    if (writeLauncherScript(launcherBinaryPath, runtimeElectronBinaryPath)) {
+      signMacLauncherBundle(targetAppBundlePath);
     }
     registerMacLauncherBundle(targetAppBundlePath);
     return launcherBinaryPath;
@@ -389,17 +404,13 @@ function buildMacLauncher(electronBinaryPath) {
     recursive: true,
     verbatimSymlinks: true,
   });
-  patchMainBundleInfoPlist(
-    targetAppBundlePath,
-    iconPath,
-    isDevelopment ? developmentPaths.launcherExecutableName : "Electron",
-  );
+  patchMainBundleInfoPlist(targetAppBundlePath, iconPath, launcherPaths.launcherExecutableName);
   patchHelperBundleInfoPlists(targetAppBundlePath);
+  // Electron.app's executable name keeps default-app mode active without making app.isPackaged true.
   if (isDevelopment) {
-    // Electron.app's executable name keeps default-app mode active without making app.isPackaged true.
     writeDevelopmentEnvironmentScript();
-    writeDevelopmentLauncherScript(launcherBinaryPath, runtimeElectronBinaryPath);
   }
+  writeLauncherScript(launcherBinaryPath, runtimeElectronBinaryPath);
   signMacLauncherBundle(targetAppBundlePath);
   NodeFS.writeFileSync(metadataPath, `${JSON.stringify(expectedMetadata, null, 2)}\n`);
   registerMacLauncherBundle(targetAppBundlePath);

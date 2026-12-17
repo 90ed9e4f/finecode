@@ -7,6 +7,7 @@ import { FineJiraNotificationCoordinator } from "../components/finecode/FineJira
 import { FineJiraWorkbenchDialog } from "../components/finecode/FineJiraWorkbenchDialog";
 import { FineKmsNotificationCoordinator } from "../components/finecode/FineKmsNotificationCoordinator";
 import { FineRadarGlobalDock } from "../components/finecode/FineRadarGlobalDock";
+import { FineSelfIterationNotificationCoordinator } from "../components/finecode/FineSelfIterationNotificationCoordinator";
 import { NewPluginWizardDialog } from "../components/finecode/NewPluginWizardDialog";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
 import { SidebarInset } from "../components/ui/sidebar";
@@ -38,6 +39,7 @@ function ChatRouteLayout() {
       <FineJiraBindThreadDialog />
       <FineJiraNotificationCoordinator />
       <FineKmsNotificationCoordinator />
+      <FineSelfIterationNotificationCoordinator />
     </>
   );
 }

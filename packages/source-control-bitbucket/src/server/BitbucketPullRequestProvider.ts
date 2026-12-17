@@ -134,7 +134,20 @@ function toActionSummary(pullRequest: BitbucketPullRequest): ProviderChangeReque
 
 export const make = Effect.gen(function* () {
   const api = yield* BitbucketPullRequestApi.BitbucketPullRequestApi;
-  const servesHost = yield* BitbucketApi.BitbucketServesHost.pipe(Effect.orDie);
+  const envServesHost = yield* BitbucketApi.BitbucketServesHost.pipe(Effect.orDie);
+  const bitbucketOption = yield* Effect.serviceOption(BitbucketApi.BitbucketApi);
+  const servesHost = (host: string) => {
+    if (bitbucketOption._tag === "Some") {
+      try {
+        if (bitbucketOption.value.servesHost !== undefined) {
+          return bitbucketOption.value.servesHost(host);
+        }
+      } catch {
+        // Mock BitbucketApi layers in tests may only implement `request`.
+      }
+    }
+    return envServesHost(host);
+  };
 
   const fail =
     (operation: string) => (error: BitbucketPullRequestApi.BitbucketPullRequestApiError) =>
@@ -288,6 +301,11 @@ export const make = Effect.gen(function* () {
         })),
       );
     },
+
+    getChangeRequestWatchFingerprint: (input) =>
+      api
+        .getWatchFingerprint({ repository: input.repository, number: input.number })
+        .pipe(Effect.mapError(fail("getChangeRequestWatchFingerprint"))),
 
     getViewerPermissions: (input) =>
       api.getRepositoryPermission({ repository: input.repository }).pipe(

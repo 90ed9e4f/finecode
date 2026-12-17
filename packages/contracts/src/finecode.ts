@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { ProjectId, ThreadId, TrimmedNonEmptyString, TrimmedString } from "./baseSchemas.ts";
+import { ModelSelection } from "./modelSelection.ts";
 
 export const FinePluginProductKind = Schema.Literals(["finebi-7.0", "finereport-11.0", "fdl-5.0"]);
 export type FinePluginProductKind = typeof FinePluginProductKind.Type;
@@ -1682,3 +1683,630 @@ export const FineDailyWorkflowDetailResult = Schema.Struct({
   files: Schema.Array(FineDailyWorkflowFileEntry),
 });
 export type FineDailyWorkflowDetailResult = typeof FineDailyWorkflowDetailResult.Type;
+
+export const FineCrmBiConnectionStatus = Schema.Literals([
+  "unconfigured",
+  "connected",
+  "auth_expired",
+  "error",
+]);
+export type FineCrmBiConnectionStatus = typeof FineCrmBiConnectionStatus.Type;
+
+export const FineCrmBiSavedDashboard = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  name: TrimmedNonEmptyString,
+  reportId: TrimmedNonEmptyString,
+  url: TrimmedNonEmptyString,
+  description: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  tags: Schema.optionalKey(Schema.Array(Schema.String)),
+});
+export type FineCrmBiSavedDashboard = typeof FineCrmBiSavedDashboard.Type;
+
+export const FineCrmBiConfigView = Schema.Struct({
+  baseUrl: Schema.String,
+  hasToken: Schema.Boolean,
+  status: FineCrmBiConnectionStatus,
+  viewerUsername: Schema.NullOr(Schema.String),
+  viewerDescription: Schema.NullOr(Schema.String),
+  tokenExpiresAt: Schema.NullOr(Schema.String),
+  tokenRemainingSeconds: Schema.NullOr(Schema.Number),
+  lastError: Schema.NullOr(Schema.String),
+  lastCheckedAt: Schema.NullOr(Schema.String),
+  savedDashboards: Schema.Array(FineCrmBiSavedDashboard),
+});
+export type FineCrmBiConfigView = typeof FineCrmBiConfigView.Type;
+
+export const FineCrmBiOverviewInput = Schema.Struct({});
+export type FineCrmBiOverviewInput = typeof FineCrmBiOverviewInput.Type;
+
+export const FineCrmBiOverviewResult = Schema.Struct({
+  config: FineCrmBiConfigView,
+});
+export type FineCrmBiOverviewResult = typeof FineCrmBiOverviewResult.Type;
+
+export const FineCrmBiConfigUpdateInput = Schema.Struct({
+  baseUrl: Schema.optionalKey(TrimmedString),
+  token: Schema.optionalKey(Schema.String),
+  clearToken: Schema.optionalKey(Schema.Boolean),
+  savedDashboards: Schema.optionalKey(Schema.Array(FineCrmBiSavedDashboard)),
+});
+export type FineCrmBiConfigUpdateInput = typeof FineCrmBiConfigUpdateInput.Type;
+
+export const FineCrmBiProbeInput = Schema.Struct({
+  baseUrl: Schema.optionalKey(TrimmedString),
+  token: Schema.optionalKey(Schema.String),
+});
+export type FineCrmBiProbeInput = typeof FineCrmBiProbeInput.Type;
+
+export const FineCrmBiProbeResult = Schema.Struct({
+  ok: Schema.Boolean,
+  status: FineCrmBiConnectionStatus,
+  viewerUsername: Schema.NullOr(Schema.String),
+  viewerDescription: Schema.NullOr(Schema.String),
+  tokenExpiresAt: Schema.NullOr(Schema.String),
+  tokenRemainingSeconds: Schema.NullOr(Schema.Number),
+  message: Schema.NullOr(Schema.String),
+});
+export type FineCrmBiProbeResult = typeof FineCrmBiProbeResult.Type;
+
+export const FineCrmBiCatalogNodeKind = Schema.Literals([
+  "folder",
+  "dashboard",
+  "report",
+  "link",
+  "package",
+  "table",
+  "other",
+]);
+export type FineCrmBiCatalogNodeKind = typeof FineCrmBiCatalogNodeKind.Type;
+
+export const FineCrmBiCatalogNode = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  parentId: Schema.NullOr(Schema.String),
+  path: Schema.String,
+  kind: FineCrmBiCatalogNodeKind,
+  reportId: Schema.NullOr(Schema.String),
+  viewUrl: Schema.NullOr(Schema.String),
+  description: Schema.NullOr(Schema.String),
+});
+export type FineCrmBiCatalogNode = typeof FineCrmBiCatalogNode.Type;
+
+export const FineCrmBiReportCatalogInput = Schema.Struct({
+  keyword: Schema.optionalKey(TrimmedString),
+  parentId: Schema.optionalKey(TrimmedString),
+  limit: Schema.optionalKey(Schema.Number),
+});
+export type FineCrmBiReportCatalogInput = typeof FineCrmBiReportCatalogInput.Type;
+
+export const FineCrmBiReportCatalogResult = Schema.Struct({
+  items: Schema.Array(FineCrmBiCatalogNode),
+  totalCount: Schema.Number,
+  sourceEndpoint: Schema.NullOr(Schema.String),
+});
+export type FineCrmBiReportCatalogResult = typeof FineCrmBiReportCatalogResult.Type;
+
+export const FineCrmBiDatasetCatalogInput = Schema.Struct({
+  keyword: Schema.optionalKey(TrimmedString),
+  packId: Schema.optionalKey(TrimmedString),
+  limit: Schema.optionalKey(Schema.Number),
+});
+export type FineCrmBiDatasetCatalogInput = typeof FineCrmBiDatasetCatalogInput.Type;
+
+export const FineCrmBiDatasetCatalogResult = Schema.Struct({
+  items: Schema.Array(FineCrmBiCatalogNode),
+  totalCount: Schema.Number,
+  sourceEndpoint: Schema.NullOr(Schema.String),
+});
+export type FineCrmBiDatasetCatalogResult = typeof FineCrmBiDatasetCatalogResult.Type;
+
+export const FineCrmBiDashboardWidgetKind = Schema.Literals([
+  "filter",
+  "chart_or_table",
+  "text",
+  "tab",
+  "other",
+]);
+export type FineCrmBiDashboardWidgetKind = typeof FineCrmBiDashboardWidgetKind.Type;
+
+export const FineCrmBiDashboardWidgetInfo = Schema.Struct({
+  widgetId: Schema.String,
+  realWidgetId: Schema.NullOr(Schema.String),
+  title: Schema.String,
+  kind: FineCrmBiDashboardWidgetKind,
+  filterType: Schema.NullOr(Schema.String),
+  fields: Schema.Array(Schema.String),
+});
+export type FineCrmBiDashboardWidgetInfo = typeof FineCrmBiDashboardWidgetInfo.Type;
+
+export const FineCrmBiDashboardInspectInput = Schema.Struct({
+  reportIdOrUrl: TrimmedNonEmptyString,
+});
+export type FineCrmBiDashboardInspectInput = typeof FineCrmBiDashboardInspectInput.Type;
+
+export const FineCrmBiDashboardInspectResult = Schema.Struct({
+  reportId: Schema.String,
+  reportName: Schema.String,
+  viewUrl: Schema.String,
+  sessionId: Schema.NullOr(Schema.String),
+  filters: Schema.Array(FineCrmBiDashboardWidgetInfo),
+  widgets: Schema.Array(FineCrmBiDashboardWidgetInfo),
+});
+export type FineCrmBiDashboardInspectResult = typeof FineCrmBiDashboardInspectResult.Type;
+
+export const FineCrmBiDatasetField = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  type: Schema.NullOr(Schema.String),
+});
+export type FineCrmBiDatasetField = typeof FineCrmBiDatasetField.Type;
+
+export const FineCrmBiDatasetPreviewInput = Schema.Struct({
+  tableId: TrimmedNonEmptyString,
+  packId: Schema.optionalKey(TrimmedString),
+  limit: Schema.optionalKey(Schema.Number),
+});
+export type FineCrmBiDatasetPreviewInput = typeof FineCrmBiDatasetPreviewInput.Type;
+
+export const FineCrmBiDatasetPreviewResult = Schema.Struct({
+  tableId: Schema.String,
+  tableName: Schema.NullOr(Schema.String),
+  fields: Schema.Array(FineCrmBiDatasetField),
+  rows: Schema.Array(Schema.Array(Schema.NullOr(Schema.String))),
+  totalRows: Schema.NullOr(Schema.Number),
+  sourceEndpoint: Schema.NullOr(Schema.String),
+});
+export type FineCrmBiDatasetPreviewResult = typeof FineCrmBiDatasetPreviewResult.Type;
+
+export const FineCrmBiApiQueryInput = Schema.Struct({
+  path: TrimmedNonEmptyString,
+  method: Schema.optionalKey(Schema.Literals(["GET", "POST"])),
+  body: Schema.optionalKey(Schema.Unknown),
+});
+export type FineCrmBiApiQueryInput = typeof FineCrmBiApiQueryInput.Type;
+
+export const FineCrmBiApiQueryResult = Schema.Struct({
+  status: Schema.Number,
+  contentType: Schema.NullOr(Schema.String),
+  data: Schema.Unknown,
+  textPreview: Schema.NullOr(Schema.String),
+});
+export type FineCrmBiApiQueryResult = typeof FineCrmBiApiQueryResult.Type;
+
+export const FineBitbucketAuthType = Schema.Literals(["bearer", "basic", "cookie"]);
+export type FineBitbucketAuthType = typeof FineBitbucketAuthType.Type;
+
+export const FinePrReviewAccountStatus = Schema.Literals([
+  "ok",
+  "auth_expired",
+  "forbidden",
+  "network_error",
+  "not_configured",
+]);
+export type FinePrReviewAccountStatus = typeof FinePrReviewAccountStatus.Type;
+
+export const FinePrReviewAccount = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  name: TrimmedNonEmptyString,
+  baseUrl: TrimmedNonEmptyString,
+  authType: FineBitbucketAuthType,
+  username: TrimmedString,
+  hasSecret: Schema.Boolean,
+  viewerUsername: Schema.NullOr(Schema.String),
+  status: FinePrReviewAccountStatus,
+  lastError: Schema.NullOr(Schema.String),
+  lastCheckedAt: Schema.NullOr(Schema.String),
+});
+export type FinePrReviewAccount = typeof FinePrReviewAccount.Type;
+
+export const FinePrReviewAccountUpsertInput = Schema.Struct({
+  id: Schema.optionalKey(TrimmedNonEmptyString),
+  name: TrimmedNonEmptyString,
+  baseUrl: TrimmedNonEmptyString,
+  authType: FineBitbucketAuthType,
+  username: Schema.optionalKey(TrimmedString),
+  secret: Schema.optionalKey(TrimmedString),
+});
+export type FinePrReviewAccountUpsertInput = typeof FinePrReviewAccountUpsertInput.Type;
+
+export const FinePrReviewWatchRule = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  enabled: Schema.Boolean,
+  name: TrimmedNonEmptyString,
+  accountId: TrimmedNonEmptyString,
+  projectKey: TrimmedNonEmptyString,
+  repoSlug: TrimmedNonEmptyString,
+  targetBranch: TrimmedNonEmptyString,
+  sourceBranchPatterns: Schema.Array(TrimmedNonEmptyString),
+  knownPullRequestNumbers: Schema.Array(Schema.Number),
+  projectId: Schema.NullOr(ProjectId),
+  workspaceRoot: Schema.NullOr(Schema.String),
+  threadId: Schema.NullOr(ThreadId),
+  autoFixAndReply: Schema.Boolean,
+  pollIntervalSeconds: Schema.Number,
+});
+export type FinePrReviewWatchRule = typeof FinePrReviewWatchRule.Type;
+
+export const FinePrReviewWatchRuleUpsertInput = Schema.Struct({
+  id: Schema.optionalKey(TrimmedNonEmptyString),
+  enabled: Schema.optionalKey(Schema.Boolean),
+  name: TrimmedNonEmptyString,
+  accountId: TrimmedNonEmptyString,
+  projectKey: TrimmedNonEmptyString,
+  repoSlug: TrimmedNonEmptyString,
+  targetBranch: TrimmedNonEmptyString,
+  sourceBranchPatterns: Schema.Array(TrimmedNonEmptyString),
+  knownPullRequestNumbers: Schema.optionalKey(Schema.Array(Schema.Number)),
+  projectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
+  workspaceRoot: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  threadId: Schema.optionalKey(Schema.NullOr(ThreadId)),
+  autoFixAndReply: Schema.optionalKey(Schema.Boolean),
+  pollIntervalSeconds: Schema.optionalKey(Schema.Number),
+});
+export type FinePrReviewWatchRuleUpsertInput = typeof FinePrReviewWatchRuleUpsertInput.Type;
+
+export const FinePrReviewProcessedStatus = Schema.Literals([
+  "dispatched",
+  "fixed",
+  "replied",
+  "seeded",
+]);
+export type FinePrReviewProcessedStatus = typeof FinePrReviewProcessedStatus.Type;
+
+export const FinePrReviewProcessedRecord = Schema.Struct({
+  dedupeKey: TrimmedNonEmptyString,
+  host: TrimmedNonEmptyString,
+  repository: TrimmedNonEmptyString,
+  prNumber: Schema.Number,
+  commitSha: TrimmedNonEmptyString,
+  commentId: Schema.NullOr(Schema.String),
+  commentVersion: Schema.NullOr(Schema.Number),
+  commentUpdatedAt: Schema.NullOr(Schema.String),
+  reportSha256: Schema.NullOr(Schema.String),
+  status: FinePrReviewProcessedStatus,
+  replyCommentId: Schema.NullOr(Schema.String),
+  fixCommitSha: Schema.NullOr(Schema.String),
+  threadId: Schema.NullOr(ThreadId),
+  updatedAt: Schema.String,
+});
+export type FinePrReviewProcessedRecord = typeof FinePrReviewProcessedRecord.Type;
+
+export const FinePrReviewSeveritySummary = Schema.Struct({
+  critical: Schema.Number,
+  high: Schema.Number,
+  medium: Schema.Number,
+  low: Schema.Number,
+  info: Schema.Number,
+  total: Schema.Number,
+});
+export type FinePrReviewSeveritySummary = typeof FinePrReviewSeveritySummary.Type;
+
+export const FinePrReviewScanStatus = Schema.Literals([
+  "complete",
+  "in_progress",
+  "failed",
+  "unknown",
+]);
+export type FinePrReviewScanStatus = typeof FinePrReviewScanStatus.Type;
+
+export const FinePrReviewScannerCommentInfo = Schema.Struct({
+  commentId: TrimmedNonEmptyString,
+  commentVersion: Schema.Number,
+  author: Schema.NullOr(Schema.String),
+  createdAt: Schema.String,
+  updatedAt: Schema.String,
+  commitSha: Schema.NullOr(Schema.String),
+  scanStatus: FinePrReviewScanStatus,
+  hasMarkdownLink: Schema.Boolean,
+  hasHtmlLink: Schema.Boolean,
+  sanitizedReportUrl: Schema.NullOr(Schema.String),
+  severitySummary: Schema.NullOr(FinePrReviewSeveritySummary),
+  existingReplyIds: Schema.Array(Schema.String),
+});
+export type FinePrReviewScannerCommentInfo = typeof FinePrReviewScannerCommentInfo.Type;
+
+export const FinePrReviewInspectInput = Schema.Struct({
+  accountId: Schema.optionalKey(TrimmedNonEmptyString),
+  url: Schema.optionalKey(TrimmedNonEmptyString),
+  host: Schema.optionalKey(TrimmedNonEmptyString),
+  projectKey: Schema.optionalKey(TrimmedNonEmptyString),
+  repoSlug: Schema.optionalKey(TrimmedNonEmptyString),
+  prNumber: Schema.optionalKey(Schema.Number),
+  downloadReport: Schema.optionalKey(Schema.Boolean),
+});
+export type FinePrReviewInspectInput = typeof FinePrReviewInspectInput.Type;
+
+export const FinePrReviewInspectResult = Schema.Struct({
+  host: Schema.String,
+  projectKey: Schema.String,
+  repoSlug: Schema.String,
+  repository: Schema.String,
+  prNumber: Schema.Number,
+  prUrl: Schema.String,
+  title: Schema.String,
+  state: Schema.String,
+  sourceBranch: Schema.String,
+  targetBranch: Schema.String,
+  headSha: Schema.NullOr(Schema.String),
+  viewer: Schema.NullOr(Schema.String),
+  scannerComment: Schema.NullOr(FinePrReviewScannerCommentInfo),
+  dedupeStatus: Schema.Literals([
+    "new",
+    "already_processed",
+    "no_scanner_comment",
+    "scan_incomplete",
+  ]),
+  existingRecord: Schema.NullOr(FinePrReviewProcessedRecord),
+  reportFormat: Schema.NullOr(Schema.Literals(["markdown", "html"])),
+  reportSha256: Schema.NullOr(Schema.String),
+  reportTruncated: Schema.Boolean,
+  reportUntrustedContent: Schema.NullOr(Schema.String),
+  recommendedPrompt: Schema.NullOr(Schema.String),
+});
+export type FinePrReviewInspectResult = typeof FinePrReviewInspectResult.Type;
+
+export const FinePrReviewReplyInput = Schema.Struct({
+  accountId: Schema.optionalKey(TrimmedNonEmptyString),
+  url: Schema.optionalKey(TrimmedNonEmptyString),
+  host: Schema.optionalKey(TrimmedNonEmptyString),
+  projectKey: Schema.optionalKey(TrimmedNonEmptyString),
+  repoSlug: Schema.optionalKey(TrimmedNonEmptyString),
+  prNumber: Schema.optionalKey(Schema.Number),
+  parentCommentId: Schema.optionalKey(TrimmedNonEmptyString),
+  commitSha: TrimmedNonEmptyString,
+  body: TrimmedNonEmptyString,
+  fixCommitSha: Schema.optionalKey(TrimmedString),
+  reportSha256: Schema.optionalKey(TrimmedString),
+  force: Schema.optionalKey(Schema.Boolean),
+});
+export type FinePrReviewReplyInput = typeof FinePrReviewReplyInput.Type;
+
+export const FinePrReviewReplyResult = Schema.Struct({
+  ok: Schema.Boolean,
+  skippedDuplicate: Schema.Boolean,
+  reason: Schema.NullOr(Schema.String),
+  replyCommentId: Schema.NullOr(Schema.String),
+  parentCommentId: Schema.NullOr(Schema.String),
+  commitSha: Schema.String,
+  dedupeKey: Schema.String,
+  verifiedReadBack: Schema.Boolean,
+});
+export type FinePrReviewReplyResult = typeof FinePrReviewReplyResult.Type;
+
+export const FinePrReviewStatusInput = Schema.Struct({
+  pollNow: Schema.optionalKey(Schema.Boolean),
+});
+export type FinePrReviewStatusInput = typeof FinePrReviewStatusInput.Type;
+
+export const FinePrReviewStatusResult = Schema.Struct({
+  autoWatchCreatedPrs: Schema.Boolean,
+  pollIntervalSeconds: Schema.Number,
+  accounts: Schema.Array(FinePrReviewAccount),
+  watchRules: Schema.Array(FinePrReviewWatchRule),
+  processedRecords: Schema.Array(FinePrReviewProcessedRecord),
+  selfReplyCount: Schema.Number,
+  lastPollAt: Schema.NullOr(Schema.String),
+  lastError: Schema.NullOr(Schema.String),
+});
+export type FinePrReviewStatusResult = typeof FinePrReviewStatusResult.Type;
+
+export const FinePrReviewSeedInput = Schema.Struct({
+  host: TrimmedNonEmptyString,
+  projectKey: TrimmedNonEmptyString,
+  repoSlug: TrimmedNonEmptyString,
+  prNumber: Schema.Number,
+  commitSha: TrimmedNonEmptyString,
+  commentId: Schema.optionalKey(TrimmedNonEmptyString),
+  replyCommentId: Schema.optionalKey(TrimmedNonEmptyString),
+  fixCommitSha: Schema.optionalKey(TrimmedString),
+  status: Schema.optionalKey(FinePrReviewProcessedStatus),
+});
+export type FinePrReviewSeedInput = typeof FinePrReviewSeedInput.Type;
+
+export const FineSelfIterationProposalKind = Schema.Literals([
+  "feature",
+  "mcp_tool",
+  "skill",
+  "workflow",
+]);
+export type FineSelfIterationProposalKind = typeof FineSelfIterationProposalKind.Type;
+
+export const FineSelfIterationProposalStatus = Schema.Literals([
+  "pending",
+  "developing",
+  "ready",
+  "failed",
+  "snoozed",
+  "dismissed",
+]);
+export type FineSelfIterationProposalStatus = typeof FineSelfIterationProposalStatus.Type;
+
+export const FineSelfIterationScanStatus = Schema.Literals([
+  "running",
+  "succeeded",
+  "skipped",
+  "failed",
+]);
+export type FineSelfIterationScanStatus = typeof FineSelfIterationScanStatus.Type;
+
+export const FineSelfIterationEvidence = Schema.Struct({
+  threadId: Schema.String,
+  projectId: Schema.NullOr(Schema.String),
+  projectTitle: Schema.NullOr(Schema.String),
+  threadTitle: Schema.String,
+  snippet: Schema.String,
+  updatedAt: Schema.String,
+});
+export type FineSelfIterationEvidence = typeof FineSelfIterationEvidence.Type;
+
+export const FineSelfIterationProposal = Schema.Struct({
+  id: Schema.String,
+  fingerprint: Schema.String,
+  title: Schema.String,
+  kind: FineSelfIterationProposalKind,
+  frequency: Schema.String,
+  summary: Schema.String,
+  problem: Schema.String,
+  proposal: Schema.String,
+  acceptanceCriteria: Schema.Array(Schema.String),
+  evidence: Schema.Array(FineSelfIterationEvidence),
+  status: FineSelfIterationProposalStatus,
+  userNotes: Schema.NullOr(Schema.String),
+  devThreadId: Schema.NullOr(Schema.String),
+  devStartedAt: Schema.NullOr(Schema.String),
+  devCompletedAt: Schema.NullOr(Schema.String),
+  devSummary: Schema.NullOr(Schema.String),
+  devError: Schema.NullOr(Schema.String),
+  isUnread: Schema.Boolean,
+  createdAt: Schema.String,
+  updatedAt: Schema.String,
+});
+export type FineSelfIterationProposal = typeof FineSelfIterationProposal.Type;
+
+export const FineSelfIterationScanRun = Schema.Struct({
+  id: Schema.String,
+  trigger: Schema.Literals(["scheduled", "manual"]),
+  status: FineSelfIterationScanStatus,
+  startedAt: Schema.String,
+  completedAt: Schema.NullOr(Schema.String),
+  scannedThreads: Schema.Number,
+  newProposalsCount: Schema.Number,
+  analysisThreadId: Schema.NullOr(Schema.String),
+  summary: Schema.NullOr(Schema.String),
+  error: Schema.NullOr(Schema.String),
+});
+export type FineSelfIterationScanRun = typeof FineSelfIterationScanRun.Type;
+
+export const FineSelfIterationProjectOption = Schema.Struct({
+  id: Schema.String,
+  title: Schema.String,
+  workspaceRoot: Schema.String,
+  isFineCodeRepo: Schema.Boolean,
+});
+export type FineSelfIterationProjectOption = typeof FineSelfIterationProjectOption.Type;
+
+export const FineSelfIterationConfig = Schema.Struct({
+  enabled: Schema.Boolean,
+  intervalHours: Schema.Number,
+  dailyTime: Schema.String,
+  lookbackDays: Schema.Number,
+  targetProjectId: Schema.NullOr(Schema.String),
+  analysisModelSelection: Schema.NullOr(ModelSelection),
+  devModelSelection: Schema.NullOr(ModelSelection),
+});
+export type FineSelfIterationConfig = typeof FineSelfIterationConfig.Type;
+
+export const FineSelfIterationOverviewInput = Schema.Struct({});
+export type FineSelfIterationOverviewInput = typeof FineSelfIterationOverviewInput.Type;
+
+export const FineSelfIterationOverviewResult = Schema.Struct({
+  config: FineSelfIterationConfig,
+  resolvedTargetProject: Schema.NullOr(FineSelfIterationProjectOption),
+  availableProjects: Schema.Array(FineSelfIterationProjectOption),
+  proposals: Schema.Array(FineSelfIterationProposal),
+  recentScans: Schema.Array(FineSelfIterationScanRun),
+  unreadCount: Schema.Number,
+  pendingCount: Schema.Number,
+  developingCount: Schema.Number,
+  isScanning: Schema.Boolean,
+  nextScanAt: Schema.NullOr(Schema.String),
+  lastScanAt: Schema.NullOr(Schema.String),
+  lastError: Schema.NullOr(Schema.String),
+});
+export type FineSelfIterationOverviewResult = typeof FineSelfIterationOverviewResult.Type;
+
+export const FineSelfIterationConfigUpdateInput = Schema.Struct({
+  enabled: Schema.optionalKey(Schema.Boolean),
+  intervalHours: Schema.optionalKey(Schema.Number),
+  dailyTime: Schema.optionalKey(TrimmedString),
+  lookbackDays: Schema.optionalKey(Schema.Number),
+  targetProjectId: Schema.optionalKey(Schema.NullOr(TrimmedNonEmptyString)),
+  analysisModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
+  devModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
+});
+export type FineSelfIterationConfigUpdateInput = typeof FineSelfIterationConfigUpdateInput.Type;
+
+export const FineSelfIterationScanInput = Schema.Struct({
+  force: Schema.optionalKey(Schema.Boolean),
+});
+export type FineSelfIterationScanInput = typeof FineSelfIterationScanInput.Type;
+
+export const FineSelfIterationScanResult = Schema.Struct({
+  started: Schema.Boolean,
+  skippedReason: Schema.NullOr(Schema.String),
+  scanRun: Schema.NullOr(FineSelfIterationScanRun),
+  overview: FineSelfIterationOverviewResult,
+});
+export type FineSelfIterationScanResult = typeof FineSelfIterationScanResult.Type;
+
+export const FineSelfIterationApproveInput = Schema.Struct({
+  proposalId: TrimmedNonEmptyString,
+  userNotes: Schema.optionalKey(TrimmedString),
+  kind: Schema.optionalKey(FineSelfIterationProposalKind),
+});
+export type FineSelfIterationApproveInput = typeof FineSelfIterationApproveInput.Type;
+
+export const FineSelfIterationApproveResult = Schema.Struct({
+  proposal: FineSelfIterationProposal,
+  devThreadId: Schema.String,
+  overview: FineSelfIterationOverviewResult,
+});
+export type FineSelfIterationApproveResult = typeof FineSelfIterationApproveResult.Type;
+
+export const FineSelfIterationProposalStatusUpdateInput = Schema.Struct({
+  proposalId: TrimmedNonEmptyString,
+  status: FineSelfIterationProposalStatus,
+  devSummary: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  devError: Schema.optionalKey(Schema.NullOr(Schema.String)),
+});
+export type FineSelfIterationProposalStatusUpdateInput =
+  typeof FineSelfIterationProposalStatusUpdateInput.Type;
+
+export const FineSelfIterationProposalDeleteInput = Schema.Struct({
+  proposalId: TrimmedNonEmptyString,
+});
+export type FineSelfIterationProposalDeleteInput = typeof FineSelfIterationProposalDeleteInput.Type;
+
+export const FineSelfIterationMarkReadInput = Schema.Struct({
+  proposalIds: Schema.optionalKey(Schema.Array(TrimmedNonEmptyString)),
+  all: Schema.optionalKey(Schema.Boolean),
+});
+export type FineSelfIterationMarkReadInput = typeof FineSelfIterationMarkReadInput.Type;
+
+export const FineSelfIterationProposalDraft = Schema.Struct({
+  fingerprint: Schema.optionalKey(TrimmedString),
+  title: TrimmedNonEmptyString,
+  kind: FineSelfIterationProposalKind,
+  frequency: Schema.optionalKey(TrimmedString),
+  summary: TrimmedNonEmptyString,
+  problem: TrimmedNonEmptyString,
+  proposal: TrimmedNonEmptyString,
+  acceptanceCriteria: Schema.optionalKey(Schema.Array(TrimmedNonEmptyString)),
+  evidenceThreadIds: Schema.optionalKey(Schema.Array(TrimmedNonEmptyString)),
+  evidenceSnippets: Schema.optionalKey(Schema.Array(TrimmedString)),
+});
+export type FineSelfIterationProposalDraft = typeof FineSelfIterationProposalDraft.Type;
+
+export const FineSelfIterationRecordProposalsInput = Schema.Struct({
+  scanRunId: Schema.optionalKey(TrimmedNonEmptyString),
+  summary: Schema.optionalKey(TrimmedString),
+  proposals: Schema.Array(FineSelfIterationProposalDraft),
+});
+export type FineSelfIterationRecordProposalsInput =
+  typeof FineSelfIterationRecordProposalsInput.Type;
+
+export const FineSelfIterationRecordProposalsResult = Schema.Struct({
+  recordedCount: Schema.Number,
+  skippedDuplicateCount: Schema.Number,
+  proposals: Schema.Array(FineSelfIterationProposal),
+});
+export type FineSelfIterationRecordProposalsResult =
+  typeof FineSelfIterationRecordProposalsResult.Type;
+
+export const FineSelfIterationCompleteDevInput = Schema.Struct({
+  proposalId: TrimmedNonEmptyString,
+  status: Schema.Literals(["ready", "failed"]),
+  summary: TrimmedNonEmptyString,
+  error: Schema.optionalKey(TrimmedString),
+});
+export type FineSelfIterationCompleteDevInput = typeof FineSelfIterationCompleteDevInput.Type;

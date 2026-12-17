@@ -42,6 +42,7 @@ import {
   PullRequestProviderError,
 } from "@t3tools/source-control-core/server/PullRequestProvider";
 import * as PullRequestService from "../pullRequest/PullRequestService.ts";
+import * as FinePrReviewService from "../finecode/FinePrReviewService.ts";
 import { forkParked } from "../serverActivation.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
@@ -248,6 +249,7 @@ export const make = Effect.gen(function* () {
   const engine = yield* Orchestrator.OrchestratorV2;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
   const pullRequests = yield* PullRequestService.PullRequestService;
+  const finePrReviewOpt = yield* Effect.serviceOption(FinePrReviewService.FinePrReviewService);
   const random = yield* SecureRandom.SecureRandom;
   const bootedAt = yield* Clock.currentTimeMillis;
   const lives = new Map<string, WatchLife>();
@@ -749,35 +751,75 @@ export const make = Effect.gen(function* () {
       status: fingerprint?.status ?? null,
       remarks: fingerprint?.remarks ?? null,
     });
-    yield* eachTarget(group, (target) => {
-      const report = evaluatePullRequestWatch(target.watch, detail, remarks, now);
-      if (report.changes.length > 0) {
-        const wake = {
-          ...pullRequestWatchMessage({
+    yield* eachTarget(group, (target) =>
+      Effect.gen(function* () {
+        const report = evaluatePullRequestWatch(target.watch, detail, remarks, now);
+        if (report.changes.length > 0) {
+          const remarkChanges = report.changes.filter(
+            (change): change is Extract<typeof change, { readonly kind: "remarks" }> =>
+              change.kind === "remarks",
+          );
+          const allRemarks = remarkChanges.flatMap((change) => change.remarks);
+          const scannerResult =
+            Option.isSome(finePrReviewOpt) && allRemarks.length > 0
+              ? yield* finePrReviewOpt.value.evaluateWatchRemarks({
+                  host: normalizeThreadPullRequestKey(target.link).host,
+                  repository: target.link.repository,
+                  prNumber: target.link.number,
+                  prUrl: target.link.url,
+                  sourceBranch: detail.headBranch,
+                  targetBranch: detail.baseBranch,
+                  headSha: report.next.headSha,
+                  threadId: target.thread.id,
+                  remarks: allRemarks,
+                })
+              : null;
+          if (
+            scannerResult?.handled &&
+            scannerResult.skippedDuplicate &&
+            report.changes.every((change) => change.kind === "remarks")
+          ) {
+            return yield* watchesEqual(report.next, target.watch)
+              ? Effect.void
+              : record(target, report.next);
+          }
+          const baseWake = pullRequestWatchMessage({
             number: target.link.number,
             url: target.link.url,
             baseBranch: detail.baseBranch,
             headSha: report.next.headSha,
             report,
-          }),
-          includesRemarks: report.changes.some((change) => change.kind === "remarks"),
-        };
-        // An ending watch keeps what this pass saw, so watching again starts from it.
-        return hold(
-          report.exhausted
-            ? {
-                groupKey: group.key,
-                target,
-                next: null,
-                endedWatch: report.next,
-                wake,
-                reason: "comment-limit",
-              }
-            : { groupKey: group.key, target, next: report.next, wake },
-        );
-      }
-      return watchesEqual(report.next, target.watch) ? Effect.void : record(target, report.next);
-    });
+          });
+          const wake = {
+            text:
+              scannerResult?.handled && scannerResult.wakeText
+                ? scannerResult.wakeText
+                : baseWake.text,
+            notification:
+              scannerResult?.handled && scannerResult.summary
+                ? { ...baseWake.notification, summary: scannerResult.summary }
+                : baseWake.notification,
+            includesRemarks: report.changes.some((change) => change.kind === "remarks"),
+          };
+          // An ending watch keeps what this pass saw, so watching again starts from it.
+          return yield* hold(
+            report.exhausted
+              ? {
+                  groupKey: group.key,
+                  target,
+                  next: null,
+                  endedWatch: report.next,
+                  wake,
+                  reason: "comment-limit",
+                }
+              : { groupKey: group.key, target, next: report.next, wake },
+          );
+        }
+        return yield* watchesEqual(report.next, target.watch)
+          ? Effect.void
+          : record(target, report.next);
+      }),
+    );
   });
 
   /** Every watch, or with `changed`, only that pull request's after its host reported a change. */

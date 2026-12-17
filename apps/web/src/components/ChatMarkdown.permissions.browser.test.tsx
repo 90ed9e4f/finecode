@@ -52,6 +52,7 @@ vi.mock(import("../state/session"), async (original) => {
     (scope !== AuthOrchestrationOperateScope || id !== threadRef.environmentId || state.allowed);
   return {
     ...(await original()),
+    readPreparedConnection: () => ({ httpBaseUrl: "http://127.0.0.1:3773" }) as never,
     readEnvironmentScope,
     useEnvironmentScope: (id: EnvironmentId | null, scope: AuthEnvironmentScope) =>
       useSyncExternalStore(
@@ -284,4 +285,22 @@ it("opens a remote environment's localhost link in the system browser through a 
     expect(state.openExternal).toHaveBeenCalledWith("http://localhost:45000/docs?x=1#top"),
   );
   expect(state.openExternal).not.toHaveBeenCalledWith("http://localhost:3000/docs?x=1#top");
+});
+
+it("opens an HTML file link in the system browser from its context menu", async () => {
+  using _setup = setup();
+  state.search.mockResolvedValueOnce(
+    AsyncResult.success({ relativeUrl: "/api/assets/token-1/demo.html", expiresAt: 0 }),
+  );
+  state.choose.mockResolvedValueOnce("open-in-system-browser");
+  await using screen = await renderMarkdown("[demo.html](/private/tmp/demo.html)");
+
+  await screen.openContextMenu();
+
+  expect(offeredActions()).toContain("open-in-system-browser");
+  await vi.waitFor(() =>
+    expect(state.openExternal).toHaveBeenCalledWith(
+      "http://127.0.0.1:3773/api/assets/token-1/demo.html",
+    ),
+  );
 });

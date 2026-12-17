@@ -103,6 +103,30 @@ import {
 } from "./orchestrationV2.ts";
 import { Project, ProjectMutation, ProjectSnapshot } from "./project.ts";
 import {
+  FineCrmBiApiQueryInput,
+  FineCrmBiApiQueryResult,
+  FineCrmBiConfigUpdateInput,
+  FineCrmBiDashboardInspectInput,
+  FineCrmBiDashboardInspectResult,
+  FineCrmBiDatasetCatalogInput,
+  FineCrmBiDatasetCatalogResult,
+  FineCrmBiDatasetPreviewInput,
+  FineCrmBiDatasetPreviewResult,
+  FineCrmBiOverviewInput,
+  FineCrmBiOverviewResult,
+  FineCrmBiProbeInput,
+  FineCrmBiProbeResult,
+  FineCrmBiReportCatalogInput,
+  FineCrmBiReportCatalogResult,
+  FinePrReviewAccountUpsertInput,
+  FinePrReviewInspectInput,
+  FinePrReviewInspectResult,
+  FinePrReviewReplyInput,
+  FinePrReviewReplyResult,
+  FinePrReviewSeedInput,
+  FinePrReviewStatusInput,
+  FinePrReviewStatusResult,
+  FinePrReviewWatchRuleUpsertInput,
   FineDailyWorkflowDetailInput,
   FineDailyWorkflowDetailResult,
   FineDailyWorkflowListInput,
@@ -198,6 +222,16 @@ import {
   FineProjectBuildConfigUpdateInput,
   FineProjectStatusInput,
   FineProjectStatusResult,
+  FineSelfIterationApproveInput,
+  FineSelfIterationApproveResult,
+  FineSelfIterationConfigUpdateInput,
+  FineSelfIterationMarkReadInput,
+  FineSelfIterationOverviewInput,
+  FineSelfIterationOverviewResult,
+  FineSelfIterationProposalDeleteInput,
+  FineSelfIterationProposalStatusUpdateInput,
+  FineSelfIterationScanInput,
+  FineSelfIterationScanResult,
   FineSkillAdoptInput,
   FineSkillAdoptResult,
   FineSkillDeleteInput,
@@ -1927,6 +1961,186 @@ class EnvironmentFineCodeHttpApi extends HttpApiGroup.make("finecode")
       headers: OptionalBearerHeaders,
       payload: FineDailyWorkflowDetailInput,
       success: FineDailyWorkflowDetailResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("crmBiOverview", "/api/finecode/crmbi/overview", {
+      headers: OptionalBearerHeaders,
+      payload: FineCrmBiOverviewInput,
+      success: FineCrmBiOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("crmBiUpdateConfig", "/api/finecode/crmbi/config", {
+      headers: OptionalBearerHeaders,
+      payload: FineCrmBiConfigUpdateInput,
+      success: FineCrmBiOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("crmBiProbe", "/api/finecode/crmbi/probe", {
+      headers: OptionalBearerHeaders,
+      payload: FineCrmBiProbeInput,
+      success: FineCrmBiProbeResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("crmBiReportCatalog", "/api/finecode/crmbi/reports", {
+      headers: OptionalBearerHeaders,
+      payload: FineCrmBiReportCatalogInput,
+      success: FineCrmBiReportCatalogResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("crmBiDatasetCatalog", "/api/finecode/crmbi/datasets", {
+      headers: OptionalBearerHeaders,
+      payload: FineCrmBiDatasetCatalogInput,
+      success: FineCrmBiDatasetCatalogResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("crmBiInspectDashboard", "/api/finecode/crmbi/dashboard/inspect", {
+      headers: OptionalBearerHeaders,
+      payload: FineCrmBiDashboardInspectInput,
+      success: FineCrmBiDashboardInspectResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("crmBiPreviewDataset", "/api/finecode/crmbi/datasets/preview", {
+      headers: OptionalBearerHeaders,
+      payload: FineCrmBiDatasetPreviewInput,
+      success: FineCrmBiDatasetPreviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("crmBiQueryApi", "/api/finecode/crmbi/query", {
+      headers: OptionalBearerHeaders,
+      payload: FineCrmBiApiQueryInput,
+      success: FineCrmBiApiQueryResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("prReviewStatus", "/api/finecode/pr-review/status", {
+      headers: OptionalBearerHeaders,
+      payload: FinePrReviewStatusInput,
+      success: FinePrReviewStatusResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("prReviewUpsertAccount", "/api/finecode/pr-review/accounts/upsert", {
+      headers: OptionalBearerHeaders,
+      payload: FinePrReviewAccountUpsertInput,
+      success: FinePrReviewStatusResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("prReviewUpsertRule", "/api/finecode/pr-review/rules/upsert", {
+      headers: OptionalBearerHeaders,
+      payload: FinePrReviewWatchRuleUpsertInput,
+      success: FinePrReviewStatusResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("prReviewSeed", "/api/finecode/pr-review/seed", {
+      headers: OptionalBearerHeaders,
+      payload: FinePrReviewSeedInput,
+      success: FinePrReviewStatusResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("prReviewInspect", "/api/finecode/pr-review/inspect", {
+      headers: OptionalBearerHeaders,
+      payload: FinePrReviewInspectInput,
+      success: FinePrReviewInspectResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("prReviewReply", "/api/finecode/pr-review/reply", {
+      headers: OptionalBearerHeaders,
+      payload: FinePrReviewReplyInput,
+      success: FinePrReviewReplyResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("selfIterationOverview", "/api/finecode/self-iteration/overview", {
+      headers: OptionalBearerHeaders,
+      payload: FineSelfIterationOverviewInput,
+      success: FineSelfIterationOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("selfIterationUpdateConfig", "/api/finecode/self-iteration/config", {
+      headers: OptionalBearerHeaders,
+      payload: FineSelfIterationConfigUpdateInput,
+      success: FineSelfIterationOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("selfIterationScanNow", "/api/finecode/self-iteration/scan", {
+      headers: OptionalBearerHeaders,
+      payload: FineSelfIterationScanInput,
+      success: FineSelfIterationScanResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "selfIterationApproveProposal",
+      "/api/finecode/self-iteration/proposals/approve",
+      {
+        headers: OptionalBearerHeaders,
+        payload: FineSelfIterationApproveInput,
+        success: FineSelfIterationApproveResult,
+        error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+      },
+    ).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "selfIterationUpdateProposalStatus",
+      "/api/finecode/self-iteration/proposals/status",
+      {
+        headers: OptionalBearerHeaders,
+        payload: FineSelfIterationProposalStatusUpdateInput,
+        success: FineSelfIterationOverviewResult,
+        error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+      },
+    ).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "selfIterationDeleteProposal",
+      "/api/finecode/self-iteration/proposals/delete",
+      {
+        headers: OptionalBearerHeaders,
+        payload: FineSelfIterationProposalDeleteInput,
+        success: FineSelfIterationOverviewResult,
+        error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+      },
+    ).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("selfIterationMarkRead", "/api/finecode/self-iteration/read", {
+      headers: OptionalBearerHeaders,
+      payload: FineSelfIterationMarkReadInput,
+      success: FineSelfIterationOverviewResult,
       error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
     }).middleware(EnvironmentAuthenticatedAuth),
   ) {}

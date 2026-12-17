@@ -16,12 +16,15 @@ import {
 } from "../auth/http.ts";
 import { traceLocalHandlerWork } from "../cloud/traceRelayRequest.ts";
 import * as ProjectService from "../project/ProjectService.ts";
+import * as FineCrmBiService from "./FineCrmBiService.ts";
 import * as FineDailyWorkflowsService from "./FineDailyWorkflowsService.ts";
 import * as FineHarnessService from "./FineHarnessService.ts";
 import * as FineJiraService from "./FineJiraService.ts";
 import { syncThreadJiraTitlePrefix } from "./fineJiraThreadTitle.ts";
 import * as FineKmsService from "./FineKmsService.ts";
 import * as FinePluginService from "./FinePluginService.ts";
+import * as FinePrReviewService from "./FinePrReviewService.ts";
+import * as FineSelfIterationService from "./FineSelfIterationService.ts";
 import * as FineSkillsService from "./FineSkillsService.ts";
 
 const failFinePluginError = Effect.fn("environment.finecode.failError")(function* (
@@ -69,6 +72,33 @@ const failFineDailyWorkflowError = Effect.fn("environment.finecode.failDailyWork
   },
 );
 
+const failFineCrmBiError = Effect.fn("environment.finecode.failCrmBiError")(function* (
+  cause: FineCrmBiService.FineCrmBiServiceError,
+) {
+  if (cause._tag === "FineCrmBiValidationError") {
+    return yield* failEnvironmentInvalidRequest("invalid_command");
+  }
+  return yield* failEnvironmentInternal("internal_error", cause);
+});
+
+const failFinePrReviewError = Effect.fn("environment.finecode.failPrReviewError")(function* (
+  cause: FinePrReviewService.FinePrReviewServiceError,
+) {
+  if (cause._tag === "FinePrReviewValidationError") {
+    return yield* failEnvironmentInvalidRequest("invalid_command");
+  }
+  return yield* failEnvironmentInternal("internal_error", cause);
+});
+
+const failFineSelfIterationError = Effect.fn("environment.finecode.failSelfIterationError")(
+  function* (cause: FineSelfIterationService.FineSelfIterationServiceError) {
+    if (cause._tag === "FineSelfIterationValidationError") {
+      return yield* failEnvironmentInvalidRequest("invalid_command");
+    }
+    return yield* failEnvironmentInternal("internal_error", cause);
+  },
+);
+
 export const layer = HttpApiBuilder.group(
   EnvironmentHttpApi,
   "finecode",
@@ -79,6 +109,9 @@ export const layer = HttpApiBuilder.group(
     const kmsService = yield* FineKmsService.FineKmsService;
     const skillsService = yield* FineSkillsService.FineSkillsService;
     const dailyWorkflowsService = yield* FineDailyWorkflowsService.FineDailyWorkflowsService;
+    const crmBiService = yield* FineCrmBiService.FineCrmBiService;
+    const prReviewService = yield* FinePrReviewService.FinePrReviewService;
+    const selfIterationService = yield* FineSelfIterationService.FineSelfIterationService;
     const projects = yield* ProjectService.ProjectService;
 
     const listProjectWorkspaceRoots = () =>
@@ -885,6 +918,237 @@ export const layer = HttpApiBuilder.group(
               traceLocalHandlerWork,
               Effect.catch((cause) => failFineDailyWorkflowError(cause)),
             );
+        }),
+      )
+      .handle(
+        "crmBiOverview",
+        Effect.fn("environment.finecode.crmBiOverview")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          return yield* crmBiService.getOverview(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineCrmBiError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "crmBiUpdateConfig",
+        Effect.fn("environment.finecode.crmBiUpdateConfig")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthSettingsWriteScope);
+          return yield* crmBiService.updateConfig(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineCrmBiError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "crmBiProbe",
+        Effect.fn("environment.finecode.crmBiProbe")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationOperateScope);
+          return yield* crmBiService.probeConnection(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineCrmBiError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "crmBiReportCatalog",
+        Effect.fn("environment.finecode.crmBiReportCatalog")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          return yield* crmBiService.listReports(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineCrmBiError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "crmBiDatasetCatalog",
+        Effect.fn("environment.finecode.crmBiDatasetCatalog")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          return yield* crmBiService.listDatasets(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineCrmBiError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "crmBiInspectDashboard",
+        Effect.fn("environment.finecode.crmBiInspectDashboard")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          return yield* crmBiService.inspectDashboard(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineCrmBiError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "crmBiPreviewDataset",
+        Effect.fn("environment.finecode.crmBiPreviewDataset")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          return yield* crmBiService.previewDataset(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineCrmBiError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "crmBiQueryApi",
+        Effect.fn("environment.finecode.crmBiQueryApi")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          return yield* crmBiService.queryApi(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineCrmBiError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "prReviewStatus",
+        Effect.fn("environment.finecode.prReviewStatus")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          return yield* prReviewService.getStatus(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFinePrReviewError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "prReviewUpsertAccount",
+        Effect.fn("environment.finecode.prReviewUpsertAccount")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthSettingsWriteScope);
+          return yield* prReviewService.upsertAccount(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFinePrReviewError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "prReviewUpsertRule",
+        Effect.fn("environment.finecode.prReviewUpsertRule")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthSettingsWriteScope);
+          return yield* prReviewService.upsertWatchRule(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFinePrReviewError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "prReviewSeed",
+        Effect.fn("environment.finecode.prReviewSeed")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthSettingsWriteScope);
+          return yield* prReviewService.seedProcessedScan(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFinePrReviewError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "prReviewInspect",
+        Effect.fn("environment.finecode.prReviewInspect")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          return yield* prReviewService.inspectPullRequest(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFinePrReviewError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "prReviewReply",
+        Effect.fn("environment.finecode.prReviewReply")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationOperateScope);
+          return yield* prReviewService.replyToScannerComment(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFinePrReviewError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "selfIterationOverview",
+        Effect.fn("environment.finecode.selfIterationOverview")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          return yield* selfIterationService.getOverview().pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineSelfIterationError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "selfIterationUpdateConfig",
+        Effect.fn("environment.finecode.selfIterationUpdateConfig")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthSettingsWriteScope);
+          return yield* selfIterationService.updateConfig(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineSelfIterationError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "selfIterationScanNow",
+        Effect.fn("environment.finecode.selfIterationScanNow")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationOperateScope);
+          return yield* selfIterationService.scanNow(args.payload, "manual").pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineSelfIterationError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "selfIterationApproveProposal",
+        Effect.fn("environment.finecode.selfIterationApproveProposal")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationOperateScope);
+          return yield* selfIterationService.approveProposal(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineSelfIterationError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "selfIterationUpdateProposalStatus",
+        Effect.fn("environment.finecode.selfIterationUpdateProposalStatus")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationOperateScope);
+          return yield* selfIterationService.updateProposalStatus(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineSelfIterationError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "selfIterationDeleteProposal",
+        Effect.fn("environment.finecode.selfIterationDeleteProposal")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationOperateScope);
+          return yield* selfIterationService.deleteProposal(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineSelfIterationError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "selfIterationMarkRead",
+        Effect.fn("environment.finecode.selfIterationMarkRead")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationReadScope);
+          return yield* selfIterationService.markRead(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineSelfIterationError(cause)),
+          );
         }),
       );
   }),

@@ -600,3 +600,46 @@ export function openPluginHostPanel(): boolean {
   }
   return false;
 }
+
+let selfIterationPendingCount = 0;
+const selfIterationListeners = new Set<() => void>();
+const selfIterationRefreshListeners = new Set<() => void>();
+
+function emitSelfIteration(): void {
+  for (const listener of selfIterationListeners) {
+    listener();
+  }
+}
+
+export function setSelfIterationPendingCount(count: number): void {
+  const normalized = Math.max(0, Math.floor(count));
+  if (normalized === selfIterationPendingCount) return;
+  selfIterationPendingCount = normalized;
+  emitSelfIteration();
+}
+
+export function useSelfIterationPendingCount(): number {
+  return useSyncExternalStore(
+    (listener) => {
+      selfIterationListeners.add(listener);
+      return () => {
+        selfIterationListeners.delete(listener);
+      };
+    },
+    () => selfIterationPendingCount,
+    () => selfIterationPendingCount,
+  );
+}
+
+export function bumpSelfIterationRefreshVersion(): void {
+  for (const listener of selfIterationRefreshListeners) {
+    listener();
+  }
+}
+
+export function subscribeSelfIterationRefresh(listener: () => void): () => void {
+  selfIterationRefreshListeners.add(listener);
+  return () => {
+    selfIterationRefreshListeners.delete(listener);
+  };
+}

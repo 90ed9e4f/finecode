@@ -1,7 +1,11 @@
 import * as NodeChildProcess from "node:child_process";
+import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import { desktopDir, resolveElectronLaunchCommand } from "./electron-launcher.mjs";
+
+// oxlint-disable-next-line t3code/no-global-process-runtime -- Standalone launcher script has no Effect runtime.
+const hostPlatform = NodeOS.platform();
 
 NodeChildProcess.execFileSync(
   process.execPath,
@@ -17,9 +21,9 @@ NodeChildProcess.execFileSync(
 const childEnv = { ...process.env };
 delete childEnv.ELECTRON_RUN_AS_NODE;
 
-const electronCommand = resolveElectronLaunchCommand([
-  NodePath.join(desktopDir, "dist-electron/main.cjs"),
-]);
+const launchArgs =
+  hostPlatform === "darwin" ? [] : [NodePath.join(desktopDir, "dist-electron/main.cjs")];
+const electronCommand = resolveElectronLaunchCommand(launchArgs);
 const child = NodeChildProcess.spawn(electronCommand.electronPath, electronCommand.args, {
   stdio: "inherit",
   cwd: desktopDir,

@@ -7,6 +7,8 @@ import type {
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 
+import { isFineCodeReviewReply } from "../finecode/finePrReviewParser.ts";
+
 /** Bounds consecutive comment-only wakes to stop bot reply loops; check, conflict, or push news resets it. */
 export const PULL_REQUEST_WATCH_WAKE_LIMIT = 10;
 /** How long a head may go without any check before the agent is told none reported. */
@@ -239,7 +241,8 @@ export function evaluatePullRequestWatch(
     const at = Date.parse(activeAt(remark));
     return (
       (at > through || (at === through && !watch.remarkIds.includes(remark.id))) &&
-      remark.author?.login.toLowerCase() !== own
+      remark.author?.login.toLowerCase() !== own &&
+      !isFineCodeReviewReply(remark.body)
     );
   });
   const actionable = fresh.filter((remark) => !isReviewAcknowledgement(remark));

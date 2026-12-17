@@ -81,6 +81,7 @@ import {
   selectHistory,
 } from "@t3tools/provider-core/server/handoffBudget";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
+import * as FinePrReviewService from "../finecode/FinePrReviewService.ts";
 import {
   conventionalCommitsTextGenerationPolicy,
   customTextGenerationPolicy,
@@ -4884,6 +4885,29 @@ export const make = Effect.gen(function* () {
                     // The push sent this branch, so the request must not follow a later checkout.
                     currentBranch ?? undefined,
                   ),
+                ),
+                Effect.tap((openedPr) =>
+                  Effect.gen(function* () {
+                    if (openedPr.status !== "created" && openedPr.status !== "opened_existing") {
+                      return;
+                    }
+                    if (!openedPr.url || openedPr.number === undefined) return;
+                    const finePrReviewOpt = yield* Effect.serviceOption(
+                      FinePrReviewService.FinePrReviewService,
+                    );
+                    if (Option.isNone(finePrReviewOpt)) return;
+                    const parsedUrl = URL.parse(openedPr.url);
+                    const host = parsedUrl?.hostname.toLowerCase() ?? "";
+                    yield* finePrReviewOpt.value.registerCreatedPullRequest({
+                      url: openedPr.url,
+                      host,
+                      repository: "",
+                      number: openedPr.number,
+                      ...(openedPr.headBranch ? { sourceBranch: openedPr.headBranch } : {}),
+                      ...(openedPr.baseBranch ? { targetBranch: openedPr.baseBranch } : {}),
+                      ...(input.threadId ? { threadId: input.threadId } : {}),
+                    });
+                  }),
                 ),
               )
           : { status: "skipped_not_requested" as const };

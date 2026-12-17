@@ -474,7 +474,9 @@ export function FineJiraRulesTab({
   const projects = useProjects().filter((p) => p.environmentId === environmentId && !p.archivedAt);
   const accounts = overview?.accounts ?? [];
   const allRules = (overview?.rules ?? []).filter((rule) => {
-    const ruleKind = rule.workflowKind ?? (rule.accountId === "fineres-work" ? "feature" : "bug");
+    const ruleKind =
+      rule.workflowKind ??
+      (rule.accountId === "fineres-work" || rule.accountId === "jira-work" ? "feature" : "bug");
     return ruleKind === "bug";
   });
   const defaultAccount = accounts.find((a) => a.id === "fanruan-test") ?? accounts[0];
@@ -980,7 +982,9 @@ export function FineFeatureConfigTab({
   const accounts = overview?.accounts ?? [];
   const featureProfiles = overview?.featureProfiles ?? [];
   const featureRules = (overview?.rules ?? []).filter((rule) => {
-    const kind = rule.workflowKind ?? (rule.accountId === "fineres-work" ? "feature" : "bug");
+    const kind =
+      rule.workflowKind ??
+      (rule.accountId === "fineres-work" || rule.accountId === "jira-work" ? "feature" : "bug");
     return kind === "feature";
   });
 
@@ -992,7 +996,9 @@ export function FineFeatureConfigTab({
   const boundFeatureRule = featureRules.find((r) => r.projectId === selectedProjectId) ?? null;
 
   const defaultWorkAccountId =
-    accounts.find((a) => a.id === "fineres-work")?.id ?? accounts[0]?.id ?? "fineres-work";
+    accounts.find((a) => a.id === "fineres-work" || a.id === "jira-work")?.id ??
+    accounts[0]?.id ??
+    "jira-work";
 
   const [fpAccountId, setFpAccountId] = useState(
     boundFeatureProfile?.accountId ?? defaultWorkAccountId,
@@ -1016,7 +1022,11 @@ export function FineFeatureConfigTab({
 
   const wlStatus = overview?.worklog;
   const [wlEnabled, setWlEnabled] = useState(wlStatus?.config.enabled ?? true);
-  const [wlAccountId, setWlAccountId] = useState(wlStatus?.config.accountId ?? "fineres-work");
+  const [wlAccountId, setWlAccountId] = useState(
+    wlStatus?.config.accountId && accounts.some((a) => a.id === wlStatus.config.accountId)
+      ? wlStatus.config.accountId
+      : defaultWorkAccountId,
+  );
   const [wlTime, setWlTime] = useState(
     `${String(wlStatus?.config.hour ?? 17).padStart(2, "0")}:${String(wlStatus?.config.minute ?? 30).padStart(2, "0")}`,
   );

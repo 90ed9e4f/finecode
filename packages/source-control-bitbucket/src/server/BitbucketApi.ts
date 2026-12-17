@@ -33,6 +33,15 @@ import {
   normalizeBitbucketPullRequestRecord,
   type NormalizedBitbucketPullRequestRecord,
 } from "./bitbucketPullRequests.ts";
+import {
+  dcRepoApiPath,
+  decodeDcDefaultBranchJson,
+  decodeDcPullRequestPageJson,
+  decodeDcPullRequestRecordJson,
+  decodeDcRepositoryCloneUrlsJson,
+  normalizeDcBaseUrl,
+  normalizeDcProjectKey,
+} from "./bitbucketDataCenter.ts";
 import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
 import * as SourceControlProvider from "@t3tools/source-control-core/server/SourceControlProvider";
 import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
@@ -52,18 +61,34 @@ const BitbucketApiEnvConfig = Config.all({
   baseUrl: Config.String("T3CODE_BITBUCKET_API_BASE_URL").pipe(
     Config.withDefault(DEFAULT_API_BASE_URL),
   ),
+  dcBaseUrl: Config.String("T3CODE_BITBUCKET_DC_URL").pipe(Config.option),
   accessToken: Config.String("T3CODE_BITBUCKET_ACCESS_TOKEN").pipe(Config.option),
+  username: Config.String("T3CODE_BITBUCKET_USERNAME").pipe(Config.option),
   email: Config.String("T3CODE_BITBUCKET_EMAIL").pipe(Config.option),
   apiToken: Config.String("T3CODE_BITBUCKET_API_TOKEN").pipe(Config.option),
+  cookie: Config.String("T3CODE_BITBUCKET_COOKIE").pipe(Config.option),
 });
 
-// Server and Data Center use a different API; a custom Cloud endpoint must be explicit.
-export const BitbucketServesHost = Config.String("T3CODE_BITBUCKET_API_BASE_URL").pipe(
-  Config.option,
-  Config.map(
-    (baseUrl) => (host: string) =>
-      Option.isSome(baseUrl) || host === "bitbucket.org" || host.endsWith(".bitbucket.org"),
-  ),
+// Server and Data Center use a different API; a custom Cloud or DC endpoint must be explicit.
+export const BitbucketServesHost = Config.all({
+  baseUrl: Config.String("T3CODE_BITBUCKET_API_BASE_URL").pipe(Config.option),
+  dcBaseUrl: Config.String("T3CODE_BITBUCKET_DC_URL").pipe(Config.option),
+}).pipe(
+  Config.map(({ baseUrl, dcBaseUrl }) => {
+    const dcHost = Option.flatMap(dcBaseUrl, (value) => {
+      const normalized = normalizeDcBaseUrl(value);
+      return normalized ? Option.some(new URL(normalized).hostname.toLowerCase()) : Option.none();
+    });
+    return (host: string) => {
+      const normalizedHost = host.toLowerCase();
+      return (
+        Option.isSome(baseUrl) ||
+        normalizedHost === "bitbucket.org" ||
+        normalizedHost.endsWith(".bitbucket.org") ||
+        (Option.isSome(dcHost) && normalizedHost === dcHost.value)
+      );
+    };
+  }),
 );
 
 const BitbucketApiOperation = Schema.Literals([
@@ -345,6 +370,15 @@ export class BitbucketApi extends Context.Service<
   BitbucketApi,
   {
     readonly probeAuth: Effect.Effect<SourceControlProviderAuth, never>;
+    readonly servesHost?: (host: string) => boolean;
+    readonly getDataCenterBaseUrl: Effect.Effect<string | null, never>;
+    readonly requestDataCenter: (input: {
+      readonly baseUrl: string;
+      readonly method: "GET" | "POST" | "PUT" | "DELETE";
+      readonly path: string;
+      readonly body?: string;
+      readonly maxBytes?: number;
+    }) => Effect.Effect<{ readonly body: string; readonly truncated: boolean }, BitbucketApiError>;
 
     readonly request: (input: {
       readonly method: "GET" | "POST" | "PUT" | "DELETE";
@@ -446,6 +480,11 @@ function parseBitbucketRepositorySlug(value: string): BitbucketRepositoryLocator
   const normalized = value.trim().replace(/\.git$/u, "");
   const parts = normalized.split("/").filter((part) => part.length > 0);
   if (parts.length < 2) return null;
+  if (parts[0]?.toLowerCase() === "scm" && parts.length >= 3) {
+    const workspace = parts[1];
+    const repoSlug = parts[2];
+    return workspace && repoSlug ? { workspace, repoSlug } : null;
+  }
   const workspace = parts.at(-2);
   const repoSlug = parts.at(-1);
   return workspace && repoSlug ? { workspace, repoSlug } : null;
@@ -550,21 +589,30 @@ function repositoryOwnerName(repositoryName: string): string {
 
 type BitbucketCredential =
   | { readonly kind: "access-token"; readonly accessToken: string }
-  | { readonly kind: "api-token"; readonly email: string; readonly apiToken: string };
+  | { readonly kind: "api-token"; readonly email: string; readonly apiToken: string }
+  | { readonly kind: "cookie"; readonly cookie: string };
 
 /** Invalid header values can throw errors containing credentials; treat them as unset. */
 const HEADER_SAFE = /^[\x21-\x7e]+$/u;
+const COOKIE_HEADER_SAFE = /^[\x20-\x7e]+$/u;
 
 function credentialFrom(input: {
   readonly accessToken: string;
+  readonly username: string;
   readonly email: string;
   readonly apiToken: string;
+  readonly cookie: string;
 }): BitbucketCredential | null {
   if (HEADER_SAFE.test(input.accessToken)) {
     return { kind: "access-token", accessToken: input.accessToken };
   }
-  if (HEADER_SAFE.test(input.email) && HEADER_SAFE.test(input.apiToken)) {
-    return { kind: "api-token", email: input.email, apiToken: input.apiToken };
+  const basicUser = input.username || input.email;
+  if (HEADER_SAFE.test(basicUser) && HEADER_SAFE.test(input.apiToken)) {
+    return { kind: "api-token", email: basicUser, apiToken: input.apiToken };
+  }
+  const trimmedCookie = input.cookie.trim();
+  if (trimmedCookie.length > 0 && COOKIE_HEADER_SAFE.test(trimmedCookie)) {
+    return { kind: "cookie", cookie: trimmedCookie };
   }
   return null;
 }
@@ -578,31 +626,53 @@ const resolveCredential = Effect.fn("BitbucketApi.resolveCredential")(function* 
   const apiToken = HEADER_SAFE.test(accessToken)
     ? ""
     : yield* requireSettingsSecretLiteral(settings.apiToken, secretProviders);
+  const cookie =
+    HEADER_SAFE.test(accessToken) || HEADER_SAFE.test(apiToken)
+      ? ""
+      : yield* requireSettingsSecretLiteral(settings.cookie, secretProviders);
   return (
-    credentialFrom({ accessToken, email: settings.email, apiToken }) ??
+    credentialFrom({
+      accessToken,
+      username: settings.username,
+      email: settings.email,
+      apiToken,
+      cookie,
+    }) ??
     credentialFrom({
       accessToken: Option.getOrElse(env.accessToken, () => ""),
+      username: Option.getOrElse(env.username, () => ""),
       email: Option.getOrElse(env.email, () => ""),
       apiToken: Option.getOrElse(env.apiToken, () => ""),
+      cookie: Option.getOrElse(env.cookie, () => ""),
     })
   );
 });
 
-function authFromCredential(credential: BitbucketCredential | null): SourceControlProviderAuth {
+function authFromCredential(
+  credential: BitbucketCredential | null,
+  hostName = "bitbucket.org",
+): SourceControlProviderAuth {
   if (credential?.kind === "access-token") {
     return {
       status: "unknown",
       account: Option.none(),
-      host: Option.some("bitbucket.org"),
+      host: Option.some(hostName),
       detail: Option.some("An access token is configured."),
     };
   }
-
+  if (credential?.kind === "cookie") {
+    return {
+      status: "unknown",
+      account: Option.none(),
+      host: Option.some(hostName),
+      detail: Option.some("A session cookie is configured."),
+    };
+  }
   if (credential?.kind === "api-token") {
     return {
       status: "unknown",
       account: Option.some(credential.email),
-      host: Option.some("bitbucket.org"),
+      host: Option.some(hostName),
       detail: Option.some("An API token is configured."),
     };
   }
@@ -610,7 +680,7 @@ function authFromCredential(credential: BitbucketCredential | null): SourceContr
   return {
     status: "unauthenticated",
     account: Option.none(),
-    host: Option.some("bitbucket.org"),
+    host: Option.some(hostName),
     detail: Option.some(
       "Add a Bitbucket token in Settings → Source control & issues, or set the T3CODE_BITBUCKET_* environment variables on the server.",
     ),
@@ -668,14 +738,40 @@ export const make = Effect.gen(function* () {
     host: "bitbucket.org",
   };
 
-  const servesHost = yield* BitbucketServesHost;
+  const envServesHost = yield* BitbucketServesHost;
+  let cachedDcBaseUrl: string | null = Option.match(config.dcBaseUrl, {
+    onNone: () => null,
+    onSome: (value) => normalizeDcBaseUrl(value),
+  });
+  const initialSettings = yield* host.settings.get.pipe(
+    Effect.map((settings) =>
+      readSourceControlHostSettings(
+        BitbucketClient.settings,
+        settings.sourceControlHosts[BitbucketClient.definition.kind],
+      ),
+    ),
+    Effect.orElseSucceed(() => readSourceControlHostSettings(BitbucketClient.settings, {})),
+  );
+  const initialServerUrl = normalizeDcBaseUrl(initialSettings.serverUrl);
+  if (initialServerUrl !== null) {
+    cachedDcBaseUrl = initialServerUrl;
+  }
+
+  const servesHost = (hostname: string): boolean => {
+    if (envServesHost(hostname)) return true;
+    if (cachedDcBaseUrl !== null) {
+      const dcHost = URL.parse(cachedDcBaseUrl)?.hostname.toLowerCase();
+      if (dcHost && hostname.toLowerCase() === dcHost) return true;
+    }
+    return false;
+  };
 
   const servesProvider = (provider: SourceControlProviderInfo | null) =>
     provider?.kind === "bitbucket" && servesHost(URL.parse(provider.baseUrl)?.hostname ?? "");
 
   const apiUrl = (path: string) => `${config.baseUrl.replace(/\/+$/u, "")}${path}`;
 
-  const currentCredential = host.settings.getWithSecrets(BitbucketClient.definition.kind).pipe(
+  const readSettingsSnapshot = host.settings.getWithSecrets(BitbucketClient.definition.kind).pipe(
     Effect.map((settings) => ({
       bitbucket: readSourceControlHostSettings(
         BitbucketClient.settings,
@@ -683,6 +779,16 @@ export const make = Effect.gen(function* () {
       ),
       secretProviders: settings.secretProviders,
     })),
+    Effect.tap(({ bitbucket }) =>
+      Effect.sync(() => {
+        const fromSettings = normalizeDcBaseUrl(bitbucket.serverUrl);
+        const fromEnv = Option.match(config.dcBaseUrl, {
+          onNone: () => null,
+          onSome: (value) => normalizeDcBaseUrl(value),
+        });
+        cachedDcBaseUrl = fromSettings ?? fromEnv;
+      }),
+    ),
     Effect.catch((error) =>
       // No cause: a settings decode error can quote a hand-edited token.
       Effect.logWarning("failed to read Bitbucket credentials from settings", {
@@ -694,6 +800,20 @@ export const make = Effect.gen(function* () {
         }),
       ),
     ),
+  );
+
+  const getDataCenterBaseUrl = readSettingsSnapshot.pipe(
+    Effect.map(({ bitbucket }) => {
+      const fromSettings = normalizeDcBaseUrl(bitbucket.serverUrl);
+      if (fromSettings !== null) return fromSettings;
+      return Option.match(config.dcBaseUrl, {
+        onNone: () => null,
+        onSome: (value) => normalizeDcBaseUrl(value),
+      });
+    }),
+  );
+
+  const currentCredential = readSettingsSnapshot.pipe(
     Effect.flatMap(({ bitbucket, secretProviders }) =>
       resolveCredential(bitbucket, secretProviders, config),
     ),
@@ -706,7 +826,9 @@ export const make = Effect.gen(function* () {
           ? request
           : credential.kind === "access-token"
             ? request.pipe(HttpClientRequest.bearerToken(credential.accessToken))
-            : request.pipe(HttpClientRequest.basicAuth(credential.email, credential.apiToken)),
+            : credential.kind === "cookie"
+              ? request.pipe(HttpClientRequest.setHeader("Cookie", credential.cookie))
+              : request.pipe(HttpClientRequest.basicAuth(credential.email, credential.apiToken)),
       ),
     );
 
@@ -942,35 +1064,32 @@ export const make = Effect.gen(function* () {
     });
   });
 
-  const apiOrigin = originOf(config.baseUrl);
-
-  const trustedUrl = (value: string): string | null => {
-    if (!/^https?:\/\//u.test(value)) return apiUrl(value);
-    const origin = originOf(value);
-    return origin !== null && origin === apiOrigin ? value : null;
-  };
-
-  /** Redirects forward auth headers; restrict them to the configured Bitbucket. */
-  const send = (input: {
+  const sendToOrigin = (input: {
+    readonly allowedOrigin: string | null;
+    readonly baseUrl: string;
     readonly method: "GET" | "POST" | "PUT" | "DELETE";
     readonly url: string;
     readonly body?: string;
     readonly redirects: number;
   }): Effect.Effect<HttpClientResponse.HttpClientResponse, BitbucketApiError> => {
-    const url = trustedUrl(input.url);
-    if (url === null) {
+    const resolvedUrl = !/^https?:\/\//u.test(input.url)
+      ? `${input.baseUrl.replace(/\/+$/u, "")}${input.url}`
+      : originOf(input.url) !== null && originOf(input.url) === input.allowedOrigin
+        ? input.url
+        : null;
+    if (resolvedUrl === null) {
       return Effect.fail(
         new BitbucketUntrustedUrlError({ host: originOf(input.url) ?? "an unreadable url" }),
       );
     }
     const base =
       input.method === "GET"
-        ? HttpClientRequest.get(url)
+        ? HttpClientRequest.get(resolvedUrl)
         : input.method === "POST"
-          ? HttpClientRequest.post(url)
+          ? HttpClientRequest.post(resolvedUrl)
           : input.method === "DELETE"
-            ? HttpClientRequest.make("DELETE")(url)
-            : HttpClientRequest.put(url);
+            ? HttpClientRequest.make("DELETE")(resolvedUrl)
+            : HttpClientRequest.put(resolvedUrl);
     // Diff endpoints return patches, not JSON.
     const withBody =
       input.body === undefined
@@ -995,9 +1114,9 @@ export const make = Effect.gen(function* () {
           location !== undefined &&
           input.redirects < MAX_REDIRECTS
         ) {
-          return send({
+          return sendToOrigin({
             ...input,
-            url: new URL(location, url).toString(),
+            url: new URL(location, resolvedUrl).toString(),
             redirects: input.redirects + 1,
           });
         }
@@ -1006,10 +1125,23 @@ export const make = Effect.gen(function* () {
     );
   };
 
-  const request: BitbucketApi["Service"]["request"] = (input) =>
+  const requestWithOrigin = (input: {
+    readonly baseUrl: string;
+    readonly method: "GET" | "POST" | "PUT" | "DELETE";
+    readonly url: string;
+    readonly body?: string;
+    readonly maxBytes?: number;
+  }) =>
     throttled(
       input.method,
-      send({ ...input, redirects: 0 }).pipe(
+      sendToOrigin({
+        allowedOrigin: originOf(input.baseUrl),
+        baseUrl: input.baseUrl,
+        method: input.method,
+        url: input.url,
+        ...(input.body === undefined ? {} : { body: input.body }),
+        redirects: 0,
+      }).pipe(
         Effect.flatMap((response) =>
           HttpClientResponse.matchStatus({
             // Read through the body stream rather than `text`, so an oversized diff is stopped as
@@ -1044,27 +1176,78 @@ export const make = Effect.gen(function* () {
       ),
     );
 
+  const request: BitbucketApi["Service"]["request"] = (input) =>
+    requestWithOrigin({ ...input, baseUrl: config.baseUrl });
+
+  const requestDataCenter: BitbucketApi["Service"]["requestDataCenter"] = (input) =>
+    requestWithOrigin({
+      baseUrl: input.baseUrl,
+      method: input.method,
+      url: input.path,
+      ...(input.body === undefined ? {} : { body: input.body }),
+      ...(input.maxBytes === undefined ? {} : { maxBytes: input.maxBytes }),
+    });
+
+  const dcStateParam = (state: "open" | "closed" | "merged" | "all"): string => {
+    switch (state) {
+      case "open":
+        return "OPEN";
+      case "closed":
+        return "DECLINED";
+      case "merged":
+        return "MERGED";
+      case "all":
+        return "ALL";
+    }
+  };
+
   return BitbucketApi.of({
+    servesHost,
+    getDataCenterBaseUrl,
+    requestDataCenter,
     request,
     // Bitbucket answers anonymous /user with 401, so without a credential there is nothing to ask.
-    probeAuth: currentCredential.pipe(
-      Effect.flatMap((credential) =>
-        credential === null
-          ? Effect.succeed(authFromCredential(null))
-          : executeJson(
-              "probeAuth",
-              HttpClientRequest.get(apiUrl("/user")),
-              BitbucketUserSchema,
-            ).pipe(
-              Effect.map((user) => ({
-                status: "authenticated" as const,
-                account: nonEmpty(user.username ?? user.display_name ?? user.account_id),
-                host: Option.some("bitbucket.org"),
-                detail: Option.none<string>(),
-              })),
-              Effect.catch(() => currentCredential.pipe(Effect.map(authFromCredential))),
-            ),
-      ),
+    probeAuth: Effect.gen(function* () {
+      const dcBaseUrl = yield* getDataCenterBaseUrl;
+      const hostName = dcBaseUrl
+        ? (URL.parse(dcBaseUrl)?.hostname ?? "bitbucket.org")
+        : "bitbucket.org";
+      const credential = yield* currentCredential;
+      if (credential === null) return authFromCredential(null, hostName);
+      if (dcBaseUrl !== null) {
+        return yield* requestDataCenter({
+          baseUrl: dcBaseUrl,
+          method: "GET",
+          path: "/plugins/servlet/applinks/whoami",
+        }).pipe(
+          Effect.map((response) => {
+            const whoami = response.body.trim();
+            return whoami.length > 0
+              ? {
+                  status: "authenticated" as const,
+                  account: Option.some(whoami),
+                  host: Option.some(hostName),
+                  detail: Option.none<string>(),
+                }
+              : authFromCredential(credential, hostName);
+          }),
+          Effect.orElseSucceed(() => authFromCredential(credential, hostName)),
+        );
+      }
+      return yield* executeJson(
+        "probeAuth",
+        HttpClientRequest.get(apiUrl("/user")),
+        BitbucketUserSchema,
+      ).pipe(
+        Effect.map((user) => ({
+          status: "authenticated" as const,
+          account: nonEmpty(user.username ?? user.display_name ?? user.account_id),
+          host: Option.some("bitbucket.org"),
+          detail: Option.none<string>(),
+        })),
+        Effect.orElseSucceed(() => authFromCredential(credential, "bitbucket.org")),
+      );
+    }).pipe(
       Effect.catchTags({
         SettingsSecretUnresolvedError: (error) =>
           Effect.succeed<SourceControlProviderAuth>({
@@ -1075,39 +1258,89 @@ export const make = Effect.gen(function* () {
           }),
       }),
     ),
-    listPullRequests: Effect.fn("BitbucketApi.listPullRequests")(function (input) {
-      return resolveRepository(input).pipe(
-        Effect.flatMap((repository) => {
-          const states = toBitbucketStates(input.state);
-          const query: Record<string, string | ReadonlyArray<string>> = {
-            pagelen: String(Math.max(1, Math.min(input.limit ?? 20, 50))),
-            sort: "-updated_on",
-            q: bitbucketQueryString([
-              `source.branch.name = "${SourceControlProvider.sourceBranch(input).replaceAll('"', '\\"')}"`,
-              bitbucketStateFilter(states),
-            ]),
-            state: states,
-          };
-
-          return executeJson(
-            "listPullRequests",
-            HttpClientRequest.get(
-              apiUrl(
-                `/repositories/${encodeURIComponent(repository.workspace)}/${encodeURIComponent(repository.repoSlug)}/pullrequests`,
-              ),
-              { urlParams: query },
-            ),
-            BitbucketPullRequestListSchema,
-          );
-        }),
-        Effect.map((list) => list.values.map(normalizeBitbucketPullRequestRecord)),
+    listPullRequests: Effect.fn("BitbucketApi.listPullRequests")(function* (input) {
+      const repository = yield* resolveRepository(input);
+      const dcBaseUrl = yield* getDataCenterBaseUrl;
+      if (dcBaseUrl !== null) {
+        const branch = SourceControlProvider.sourceBranch(input);
+        const path = `${dcRepoApiPath({
+          projectKey: repository.workspace,
+          repoSlug: repository.repoSlug,
+        })}/pull-requests?state=${encodeURIComponent(dcStateParam(input.state))}&limit=${Math.max(1, Math.min(input.limit ?? 20, 100))}`;
+        const response = yield* requestDataCenter({ baseUrl: dcBaseUrl, method: "GET", path });
+        const decoded = decodeDcPullRequestPageJson(response.body, dcBaseUrl);
+        if (decoded._tag === "Failure") {
+          return yield* new BitbucketResponseDecodeError({
+            operation: "listPullRequests",
+            status: 200,
+            cause: decoded.failure,
+          });
+        }
+        return decoded.success.records.filter((record) => record.headRefName === branch);
+      }
+      const states = toBitbucketStates(input.state);
+      const query: Record<string, string | ReadonlyArray<string>> = {
+        pagelen: String(Math.max(1, Math.min(input.limit ?? 20, 50))),
+        sort: "-updated_on",
+        q: bitbucketQueryString([
+          `source.branch.name = "${SourceControlProvider.sourceBranch(input).replaceAll('"', '\\"')}"`,
+          bitbucketStateFilter(states),
+        ]),
+        state: states,
+      };
+      const list = yield* executeJson(
+        "listPullRequests",
+        HttpClientRequest.get(
+          apiUrl(
+            `/repositories/${encodeURIComponent(repository.workspace)}/${encodeURIComponent(repository.repoSlug)}/pullrequests`,
+          ),
+          { urlParams: query },
+        ),
+        BitbucketPullRequestListSchema,
       );
+      return list.values.map(normalizeBitbucketPullRequestRecord);
     }),
-    getPullRequest: Effect.fn("BitbucketApi.getPullRequest")(function (input) {
-      return getRawPullRequest(input).pipe(Effect.map(normalizeBitbucketPullRequestRecord));
+    getPullRequest: Effect.fn("BitbucketApi.getPullRequest")(function* (input) {
+      const dcBaseUrl = yield* getDataCenterBaseUrl;
+      if (dcBaseUrl !== null) {
+        const repository = yield* resolveRepository(input);
+        const path = `${dcRepoApiPath({
+          projectKey: repository.workspace,
+          repoSlug: repository.repoSlug,
+        })}/pull-requests/${encodeURIComponent(normalizeChangeRequestId(input.reference))}`;
+        const response = yield* requestDataCenter({ baseUrl: dcBaseUrl, method: "GET", path });
+        const decoded = decodeDcPullRequestRecordJson(response.body, dcBaseUrl);
+        if (decoded._tag === "Failure") {
+          return yield* new BitbucketResponseDecodeError({
+            operation: "getPullRequest",
+            status: 200,
+            cause: decoded.failure,
+          });
+        }
+        return decoded.success;
+      }
+      const raw = yield* getRawPullRequest(input);
+      return normalizeBitbucketPullRequestRecord(raw);
     }),
     getRepositoryCloneUrls: Effect.fn("BitbucketApi.getRepositoryCloneUrls")(function* (input) {
       const locator = yield* resolveRepository(input);
+      const dcBaseUrl = yield* getDataCenterBaseUrl;
+      if (dcBaseUrl !== null) {
+        const response = yield* requestDataCenter({
+          baseUrl: dcBaseUrl,
+          method: "GET",
+          path: dcRepoApiPath({ projectKey: locator.workspace, repoSlug: locator.repoSlug }),
+        });
+        const decoded = decodeDcRepositoryCloneUrlsJson(response.body);
+        if (decoded._tag === "Failure") {
+          return yield* new BitbucketResponseDecodeError({
+            operation: "getRepository",
+            status: 200,
+            cause: decoded.failure,
+          });
+        }
+        return decoded.success;
+      }
       return yield* getRepositoryFromLocator(locator).pipe(
         Effect.mapError((error) => {
           if (error._tag !== "BitbucketResponseError" || error.status !== 404) return error;
@@ -1154,6 +1387,49 @@ export const make = Effect.gen(function* () {
             }),
         ),
       );
+      const dcBaseUrl = yield* getDataCenterBaseUrl;
+      if (dcBaseUrl !== null) {
+        const sourceOwner = sourceWorkspace(input) ?? repository.workspace;
+        const sourceSlug = input.source?.repository ?? repository.repoSlug;
+        const targetProjectKey = normalizeDcProjectKey(repository.workspace);
+        const sourceProjectKey = normalizeDcProjectKey(sourceOwner);
+        const targetBranch = input.target?.refName ?? input.baseBranch;
+        const sourceBranch = SourceControlProvider.sourceBranch(input);
+        const dcBody = {
+          title: input.title,
+          description,
+          fromRef: {
+            id: sourceBranch.startsWith("refs/heads/")
+              ? sourceBranch
+              : `refs/heads/${sourceBranch}`,
+            repository: {
+              slug: sourceSlug,
+              project: { key: sourceProjectKey },
+            },
+          },
+          toRef: {
+            id: targetBranch.startsWith("refs/heads/")
+              ? targetBranch
+              : `refs/heads/${targetBranch}`,
+            repository: {
+              slug: repository.repoSlug,
+              project: { key: targetProjectKey },
+            },
+          },
+          reviewers: [],
+        };
+        yield* requestDataCenter({
+          baseUrl: dcBaseUrl,
+          method: "POST",
+          path: `${dcRepoApiPath({
+            projectKey: repository.workspace,
+            repoSlug: repository.repoSlug,
+          })}/pull-requests`,
+          // @effect-diagnostics-next-line globalJsonInEffect:off
+          body: JSON.stringify(dcBody),
+        });
+        return;
+      }
       const sourceOwner = sourceWorkspace(input);
       const body = {
         title: input.title,
@@ -1187,23 +1463,32 @@ export const make = Effect.gen(function* () {
         BitbucketPullRequestSchema,
       );
     }),
-    getDefaultBranch: Effect.fn("BitbucketApi.getDefaultBranch")(function (input) {
-      return resolveRepository(input).pipe(
-        Effect.flatMap((locator) =>
-          Effect.all(
-            {
-              repository: getRepositoryFromLocator(locator),
-              branchingModel: getBranchingModelFromLocator(locator).pipe(
-                Effect.orElseSucceed(
-                  (): typeof RawBitbucketBranchingModelSchema.Type | null => null,
-                ),
-              ),
-            },
-            { concurrency: "unbounded" },
+    getDefaultBranch: Effect.fn("BitbucketApi.getDefaultBranch")(function* (input) {
+      const locator = yield* resolveRepository(input);
+      const dcBaseUrl = yield* getDataCenterBaseUrl;
+      if (dcBaseUrl !== null) {
+        return yield* requestDataCenter({
+          baseUrl: dcBaseUrl,
+          method: "GET",
+          path: `${dcRepoApiPath({ projectKey: locator.workspace, repoSlug: locator.repoSlug })}/branches/default`,
+        }).pipe(
+          Effect.map((response) => {
+            const decoded = decodeDcDefaultBranchJson(response.body);
+            return decoded._tag === "Success" ? decoded.success : null;
+          }),
+          Effect.orElseSucceed(() => null),
+        );
+      }
+      const res = yield* Effect.all(
+        {
+          repository: getRepositoryFromLocator(locator),
+          branchingModel: getBranchingModelFromLocator(locator).pipe(
+            Effect.orElseSucceed((): typeof RawBitbucketBranchingModelSchema.Type | null => null),
           ),
-        ),
-        Effect.map(defaultChangeRequestTargetBranch),
+        },
+        { concurrency: "unbounded" },
       );
+      return defaultChangeRequestTargetBranch(res);
     }),
     checkoutPullRequest: Effect.fn("BitbucketApi.checkoutPullRequest")(
       function* (input) {

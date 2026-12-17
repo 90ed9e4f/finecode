@@ -94,6 +94,7 @@ import {
   SquarePenIcon,
   TextSearchIcon,
   UserPlusIcon,
+  DatabaseIcon,
   WorkflowIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
@@ -2158,6 +2159,50 @@ function OpenCommandPaletteDialog(props: {
     icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/daily-workflows" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:finecode-self-iteration",
+    searchTerms: [
+      "self iteration",
+      "self-iteration",
+      "evolution",
+      "habit",
+      "proposals",
+      "自我迭代",
+      "习惯归纳",
+      "提案",
+    ],
+    title: gt`Open self-iteration`,
+    icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/daily-workflows", search: { view: "self-iteration" } });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:finecode-crm-bi",
+    searchTerms: [
+      "crmbi",
+      "crm-bi",
+      "finebi",
+      "bi",
+      "connector",
+      "report directory",
+      "dataset",
+      "报表目录",
+      "数据目录",
+      "连接器",
+      "考勤",
+      "出差",
+    ],
+    title: gt`Open CRM-BI connector`,
+    icon: <DatabaseIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/crm-bi" });
     },
   });
 

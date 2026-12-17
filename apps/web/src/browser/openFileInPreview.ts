@@ -17,6 +17,7 @@ import { AsyncResult } from "effect/reactivity";
 
 import { resolveAssetUrl } from "~/assets/assetUrls";
 import { isPreviewAvailableFor, previewRuntimeFor } from "~/browser/previewRuntime";
+import { readLocalApi } from "~/localApi";
 import {
   applyPreviewServerSnapshot,
   readThreadPreviewState,
@@ -110,6 +111,88 @@ export async function openUrlInPreview<E>(input: {
   });
 }
 
+async function resolveBrowserPreviewFileAssetUrl<AssetError>(input: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId?: ScopedThreadRef["threadId"] | undefined;
+  readonly draft?: boolean | undefined;
+  readonly filePath: string;
+  readonly workspaceRoot: string | undefined;
+  readonly httpBaseUrl: string;
+  readonly createAssetUrl: (input: {
+    readonly environmentId: EnvironmentId;
+    readonly input: { readonly resource: AssetResource };
+  }) => Promise<AtomCommandResult<AssetCreateUrlResult, AssetError>>;
+}): Promise<AtomCommandResult<string, AssetError>> {
+  const workspaceRelativePath = mediaFileReference(
+    input.filePath,
+    input.workspaceRoot,
+  ).relativePath;
+  const insideWorkspace = workspaceRelativePath !== undefined;
+  let resource: AssetResource;
+  if (input.draft || input.threadId === undefined) {
+    if (input.workspaceRoot === undefined) {
+      return AsyncResult.failure(
+        Cause.die(new Error("Workspace context is required to open this file.")),
+      );
+    }
+    resource = {
+      _tag: "draft-workspace-file",
+      cwd: input.workspaceRoot,
+      path: workspaceRelativePath ?? input.filePath,
+    };
+  } else {
+    resource = {
+      _tag: insideWorkspace ? "workspace-file" : "media-file",
+      threadId: input.threadId,
+      path: input.filePath,
+    };
+  }
+  const assetResult = await input.createAssetUrl({
+    environmentId: input.environmentId,
+    input: { resource },
+  });
+  if (assetResult._tag === "Failure") {
+    return AsyncResult.failure(assetResult.cause);
+  }
+  const assetUrl = resolveAssetUrl(input.httpBaseUrl, assetResult.value.relativeUrl);
+  if (assetUrl === null) {
+    return AsyncResult.failure(
+      Cause.die(new Error("The environment returned an invalid asset URL.")),
+    );
+  }
+  return AsyncResult.success(assetUrl);
+}
+
+export async function openFileInSystemBrowser<AssetError>(input: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId?: ScopedThreadRef["threadId"] | undefined;
+  readonly draft?: boolean | undefined;
+  readonly filePath: string;
+  readonly workspaceRoot: string | undefined;
+  readonly httpBaseUrl: string;
+  readonly createAssetUrl: (input: {
+    readonly environmentId: EnvironmentId;
+    readonly input: { readonly resource: AssetResource };
+  }) => Promise<AtomCommandResult<AssetCreateUrlResult, AssetError>>;
+}): Promise<AtomCommandResult<void, AssetError | Error>> {
+  const assetUrlResult = await resolveBrowserPreviewFileAssetUrl(input);
+  if (assetUrlResult._tag === "Failure") {
+    return AsyncResult.failure(assetUrlResult.cause);
+  }
+  const api = readLocalApi();
+  if (!api) {
+    return AsyncResult.failure(Cause.fail(new Error(m(msg("Link opening is unavailable.")))));
+  }
+  try {
+    await api.shell.openExternal(assetUrlResult.value);
+    return AsyncResult.success(undefined);
+  } catch (cause) {
+    return AsyncResult.failure(
+      Cause.fail(cause instanceof Error ? cause : new Error(m(msg("Unable to open link.")))),
+    );
+  }
+}
+
 export async function openFileInPreview<AssetError, PreviewError>(input: {
   readonly threadRef: ScopedThreadRef;
   readonly filePath: string;
@@ -136,30 +219,20 @@ export async function openFileInPreview<AssetError, PreviewError>(input: {
     );
   }
   const hostRef = rightPanelHostRef(input.threadRef);
-  const insideWorkspace =
-    mediaFileReference(input.filePath, input.workspaceRoot).relativePath !== undefined;
-  const assetResult = await input.createAssetUrl({
+  const assetUrlResult = await resolveBrowserPreviewFileAssetUrl({
     environmentId: input.threadRef.environmentId,
-    input: {
-      resource: {
-        _tag: insideWorkspace ? "workspace-file" : "media-file",
-        threadId: input.threadRef.threadId,
-        path: input.filePath,
-      },
-    },
+    threadId: input.threadRef.threadId,
+    filePath: input.filePath,
+    workspaceRoot: input.workspaceRoot,
+    httpBaseUrl: input.httpBaseUrl,
+    createAssetUrl: input.createAssetUrl,
   });
-  if (assetResult._tag === "Failure") {
-    return AsyncResult.failure(assetResult.cause);
-  }
-  const assetUrl = resolveAssetUrl(input.httpBaseUrl, assetResult.value.relativeUrl);
-  if (assetUrl === null) {
-    return AsyncResult.failure(
-      Cause.die(new Error("The environment returned an invalid asset URL.")),
-    );
+  if (assetUrlResult._tag === "Failure") {
+    return AsyncResult.failure(assetUrlResult.cause);
   }
   return openUrlInPreview({
     threadRef: hostRef,
-    url: assetUrl,
+    url: assetUrlResult.value,
     openPreview: input.openPreview,
   });
 }

@@ -16,6 +16,7 @@ export function isSidebarUtilityPage(pathname: string) {
     pathname === "/issues" ||
     pathname === "/workflows" ||
     pathname === "/daily-workflows" ||
+    pathname === "/crm-bi" ||
     pathname === "/skills"
   );
 }

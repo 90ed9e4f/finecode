@@ -1248,6 +1248,7 @@ export interface DesktopBridge {
   captureSsoCookies?: (input: {
     baseUrl: string;
     verifyPath?: string;
+    requiredCookieName?: string;
   }) => Promise<{ readonly cookie: string } | null>;
   openExternal: (url: string) => Promise<boolean>;
   /** Reads http(s) media in the main process, outside renderer CORS and CSP; null on network failure. */

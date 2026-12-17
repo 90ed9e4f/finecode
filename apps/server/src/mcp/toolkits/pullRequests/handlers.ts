@@ -29,6 +29,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
 import * as GitManager from "../../../git/GitManager.ts";
+import * as FinePrReviewService from "../../../finecode/FinePrReviewService.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
 import * as PullRequestWatchService from "../../../pullRequest/PullRequestWatchService.ts";
@@ -1318,6 +1319,21 @@ const make = Effect.gen(function* () {
         }
         const target = yield* resolveTarget({ url: created.url }, project);
         yield* linkToThread(thread, target);
+        const finePrReviewOpt = yield* Effect.serviceOption(
+          FinePrReviewService.FinePrReviewService,
+        );
+        if (Option.isSome(finePrReviewOpt)) {
+          yield* finePrReviewOpt.value.registerCreatedPullRequest({
+            url: target.url,
+            host: target.host,
+            repository: target.repository,
+            number: target.number,
+            sourceBranch: created.headBranch,
+            targetBranch: created.baseBranch,
+            projectId: project.id,
+            threadId: thread.id,
+          });
+        }
         const notes = [
           ...(hooksSkipped ? [PUSH_HOOKS_SKIPPED] : []),
           ...(created.labelsAdded === false ? [LABELS_NOT_ADDED] : []),

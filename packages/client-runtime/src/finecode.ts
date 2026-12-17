@@ -1,4 +1,12 @@
 import type {
+  FineCrmBiApiQueryInput,
+  FineCrmBiConfigUpdateInput,
+  FineCrmBiDashboardInspectInput,
+  FineCrmBiDatasetCatalogInput,
+  FineCrmBiDatasetPreviewInput,
+  FineCrmBiOverviewInput,
+  FineCrmBiProbeInput,
+  FineCrmBiReportCatalogInput,
   FineDailyWorkflowDetailInput,
   FineDailyWorkflowListInput,
   FineDockerStackActionInput,
@@ -51,6 +59,13 @@ import type {
   FinePluginVerifyBuildInput,
   FineProjectBuildConfigUpdateInput,
   FineProjectStatusInput,
+  FineSelfIterationApproveInput,
+  FineSelfIterationConfigUpdateInput,
+  FineSelfIterationMarkReadInput,
+  FineSelfIterationOverviewInput,
+  FineSelfIterationProposalDeleteInput,
+  FineSelfIterationProposalStatusUpdateInput,
+  FineSelfIterationScanInput,
   FineSkillAdoptInput,
   FineSkillDeleteInput,
   FineSkillDetailInput,
@@ -783,4 +798,179 @@ export const getFineDailyWorkflowDetail = (
     method: "POST",
     path: (urls) => urls.dailyWorkflowDetail(),
     run: ({ client, headers }) => client.dailyWorkflowDetail({ headers, payload }),
+  });
+
+export const getFineCrmBiOverview = (
+  prepared: PreparedConnection,
+  payload: FineCrmBiOverviewInput = {},
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    path: (urls) => urls.crmBiOverview(),
+    run: ({ client, headers }) => client.crmBiOverview({ headers, payload }),
+  });
+
+export const updateFineCrmBiConfig = (
+  prepared: PreparedConnection,
+  payload: FineCrmBiConfigUpdateInput,
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    path: (urls) => urls.crmBiUpdateConfig(),
+    run: ({ client, headers }) => client.crmBiUpdateConfig({ headers, payload }),
+  });
+
+export const probeFineCrmBiConnection = (
+  prepared: PreparedConnection,
+  payload: FineCrmBiProbeInput = {},
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 30_000,
+    path: (urls) => urls.crmBiProbe(),
+    run: ({ client, headers }) => client.crmBiProbe({ headers, payload }),
+  });
+
+export const listFineCrmBiReports = (
+  prepared: PreparedConnection,
+  payload: FineCrmBiReportCatalogInput = {},
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 30_000,
+    path: (urls) => urls.crmBiReportCatalog(),
+    run: ({ client, headers }) => client.crmBiReportCatalog({ headers, payload }),
+  });
+
+export const listFineCrmBiDatasets = (
+  prepared: PreparedConnection,
+  payload: FineCrmBiDatasetCatalogInput = {},
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 30_000,
+    path: (urls) => urls.crmBiDatasetCatalog(),
+    run: ({ client, headers }) => client.crmBiDatasetCatalog({ headers, payload }),
+  });
+
+export const inspectFineCrmBiDashboard = (
+  prepared: PreparedConnection,
+  payload: FineCrmBiDashboardInspectInput,
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 30_000,
+    path: (urls) => urls.crmBiInspectDashboard(),
+    run: ({ client, headers }) => client.crmBiInspectDashboard({ headers, payload }),
+  });
+
+export const previewFineCrmBiDataset = (
+  prepared: PreparedConnection,
+  payload: FineCrmBiDatasetPreviewInput,
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 30_000,
+    path: (urls) => urls.crmBiPreviewDataset(),
+    run: ({ client, headers }) => client.crmBiPreviewDataset({ headers, payload }),
+  });
+
+export const queryFineCrmBiApi = (prepared: PreparedConnection, payload: FineCrmBiApiQueryInput) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 30_000,
+    path: (urls) => urls.crmBiQueryApi(),
+    run: ({ client, headers }) => client.crmBiQueryApi({ headers, payload }),
+  });
+
+export const getFineSelfIterationOverview = (
+  prepared: PreparedConnection,
+  payload: FineSelfIterationOverviewInput = {},
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 15_000,
+    path: (urls) => urls.selfIterationOverview(),
+    run: ({ client, headers }) => client.selfIterationOverview({ headers, payload }),
+  });
+
+export const updateFineSelfIterationConfig = (
+  prepared: PreparedConnection,
+  payload: FineSelfIterationConfigUpdateInput,
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 15_000,
+    path: (urls) => urls.selfIterationUpdateConfig(),
+    run: ({ client, headers }) => client.selfIterationUpdateConfig({ headers, payload }),
+  });
+
+export const scanFineSelfIterationNow = (
+  prepared: PreparedConnection,
+  payload: FineSelfIterationScanInput = {},
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 30_000,
+    path: (urls) => urls.selfIterationScanNow(),
+    run: ({ client, headers }) => client.selfIterationScanNow({ headers, payload }),
+  });
+
+export const approveFineSelfIterationProposal = (
+  prepared: PreparedConnection,
+  payload: FineSelfIterationApproveInput,
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 30_000,
+    path: (urls) => urls.selfIterationApproveProposal(),
+    run: ({ client, headers }) => client.selfIterationApproveProposal({ headers, payload }),
+  });
+
+export const updateFineSelfIterationProposalStatus = (
+  prepared: PreparedConnection,
+  payload: FineSelfIterationProposalStatusUpdateInput,
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 15_000,
+    path: (urls) => urls.selfIterationUpdateProposalStatus(),
+    run: ({ client, headers }) => client.selfIterationUpdateProposalStatus({ headers, payload }),
+  });
+
+export const deleteFineSelfIterationProposal = (
+  prepared: PreparedConnection,
+  payload: FineSelfIterationProposalDeleteInput,
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 15_000,
+    path: (urls) => urls.selfIterationDeleteProposal(),
+    run: ({ client, headers }) => client.selfIterationDeleteProposal({ headers, payload }),
+  });
+
+export const markFineSelfIterationRead = (
+  prepared: PreparedConnection,
+  payload: FineSelfIterationMarkReadInput,
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 15_000,
+    path: (urls) => urls.selfIterationMarkRead(),
+    run: ({ client, headers }) => client.selfIterationMarkRead({ headers, payload }),
   });
