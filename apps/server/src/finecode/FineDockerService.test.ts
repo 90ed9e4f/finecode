@@ -347,13 +347,13 @@ describe("FineDockerService", () => {
           assert.strictEqual(upgrade.versionBi, "7.0.2026.1201");
           assert.isNotNull(upgrade.backupDir);
 
-          const fanruanLogs = yield* docker.readDockerLogs(env, {
-            source: "fanruan",
+          const appLogs = yield* docker.readDockerLogs(env, {
+            source: "app",
             maxEntries: 10,
             packageFilter: "com.fr.plugin.demo",
           });
-          assert.strictEqual(fanruanLogs.entries.length, 1);
-          assert.isTrue(fanruanLogs.entries[0]!.stackTrace.includes("BoomException"));
+          assert.strictEqual(appLogs.entries.length, 1);
+          assert.isTrue(appLogs.entries[0]!.stackTrace.includes("BoomException"));
 
           const aiLogs = yield* docker.readDockerLogs(env, {
             source: "ai",

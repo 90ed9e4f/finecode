@@ -24,7 +24,7 @@ interface RecordedRegistration {
 }
 
 const ICON_BYTES = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-const HANDLER_PATH = "/home/alice/.local/share/com.fanruan.FineCode/open-url";
+const HANDLER_PATH = "/home/alice/.local/share/com.finecode.FineCode/open-url";
 const CURRENT_HANDLER = DesktopLinuxUrlHandler.renderAppImageUrlHandler({
   appImagePath: "/home/alice/Applications/FineCode.AppImage",
   executablePath: process.execPath,
@@ -38,7 +38,7 @@ const makeEnvironment = (path: Path.Path, overrides: Record<string, unknown> = {
     isPackaged: true,
     isDevelopment: false,
     displayName: "FineCode",
-    linuxDesktopEntryName: "com.fanruan.FineCode.desktop",
+    linuxDesktopEntryName: "com.finecode.FineCode.desktop",
     linuxApplicationsDir: "/home/alice/.local/share/applications",
     desktopLauncherPath: Option.none(),
     appImagePath: Option.some("/home/alice/Applications/FineCode.AppImage"),
@@ -233,7 +233,7 @@ describe("DesktopLinuxUrlHandler", () => {
         assert.equal(recorded.files.length, 1);
         assert.equal(
           recorded.files[0]?.path,
-          "/home/alice/.local/share/applications/com.fanruan.FineCode.desktop",
+          "/home/alice/.local/share/applications/com.finecode.FineCode.desktop",
         );
         assert.include(recorded.files[0]?.content, `Exec=${HANDLER_PATH} %U`);
         assert.include(recorded.files[0]?.content, "MimeType=x-scheme-handler/finecode;");
@@ -244,7 +244,7 @@ describe("DesktopLinuxUrlHandler", () => {
           },
           {
             command: "xdg-mime",
-            args: ["default", "com.fanruan.FineCode.desktop", "x-scheme-handler/finecode"],
+            args: ["default", "com.finecode.FineCode.desktop", "x-scheme-handler/finecode"],
           },
         ]);
       });
@@ -287,7 +287,7 @@ describe("DesktopLinuxUrlHandler", () => {
           displayName: "FineCode",
           execTarget: process.execPath,
           scheme: "finecode",
-          iconPath: "/home/alice/.local/share/icons/com.fanruan.FineCode.desktop.png",
+          iconPath: "/home/alice/.local/share/icons/com.finecode.FineCode.desktop.png",
         }),
       );
     });

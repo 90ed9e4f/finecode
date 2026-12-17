@@ -89,7 +89,7 @@ describe("DesktopPreReadyPlatform", () => {
     let iconInstalled = false;
     let handler: string | undefined;
     const iconSource = "/tmp/.mount_T3/resources/app.asar/apps/desktop/prod-resources/icon.png";
-    const iconPath = "/xdg/icons/com.fanruan.FineCode.desktop.png";
+    const iconPath = "/xdg/icons/com.finecode.FineCode.desktop.png";
     const iconBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
     readFileSyncMock.mockImplementation((path: string) => {
       if (path === iconSource) return iconBytes;
@@ -99,9 +99,9 @@ describe("DesktopPreReadyPlatform", () => {
       desktopName = name;
     });
     writeFileSyncMock.mockImplementation((path: string, contents: string | Buffer) => {
-      if (path === "/xdg/applications/com.fanruan.FineCode.desktop")
+      if (path === "/xdg/applications/com.finecode.FineCode.desktop")
         desktopEntry = String(contents);
-      if (path === "/xdg/com.fanruan.FineCode/open-url") handler = String(contents);
+      if (path === "/xdg/com.finecode.FineCode/open-url") handler = String(contents);
       if (path === iconPath) iconInstalled = Buffer.compare(Buffer.from(contents), iconBytes) === 0;
     });
 
@@ -126,15 +126,15 @@ describe("DesktopPreReadyPlatform", () => {
           ),
         );
         const identity = yield* Effect.promise(() => portalIdentity);
-        assert.equal(identity.desktopName, "com.fanruan.FineCode.desktop");
-        assert.include(identity.desktopEntry ?? "", "Exec=/xdg/com.fanruan.FineCode/open-url %U");
+        assert.equal(identity.desktopName, "com.finecode.FineCode.desktop");
+        assert.include(identity.desktopEntry ?? "", "Exec=/xdg/com.finecode.FineCode/open-url %U");
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
         assert.include(identity.handler ?? "", "T3CODE_HOME='/home/alice/.t3-desktop'");
         assert.include(identity.desktopEntry ?? "", "Name=FineCode");
         assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/finecode;");
         assert.include(
           identity.desktopEntry ?? "",
-          "Icon=/xdg/icons/com.fanruan.FineCode.desktop.png",
+          "Icon=/xdg/icons/com.finecode.FineCode.desktop.png",
         );
         assert.equal(
           copyFileSyncMock.mock.calls.length,
@@ -151,7 +151,7 @@ describe("DesktopPreReadyPlatform", () => {
     ({ relaunchedByUpdater, restored }) => {
       vi.stubEnv("VITE_DEV_SERVER_URL", "");
       getSwitchValueMock.mockReturnValue("");
-      const entryPath = "/xdg/applications/com.fanruan.FineCode.desktop";
+      const entryPath = "/xdg/applications/com.finecode.FineCode.desktop";
       const files = new Map([[entryPath, "Exec=/Applications/T3-Code-0.1.8-x86_64.AppImage %U\n"]]);
       readFileSyncMock.mockImplementation((path: string) => files.get(path) ?? "{}");
       writeFileSyncMock.mockImplementation((path: string, contents: string | Buffer) => {
@@ -179,7 +179,7 @@ describe("DesktopPreReadyPlatform", () => {
               : [],
           );
           assert.include(
-            files.get("/xdg/com.fanruan.FineCode/open-url"),
+            files.get("/xdg/com.finecode.FineCode/open-url"),
             "app='/Applications/T3-Code-x86_64.AppImage'",
           );
         }),

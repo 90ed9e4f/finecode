@@ -47,6 +47,7 @@ import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Duration from "effect/Duration";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { HttpClient, HttpClientRequest } from "effect/http";
@@ -611,7 +612,7 @@ const make = Effect.gen(function* () {
 
       if (!xmlAbsPath) {
         return {
-          isFanRuanPlugin: false,
+          isPluginProject: false,
           pluginXmlPath: null,
           pluginId: null,
           name: null,
@@ -628,7 +629,7 @@ const make = Effect.gen(function* () {
       const xmlContent = yield* fs.readFileString(xmlAbsPath);
       const parsed = parsePluginXml(xmlContent);
       return {
-        isFanRuanPlugin: true,
+        isPluginProject: true,
         pluginXmlPath: path.relative(workspaceRoot, xmlAbsPath) || "plugin.xml",
         pluginId: parsed.pluginId,
         name: parsed.name,
@@ -650,7 +651,7 @@ const make = Effect.gen(function* () {
   ): Effect.fn.Return<FineProjectStatusResult, FinePluginServiceError> {
     const workspaceRoot = yield* resolveProjectWorkspace(input.projectId, input.cwd);
     const manifest = yield* inspectWorkspace(workspaceRoot);
-    if (manifest.isFanRuanPlugin) {
+    if (manifest.isPluginProject) {
       yield* harness.mountWorkspace(workspaceRoot).pipe(Effect.ignore);
     }
     const envState = yield* resolveProjectEnvironments(input.projectId, {
@@ -1461,15 +1462,36 @@ const make = Effect.gen(function* () {
   ): Effect.fn.Return<string | null> {
     const trimmed = localWebrootPath.trim();
     if (!trimmed) return null;
-    const candidates = [
-      path.join(trimmed, "logs", "fanruan.log"),
-      path.join(trimmed, "..", "..", "logs", "fanruan.log"),
-      trimmed.endsWith(".log") ? trimmed : "",
-    ].filter((c) => c.length > 0);
+    if (trimmed.endsWith(".log")) {
+      return (yield* fs.exists(trimmed).pipe(Effect.orElseSucceed(() => false))) ? trimmed : null;
+    }
 
-    for (const candidate of candidates) {
-      if (yield* fs.exists(candidate).pipe(Effect.orElseSucceed(() => false))) {
-        return candidate;
+    const configuredFile = (yield* Config.String("FINECODE_HOST_LOG_FILENAME").pipe(
+      Config.withDefault(""),
+      Effect.orElseSucceed(() => ""),
+    )).trim();
+    const logDirs = [path.join(trimmed, "logs"), path.join(trimmed, "..", "..", "logs")];
+    const preferredNames = [configuredFile, "app.log"].filter((name): name is string =>
+      Boolean(name),
+    );
+
+    for (const dir of logDirs) {
+      for (const name of preferredNames) {
+        const candidate = path.join(dir, name);
+        if (yield* fs.exists(candidate).pipe(Effect.orElseSucceed(() => false))) {
+          return candidate;
+        }
+      }
+      const entries = yield* fs.readDirectory(dir).pipe(Effect.orElseSucceed(() => [] as string[]));
+      const fallback = entries.find(
+        (entry) =>
+          entry.endsWith(".log") &&
+          !entry.startsWith("gc") &&
+          !entry.startsWith("catalina") &&
+          !entry.startsWith("localhost"),
+      );
+      if (fallback) {
+        return path.join(dir, fallback);
       }
     }
     return null;
@@ -1990,7 +2012,7 @@ const make = Effect.gen(function* () {
       manifest.javaPackagePrefix ??
       manifest.pluginId ??
       "";
-    const source = input.source ?? "fanruan";
+    const source = input.source ?? "app";
 
     if (activeEnv?.mode === "docker") {
       return yield* dockerService
@@ -2007,7 +2029,7 @@ const make = Effect.gen(function* () {
       if (!logFile) {
         return {
           logPath: null,
-          source: "fanruan" as const,
+          source: "app" as const,
           packageFilter,
           entries: [],
         };
@@ -2016,7 +2038,7 @@ const make = Effect.gen(function* () {
       const statOpt = yield* fs.stat(logFile).pipe(Effect.option);
       const size = Option.isSome(statOpt) ? Number(statOpt.value.size) : 0;
       if (size <= 0) {
-        return { logPath: logFile, source: "fanruan" as const, packageFilter, entries: [] };
+        return { logPath: logFile, source: "app" as const, packageFilter, entries: [] };
       }
 
       const start = size > MAX_LOG_TAIL_BYTES ? size - MAX_LOG_TAIL_BYTES : 0;
@@ -2029,7 +2051,7 @@ const make = Effect.gen(function* () {
       ).pipe(Effect.orElseSucceed(() => Option.none<Uint8Array>()));
 
       if (Option.isNone(bytesOpt)) {
-        return { logPath: logFile, source: "fanruan" as const, packageFilter, entries: [] };
+        return { logPath: logFile, source: "app" as const, packageFilter, entries: [] };
       }
 
       let first = 0;
@@ -2042,7 +2064,7 @@ const make = Effect.gen(function* () {
 
       return {
         logPath: logFile,
-        source: "fanruan" as const,
+        source: "app" as const,
         packageFilter,
         entries: [...entries],
       };

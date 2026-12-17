@@ -49,7 +49,9 @@ import {
   callProjectStatus,
 } from "./finecodeClient";
 import {
-  buildFanRuanPluginBugJql,
+  buildPluginBugJql,
+  isBugJiraAccountId,
+  isWorkJiraAccountId,
   formatWorklogHoursCompact,
   parsePastedJiraSearchUrl,
 } from "./fineJiraHelpers";
@@ -474,12 +476,10 @@ export function FineJiraRulesTab({
   const projects = useProjects().filter((p) => p.environmentId === environmentId && !p.archivedAt);
   const accounts = overview?.accounts ?? [];
   const allRules = (overview?.rules ?? []).filter((rule) => {
-    const ruleKind =
-      rule.workflowKind ??
-      (rule.accountId === "fineres-work" || rule.accountId === "jira-work" ? "feature" : "bug");
+    const ruleKind = rule.workflowKind ?? (isWorkJiraAccountId(rule.accountId) ? "feature" : "bug");
     return ruleKind === "bug";
   });
-  const defaultAccount = accounts.find((a) => a.id === "fanruan-test") ?? accounts[0];
+  const defaultAccount = accounts.find((a) => isBugJiraAccountId(a.id)) ?? accounts[0];
 
   const [selectedProjectId, setSelectedProjectId] = useState<string>(
     initialProjectId ?? projects[0]?.id ?? "",
@@ -564,7 +564,7 @@ export function FineJiraRulesTab({
     });
     setBusy(null);
     const pluginId = outcome.ok ? outcome.value.manifest.pluginId : null;
-    const presetJql = buildFanRuanPluginBugJql(pluginId);
+    const presetJql = buildPluginBugJql(pluginId);
     setJql(presetJql);
     const testAccount = accounts.find((a) => a.authType === "basic") ?? accounts[0];
     if (testAccount) setAccountId(testAccount.id);
@@ -982,9 +982,7 @@ export function FineFeatureConfigTab({
   const accounts = overview?.accounts ?? [];
   const featureProfiles = overview?.featureProfiles ?? [];
   const featureRules = (overview?.rules ?? []).filter((rule) => {
-    const kind =
-      rule.workflowKind ??
-      (rule.accountId === "fineres-work" || rule.accountId === "jira-work" ? "feature" : "bug");
+    const kind = rule.workflowKind ?? (isWorkJiraAccountId(rule.accountId) ? "feature" : "bug");
     return kind === "feature";
   });
 
@@ -996,9 +994,7 @@ export function FineFeatureConfigTab({
   const boundFeatureRule = featureRules.find((r) => r.projectId === selectedProjectId) ?? null;
 
   const defaultWorkAccountId =
-    accounts.find((a) => a.id === "fineres-work" || a.id === "jira-work")?.id ??
-    accounts[0]?.id ??
-    "jira-work";
+    accounts.find((a) => isWorkJiraAccountId(a.id))?.id ?? accounts[0]?.id ?? "jira-work";
 
   const [fpAccountId, setFpAccountId] = useState(
     boundFeatureProfile?.accountId ?? defaultWorkAccountId,

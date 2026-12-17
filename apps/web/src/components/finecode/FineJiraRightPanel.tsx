@@ -1106,7 +1106,7 @@ export function FineJiraRightPanel({
   const bugRuleCount = (overview?.rules ?? []).filter(
     (rule) =>
       (rule.workflowKind ??
-        (rule.accountId === "fineres-work" || rule.accountId === "jira-work"
+        (rule.accountId === "jira-work" || rule.accountId.endsWith("-work")
           ? "feature"
           : "bug")) === "bug",
   ).length;

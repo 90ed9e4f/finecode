@@ -87,7 +87,7 @@ describe("fineJiraWorklogPlanner", () => {
   it("checks 17:30 workday schedule and deduplicates per local date", () => {
     const config = {
       enabled: true,
-      accountId: "fineres-work",
+      accountId: "jira-work",
       hour: 17,
       minute: 30,
       workdaysOnly: true,

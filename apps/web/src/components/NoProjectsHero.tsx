@@ -42,7 +42,7 @@ export function NoProjectsHero() {
               <div className="mt-6 flex flex-wrap justify-center gap-2">
                 <Button size="sm" onClick={() => openNewPluginWizard(primaryEnvironmentId)}>
                   <PackagePlusIcon className="size-4" />
-                  <T>New FanRuan plugin</T>
+                  <T>New plugin project</T>
                 </Button>
                 <Button
                   size="sm"

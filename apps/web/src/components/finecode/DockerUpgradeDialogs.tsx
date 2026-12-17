@@ -108,7 +108,7 @@ export function UpgradeProductJarsDialog(props: {
               <Input
                 value={sourceJarDir}
                 onChange={(e) => setSourceJarDir(e.target.value)}
-                placeholder="/Users/you/Documents/FanruanBuildRepository/finebi/7.0/..."
+                placeholder="/path/to/build-repository/app/7.0/..."
               />
             </div>
 
@@ -336,7 +336,7 @@ export function UpgradeDoraDialog(props: {
               <Input
                 value={dataAgentPluginZipPath}
                 onChange={(e) => setDataAgentPluginZipPath(e.target.value)}
-                placeholder="/path/to/fine-plugin-com.fanruan.plugin.data.agent.zip"
+                placeholder="/path/to/plugin-com.example.plugin.sample.zip"
               />
             </div>
 

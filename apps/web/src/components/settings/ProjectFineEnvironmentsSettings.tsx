@@ -77,7 +77,7 @@ const EMPTY_DOCKER_CONFIG: FineDockerConfig = {
 
 const MODE_OPTIONS: ReadonlyArray<{ readonly id: FineHostMode; readonly label: string }> = [
   { id: "docker", label: msg("Docker Compose (FineBI / Dora stack)") },
-  { id: "local", label: msg("Local instance (webroot + fanruan.log)") },
+  { id: "local", label: msg("Local instance (webroot + app log)") },
   { id: "remote", label: msg("Remote test server (SSO HTTP API)") },
 ];
 
@@ -896,7 +896,7 @@ export function ProjectFineEnvironmentsSettings(props: {
               {draft.mode === "local" ? (
                 <div className="flex flex-col gap-1.5">
                   <Label>
-                    <T>Local webroot path (for reading logs/fanruan.log)</T>
+                    <T>Local webroot path (for reading logs/*.log)</T>
                   </Label>
                   <Input
                     value={draft.localWebrootPath}

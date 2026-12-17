@@ -10,6 +10,7 @@ import type {
   FineCrmBiReportCatalogResult,
 } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
+import * as Config from "effect/Config";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -1004,7 +1005,20 @@ export function createFineCrmBiClient(fetchImpl: typeof fetch = globalThis.fetch
       });
     }
 
-    if (text.includes("fanruanclub.com/login") || text.includes("<title>帆软通行证登录</title>")) {
+    const rawLoginIndicators = yield* Config.String("FINECODE_SSO_LOGIN_INDICATORS").pipe(
+      Config.withDefault(""),
+      Effect.orElseSucceed(() => ""),
+    );
+    const configuredLoginIndicators = rawLoginIndicators
+      .split(",")
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+    const looksLikeSsoLoginPage =
+      configuredLoginIndicators.some((indicator) => text.includes(indicator)) ||
+      /<title>[^<]*(?:sso|passport|sign[\s-]?in|log[\s-]?in|通行证|统一登录)[^<]*<\/title>/iu.test(
+        text,
+      );
+    if (looksLikeSsoLoginPage) {
       return yield* new FineCrmBiClientError({
         operation: input.operation,
         status: response.status,

@@ -203,7 +203,7 @@ describe("pluginTemplates parsers", () => {
     assert.equal(parsed.extensionPoints.length, 4);
   });
 
-  it("filters multi-line fanruan.log stack traces by plugin Java package prefix", () => {
+  it("filters multi-line app.log stack traces by plugin Java package prefix", () => {
     const sampleLog = [
       "2026-11-30 14:10:01 INFO [http-nio-37799-exec-1] Starting FineBI engine...",
       "2026-11-30 14:10:05 ERROR [http-nio-37799-exec-4] Uncaught error in widget render",
@@ -304,7 +304,7 @@ describe("FineHarnessService & FinePluginService", () => {
           const localWebroot = path.join(baseDir, "webroot");
           yield* fs.makeDirectory(path.join(localWebroot, "logs"), { recursive: true });
           yield* fs.writeFileString(
-            path.join(localWebroot, "logs", "fanruan.log"),
+            path.join(localWebroot, "logs", "app.log"),
             [
               "2026-11-30 15:00:00 ERROR [exec-2] Plugin render crash",
               "java.lang.IllegalStateException: broken metric tree state",

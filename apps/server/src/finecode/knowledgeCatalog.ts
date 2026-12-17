@@ -2,9 +2,9 @@ import type { FineKnowledgeDomain, FineKnowledgeHit } from "@t3tools/contracts";
 
 export const DEFAULT_HARNESS_GIT_URL = "";
 
-export const SEED_GLOBAL_RULES_MD = `# FineCode 帆软产品插件研发全局基线铁律
+export const SEED_GLOBAL_RULES_MD = `# FineCode 插件研发全局基线铁律
 
-1. **严禁盲猜底座 API 与扩展点**：凡涉及帆软平台接口（Provider / SPI / Kit / FineUI 组件），编码前必须先调用 \`fine_search_knowledge\` 或底座洞察技能确认类全限定名、方法签名与 \`plugin.xml\` 注册 Section。
+1. **严禁盲猜底座 API 与扩展点**：凡涉及平台接口（Provider / SPI / Kit / FineUI 组件），编码前必须先调用 \`fine_search_knowledge\` 或底座洞察技能确认类全限定名、方法签名与 \`plugin.xml\` 注册 Section。
 2. **日志与异常红线**：后端严禁使用 \`System.out\` / \`System.err\` 或 \`e.printStackTrace()\`，统一使用 \`FineLoggerFactory.getLogger()\` 记录上下文。
 3. **配置与持久化隔离**：系统配置项继承 \`DefaultConfiguration\` 并配合 \`Conf<T>\` + \`Holders\`；业务配置表走 \`finedb\`（\`DBAccessProvider\`），运行流水/埋点日志表走 \`logdb\`（\`MetricRegistry\` / \`AbstractMessage\`），严禁混存。
 4. **国际化规范**：\`@Visualization\`、\`@Identifier\` 及前端文案严禁中文硬编码，统一使用国际化 Key 并在 \`LOCALE*.properties\` 中使用 Unicode 转义维护中英文。
@@ -53,7 +53,7 @@ paths:
   - "**/dao/**/*.java"
   - "**/db/**/*.java"
 ---
-# 帆软插件持久层双通道隔离规范
+# 插件持久层双通道隔离规范
 
 - **配置库 (finedb)**：仅存低频元数据与插件配置实体（继承 \`BaseEntity\`，通过 \`DBAccessProvider\` 注册实体类并使用 \`DAOProvider\` / \`BaseDAO\` 读写），表名必须加插件前缀。
 - **日志库 (logdb)**：高频运行流水、审计记录、指标统计必须走 \`logdb\`（定义 \`AbstractMessage\` 子类并通过 \`StableKeyArgsProvider\` / \`MetricRegistry\` 注册），严禁高频写入 \`finedb\` 导致主配置库锁表膨胀。
@@ -82,9 +82,9 @@ export const SEED_SKILLS: ReadonlyArray<{
     name: "finecode-plugin-navigator",
     content: `---
 name: finecode-plugin-navigator
-description: 帆软插件任务前置规划器（同时支持新建插件与指标树等存量大插件迭代）。在开始复杂特性开发或跨层缺陷排查前激活，先调用知识库检索底座扩展点与当前工程结构，再输出带真实类引用的分步方案。
+description: 插件任务前置规划器（同时支持新建插件与指标树等存量大插件迭代）。在开始复杂特性开发或跨层缺陷排查前激活，先调用知识库检索底座扩展点与当前工程结构，再输出带真实类引用的分步方案。
 ---
-# 帆软插件任务前置导航流程
+# 插件任务前置导航流程
 
 1. 调用 \`fine_plugin_inspect\` 获取当前插件工程的 \`plugin.xml\` 已注册扩展点、包名前缀与前端工程目录。
 2. 提取需求中的底座能力关键词，调用 \`fine_search_knowledge\` 查询匹配的 Provider 接口、常用平台 API 与 FineUI 前端扩展钩子。
@@ -169,9 +169,9 @@ export const BUILTIN_KNOWLEDGE_ITEMS: ReadonlyArray<FineKnowledgeHit> = [
   {
     domain: "api",
     title: "FineLoggerFactory.getLogger()",
-    subtitle: "com.fr.log.FineLoggerFactory | 帆软标准日志接口 (19,500+ 调用)",
+    subtitle: "com.fr.log.FineLoggerFactory | 标准日志接口 (19,500+ 调用)",
     snippet:
-      "FineLoggerFactory.getLogger().info/warn/error(...)：日志自动写入 webroot/logs/fanruan.log，支持按插件包名前缀在 FineCode 联调中心靶向捕获异常堆栈。",
+      "FineLoggerFactory.getLogger().info/warn/error(...)：日志自动写入 webroot/logs/（应用主日志），支持按插件包名前缀在 FineCode 联调中心靶向捕获异常堆栈。",
   },
   {
     domain: "api",

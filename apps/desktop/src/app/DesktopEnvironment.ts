@@ -233,7 +233,7 @@ const make = Effect.fn("desktop.environment.make")(function* (
     branding,
     displayName,
     appUserModelId: Option.getOrElse(config.appUserModelIdOverride, () =>
-      isDevelopment ? "com.fanruan.finecode.dev" : "com.fanruan.finecode",
+      isDevelopment ? "com.finecode.app.dev" : "com.finecode.app",
     ),
     linuxDesktopEntryName: resolveLinuxDesktopEntryName(isDevelopment),
     linuxApplicationsDir,

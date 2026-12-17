@@ -11,6 +11,7 @@ import type {
   FineHostLogsResult,
   FineHostParseComposeResult,
 } from "@t3tools/contracts";
+import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -1107,7 +1108,7 @@ const make = Effect.gen(function* () {
           case "parser":
             return env.docker.parserContainerName.trim();
           case "finebi":
-          case "fanruan":
+          case "app":
             return env.docker.finebiContainerName.trim();
         }
       };
@@ -1122,11 +1123,25 @@ const make = Effect.gen(function* () {
         };
       }
 
-      if (options.source === "fanruan") {
+      if (options.source === "app") {
         const containerWebroot =
           env.docker.containerWebrootPath.trim() || "/usr/local/tomcat/webapps/webroot";
-        const logFile = `${containerWebroot.replace(/\/+$/, "")}/logs/fanruan.log`;
-        const tailRes = yield* runDocker(["exec", containerName, "tail", "-n", "1500", logFile], {
+        const logsDir = `${containerWebroot.replace(/\/+$/, "")}/logs`;
+        const configuredFile = (yield* Config.String("FINECODE_HOST_LOG_FILENAME").pipe(
+          Config.withDefault(""),
+          Effect.orElseSucceed(() => ""),
+        )).trim();
+        const logFile = configuredFile ? `${logsDir}/${configuredFile}` : `${logsDir}/app.log`;
+        const tailCmd = configuredFile
+          ? ["exec", containerName, "tail", "-n", "1500", logFile]
+          : [
+              "exec",
+              containerName,
+              "sh",
+              "-lc",
+              `f="${logFile}"; if [ ! -f "$f" ]; then f=$(ls -t "${logsDir}"/*.log 2>/dev/null | head -n 1); fi; [ -n "$f" ] && tail -n 1500 "$f"`,
+            ];
+        const tailRes = yield* runDocker(tailCmd, {
           timeoutSeconds: 15,
           maxOutputBytes: 512 * 1024,
         }).pipe(Effect.option);
@@ -1134,7 +1149,7 @@ const make = Effect.gen(function* () {
         if (Option.isNone(tailRes) || tailRes.value.code !== 0) {
           return {
             logPath: `docker://${containerName}:${logFile}`,
-            source: "fanruan" as const,
+            source: "app" as const,
             packageFilter: options.packageFilter,
             entries: [],
           };
@@ -1147,7 +1162,7 @@ const make = Effect.gen(function* () {
         );
         return {
           logPath: `docker://${containerName}:${logFile}`,
-          source: "fanruan" as const,
+          source: "app" as const,
           packageFilter: options.packageFilter,
           entries: [...entries],
         };

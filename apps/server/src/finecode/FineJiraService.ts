@@ -217,12 +217,29 @@ const DEFAULT_WORKLOG_CONFIG: FineJiraWorklogConfig = {
   granularityMinutes: 30,
 };
 
+function readConfiguredAccountIds(envKey: string): ReadonlySet<string> {
+  const raw = process.env[envKey];
+  if (!raw) return new Set();
+  return new Set(
+    raw
+      .split(",")
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0),
+  );
+}
+
 function isWorkJiraAccountId(accountId: string | undefined): boolean {
-  return accountId === "jira-work" || accountId === "fineres-work";
+  if (!accountId) return false;
+  if (accountId === "jira-work" || accountId.endsWith("-work")) return true;
+  return readConfiguredAccountIds("FINECODE_JIRA_WORK_ACCOUNT_IDS").has(accountId);
 }
 
 function isBugJiraAccountId(accountId: string | undefined): boolean {
-  return accountId === "jira-bug" || accountId === "fanruan-test";
+  if (!accountId) return false;
+  if (accountId === "jira-bug" || accountId.endsWith("-bug") || accountId.endsWith("-test")) {
+    return true;
+  }
+  return readConfiguredAccountIds("FINECODE_JIRA_BUG_ACCOUNT_IDS").has(accountId);
 }
 
 function resolveEffectiveWorklogConfig(cfg: StoredConfig): FineJiraWorklogConfig {

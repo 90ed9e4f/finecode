@@ -1356,8 +1356,8 @@ function OpenCommandPaletteDialog(props: {
     sourceItems.unshift({
       kind: "action",
       value: `action:add-project:${environmentId}:fine-plugin`,
-      searchTerms: ["fanruan", "finebi", "finereport", "fdl", "plugin", "scaffold", "template"],
-      title: gt`New FanRuan plugin`,
+      searchTerms: ["finebi", "finereport", "fdl", "plugin", "scaffold", "template"],
+      title: gt`New plugin project`,
       description: gt`Scaffold a standard FineBI / FineReport plugin repository`,
       icon: <PackagePlusIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
@@ -1997,8 +1997,8 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:new-fine-plugin",
-      searchTerms: ["fanruan", "finebi", "finereport", "fdl", "plugin", "scaffold", "new plugin"],
-      title: gt`New FanRuan plugin`,
+      searchTerms: ["finebi", "finereport", "fdl", "plugin", "scaffold", "new plugin"],
+      title: gt`New plugin project`,
       icon: <PackagePlusIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         openNewPluginWizard(defaultAddProjectEnvironmentId);
@@ -2007,7 +2007,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:fine-jira-workbench",
-      searchTerms: ["jira", "bug", "pob", "fanruan", "workflow", "task"],
+      searchTerms: ["jira", "bug", "pob", "workflow", "task"],
       title: gt`Bug fix`,
       icon: <BugIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
@@ -2021,7 +2021,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:fine-feature-dev",
-      searchTerms: ["jira", "feature", "refactor", "fineres", "worklog", "subtask", "workflow"],
+      searchTerms: ["jira", "feature", "refactor", "worklog", "subtask", "workflow"],
       title: gt`Feature dev`,
       icon: <GitBranchIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
@@ -2034,17 +2034,7 @@ function OpenCommandPaletteDialog(props: {
     actionItems.push({
       kind: "action",
       value: "action:fine-plugin-host",
-      searchTerms: [
-        "host",
-        "debug",
-        "plugin",
-        "docker",
-        "finebi",
-        "deploy",
-        "logs",
-        "harness",
-        "fanruan",
-      ],
+      searchTerms: ["host", "debug", "plugin", "docker", "finebi", "deploy", "logs", "harness"],
       title: gt`Host debug`,
       icon: <PlugZapIcon className={ITEM_ICON_CLASS} />,
       run: async () => {

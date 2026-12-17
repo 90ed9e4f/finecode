@@ -62,7 +62,7 @@ const shared = {
 const FinePluginInspectTool = Tool.make("fine_plugin_inspect", {
   ...shared,
   description:
-    "Inspect the active FanRuan plugin workspace (`plugin.xml`, plugin id, registered SPI extension points, Java package prefix, and frontend directories).",
+    "Inspect the active plugin workspace (`plugin.xml`, plugin id, registered SPI extension points, Java package prefix, and frontend directories).",
   parameters: Schema.Struct({
     projectId: Schema.optionalKey(ProjectId),
   }),
@@ -75,7 +75,7 @@ const FinePluginInspectTool = Tool.make("fine_plugin_inspect", {
 const FineSearchKnowledgeTool = Tool.make("fine_search_knowledge", {
   ...shared,
   description:
-    "Search FanRuan / FineBI / FineReport plugin extension points (`Provider` / `plugin.xml` sections), platform Java APIs, and FineUI frontend `@model`/`BI.config`/`point()` hooks.",
+    "Search plugin extension points (`Provider` / `plugin.xml` sections), platform Java APIs, and frontend `@model`/`BI.config`/`point()` hooks.",
   parameters: Schema.Struct({
     query: TrimmedNonEmptyString,
     domain: Schema.optionalKey(FineKnowledgeDomain),
@@ -120,7 +120,7 @@ const FinePluginDeployTool = Tool.make("fine_plugin_deploy", {
 const FineHostLogsTool = Tool.make("fine_host_logs", {
   ...shared,
   description:
-    "Read and filter recent logs or stack traces from the thread's selected FineBI host (`fanruan.log` inside Docker/local webroot, or container stdout for `finebi`/`ai`/`parser`).",
+    "Read and filter recent logs or stack traces from the thread's selected host (application log inside Docker/local webroot, or container stdout for `finebi`/`ai`/`parser`).",
   parameters: Schema.Struct({
     projectId: Schema.optionalKey(ProjectId),
     environmentId: Schema.optionalKey(TrimmedNonEmptyString),
@@ -204,7 +204,7 @@ const FineDockerUpgradeDoraTool = Tool.make("fine_docker_upgrade_dora", {
 const FineJiraListTasksTool = Tool.make("fine_jira_list_tasks", {
   ...shared,
   description:
-    "List cached Jira tasks and unread counts matched by this project's (or all projects') configured FanRuan Jira filter rules, with an optional immediate poll.",
+    "List cached Jira tasks and unread counts matched by this project's (or all projects') configured Jira filter rules, with an optional immediate poll.",
   parameters: Schema.Struct({
     projectId: Schema.optionalKey(ProjectId),
     allProjects: Schema.optionalKey(Schema.Boolean),
@@ -219,7 +219,7 @@ const FineJiraListTasksTool = Tool.make("fine_jira_list_tasks", {
 const FineJiraGetIssueTool = Tool.make("fine_jira_get_issue", {
   ...shared,
   description:
-    "Read full details of a Jira issue from a configured FanRuan Jira Server account, including description, comments, attachments, custom fields, and available workflow transitions with required fields.",
+    "Read full details of a Jira issue from a configured Jira Server account, including description, comments, attachments, custom fields, and available workflow transitions with required fields.",
   parameters: Schema.Struct({
     accountId: TrimmedNonEmptyString,
     issueKey: TrimmedNonEmptyString,
@@ -232,7 +232,7 @@ const FineJiraGetIssueTool = Tool.make("fine_jira_get_issue", {
 
 const FineJiraCommentTool = Tool.make("fine_jira_comment", {
   ...shared,
-  description: "Post a comment on a Jira issue in a configured FanRuan Jira Server account.",
+  description: "Post a comment on a Jira issue in a configured Jira Server account.",
   parameters: Schema.Struct({
     accountId: TrimmedNonEmptyString,
     issueKey: TrimmedNonEmptyString,
@@ -247,7 +247,7 @@ const FineJiraCommentTool = Tool.make("fine_jira_comment", {
 const FineJiraUploadAttachmentsTool = Tool.make("fine_jira_upload_attachments", {
   ...shared,
   description:
-    "Upload one or more local files (such as verification screenshots or logs) as attachments to a Jira issue using a configured FanRuan Jira Server account. By default skips files whose filename and byte size already match an existing attachment on the issue (safe for retrying after partial success), reads back the issue to verify attachment filenames and IDs, and does not post a comment.",
+    "Upload one or more local files (such as verification screenshots or logs) as attachments to a Jira issue using a configured Jira Server account. By default skips files whose filename and byte size already match an existing attachment on the issue (safe for retrying after partial success), reads back the issue to verify attachment filenames and IDs, and does not post a comment.",
   parameters: Schema.Struct({
     accountId: TrimmedNonEmptyString,
     issueKey: TrimmedNonEmptyString,

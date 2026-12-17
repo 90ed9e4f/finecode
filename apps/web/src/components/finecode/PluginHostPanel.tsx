@@ -81,7 +81,7 @@ const LOG_SOURCE_OPTIONS: ReadonlyArray<{
   readonly id: FineHostLogSource;
   readonly label: string;
 }> = [
-  { id: "fanruan", label: msg("fanruan.log (FineBI)") },
+  { id: "app", label: msg("Application log (app.log)") },
   { id: "finebi", label: msg("FineBI container stdout") },
   { id: "ai", label: msg("FineAI container logs") },
   { id: "parser", label: msg("Parser container logs") },
@@ -178,7 +178,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
   const [dockerStatus, setDockerStatus] = useState<FineDockerStackStatusResult | null>(null);
   const [dockerActionSteps, setDockerActionSteps] = useState<ReadonlyArray<string>>([]);
   const [logsResult, setLogsResult] = useState<FineHostLogsResult | null>(null);
-  const [logSource, setLogSource] = useState<FineHostLogSource>("fanruan");
+  const [logSource, setLogSource] = useState<FineHostLogSource>("app");
 
   const [logPackageFilter, setLogPackageFilter] = useState("");
   const [remoteGitUrl, setRemoteGitUrl] = useState("");
@@ -193,7 +193,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
   const cwd = props.cwd;
   const threadId = props.threadId;
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Fetch FanRuan plugin manifest and project/thread host environment state.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Fetch plugin manifest and project/thread host environment state.
   useEffect(() => {
     if (!prepared || !projectId) return;
     let cancelled = false;
@@ -656,7 +656,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
   };
 
   const manifest = status?.manifest ?? null;
-  const isPlugin = manifest?.isFanRuanPlugin === true;
+  const isPlugin = manifest?.isPluginProject === true;
   const isDockerEnv = activeEnvironment?.mode === "docker";
   const effectiveServerUrl = activeEnvironment?.serverUrl ?? status?.hostProfile.serverUrl ?? "";
 
@@ -1246,7 +1246,7 @@ export function PluginHostPanel(props: PluginHostPanelProps) {
 
             <div className="space-y-2 border-t border-border/70 pt-3">
               <Label>
-                <T>Quick search FanRuan SPI / Java API / FineUI hooks</T>
+                <T>Quick search plugin SPI / Java API / UI hooks</T>
               </Label>
               <div className="flex items-center gap-2">
                 <div className="flex-1">

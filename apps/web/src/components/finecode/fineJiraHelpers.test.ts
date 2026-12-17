@@ -8,8 +8,8 @@ import {
 } from "./finecodeBus";
 import {
   buildChatSummarizeAndCreateFeatureTaskPrompt,
-  buildFanRuanFeatureJql,
-  buildFanRuanPluginBugJql,
+  buildFeatureJql,
+  buildPluginBugJql,
   buildJiraFeatureAdoptPrompt,
   buildJiraIssueStartPrompt,
   buildJiraRoundThreadTitle,
@@ -25,7 +25,7 @@ import {
 } from "./fineJiraHelpers";
 
 describe("fineJiraHelpers", () => {
-  it("extracts origin and JQL from FanRuan Jira search link", () => {
+  it("extracts origin and JQL from Jira search link", () => {
     const parsed = parsePastedJiraSearchUrl(
       "https://jira.example.com/issues/?jql=project%20%3D%20POB%20AND%20status%20%3D%20POB-%E6%8F%92%E4%BB%B6BUG%E4%BF%AE%E5%A4%8D%20AND%20%E6%8F%92%E4%BB%B6ID%20~%20com.example.plugin.sample",
     );
@@ -36,10 +36,10 @@ describe("fineJiraHelpers", () => {
   });
 
   it("generates FineBI plugin BUG preset JQL with and without pluginId", () => {
-    expect(buildFanRuanPluginBugJql("com.example.plugin.sample")).toBe(
+    expect(buildPluginBugJql("com.example.plugin.sample")).toBe(
       "project = POB AND status = POB-插件BUG修复 AND priority in (非常紧急, 紧急, 一般紧急) AND 插件ID ~ com.example.plugin.sample AND assignee in (currentUser())",
     );
-    expect(buildFanRuanPluginBugJql(null)).toBe(
+    expect(buildPluginBugJql(null)).toBe(
       "project = POB AND status = POB-插件BUG修复 AND priority in (非常紧急, 紧急, 一般紧急) AND assignee in (currentUser())",
     );
   });
@@ -83,7 +83,7 @@ describe("fineJiraHelpers", () => {
       labels: [],
       commentCount: 1,
       pluginId: null,
-      accountId: "fanruan-test",
+      accountId: "jira-bug",
       accountName: "Jira",
       siteHost: "jira.example.com",
       ruleId: "r1",
@@ -158,8 +158,8 @@ describe("fineJiraHelpers", () => {
   it("supports workflow 02 feature steps, preset JQL, structured subtask naming, and prompt generation", () => {
     expect(extractJiraIssueKey("https://work.example.com/browse/FEAT-100")).toBe("FEAT-100");
     expect(extractJiraIssueKey("feat-100")).toBe("FEAT-100");
-    expect(buildFanRuanFeatureJql()).toContain("assignee in (currentUser())");
-    expect(buildFanRuanFeatureJql("https://work.example.com/browse/FEAT-100")).toContain(
+    expect(buildFeatureJql()).toContain("assignee in (currentUser())");
+    expect(buildFeatureJql("https://work.example.com/browse/FEAT-100")).toContain(
       "parent = FEAT-100",
     );
     expect(
@@ -183,7 +183,7 @@ describe("fineJiraHelpers", () => {
         content: "[实验] 智能归因：验证自动摘要",
       }),
     ).toBe("[实验] 智能归因：验证自动摘要");
-    expect(resolveJiraWorkflowKind({ accountId: "fineres-work" })).toBe("feature");
+    expect(resolveJiraWorkflowKind({ accountId: "legacy-work" })).toBe("feature");
     expect(getJiraRoundStepIds("feature")).toHaveLength(12);
     expect(getJiraRoundStepIds("bug")).toHaveLength(10);
 
@@ -204,7 +204,7 @@ describe("fineJiraHelpers", () => {
         labels: [],
         commentCount: 0,
         pluginId: null,
-        accountId: "fineres-work",
+        accountId: "legacy-work",
         accountName: "Work Jira",
         projectKey: "BI",
         descriptionMarkdown: "设计日常工作流模块",
@@ -266,7 +266,7 @@ describe("fineJiraHelpers", () => {
 
     const adoptPrompt = buildJiraFeatureAdoptPrompt(
       {
-        accountId: "fineres-work",
+        accountId: "legacy-work",
         key: "FEAT-209",
         summary: "[重构] 节点渲染层：抽离指标树布局计算层",
         url: "https://work.example.com/browse/FEAT-209",

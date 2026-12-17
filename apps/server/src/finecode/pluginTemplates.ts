@@ -279,7 +279,7 @@ export function renderScaffoldFiles(
     <version>1.0.0</version>
     <env-version>${envVersion}</env-version>
     <jartime>2026-11-30</jartime>
-    <vendor>FanRuan</vendor>
+    <vendor>${process.env.FINECODE_PLUGIN_VENDOR?.trim() || "FineCode"}</vendor>
     <description><![CDATA[${input.displayName}]]></description>
     <change-notes><![CDATA[[2026-11-30] 初始化插件工程骨架]]></change-notes>
     <function-recorder class="${input.javaPackage}.provider.${prefix}LifecycleMonitor"/>

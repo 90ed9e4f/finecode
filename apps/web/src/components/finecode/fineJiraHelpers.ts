@@ -57,6 +57,17 @@ export function getLatestJiraRound(
   return rounds[rounds.length - 1] ?? null;
 }
 
+export function isWorkJiraAccountId(accountId: string | null | undefined): boolean {
+  return Boolean(accountId && (accountId === "jira-work" || accountId.endsWith("-work")));
+}
+
+export function isBugJiraAccountId(accountId: string | null | undefined): boolean {
+  return Boolean(
+    accountId &&
+    (accountId === "jira-bug" || accountId.endsWith("-bug") || accountId.endsWith("-test")),
+  );
+}
+
 export function resolveJiraWorkflowKind(input: {
   readonly round?: Pick<FineJiraBugRound, "workflowKind" | "baseBranch"> | null | undefined;
   readonly item?: Pick<FineJiraInboxItem, "workflowKind" | "accountId"> | null | undefined;
@@ -66,7 +77,7 @@ export function resolveJiraWorkflowKind(input: {
   if (input.item?.workflowKind) return input.item.workflowKind;
   if (input.round?.baseBranch === "feature") return "feature";
   const accountId = input.item?.accountId ?? input.accountId;
-  if (accountId === "fineres-work" || accountId === "jira-work") return "feature";
+  if (isWorkJiraAccountId(accountId)) return "feature";
   return "bug";
 }
 
@@ -170,13 +181,13 @@ export function parsePastedJiraSearchUrl(
   }
 }
 
-export function buildFanRuanPluginBugJql(pluginId: string | null | undefined): string {
+export function buildPluginBugJql(pluginId: string | null | undefined): string {
   const trimmedId = pluginId?.trim();
   const pluginClause = trimmedId ? ` AND 插件ID ~ ${trimmedId}` : "";
   return `project = POB AND status = POB-插件BUG修复 AND priority in (非常紧急, 紧急, 一般紧急)${pluginClause} AND assignee in (currentUser())`;
 }
 
-export function buildFanRuanFeatureJql(parentIssueKey?: string | null): string {
+export function buildFeatureJql(parentIssueKey?: string | null): string {
   const cleanParent = extractJiraIssueKey(parentIssueKey);
   if (cleanParent) {
     // oxlint-disable-next-line t3code/no-untranslated-copy -- JQL query expression

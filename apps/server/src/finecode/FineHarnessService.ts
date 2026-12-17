@@ -55,7 +55,7 @@ const encodeHarnessMeta = Schema.encodeEffect(Schema.fromJsonString(HarnessMetaS
 const SEED_CLAUDE_PLUGIN_JSON = `{
   "name": "finecode-harness",
   "version": "1.0.0",
-  "description": "FineCode 内置帆软插件开发技能与规范包",
+  "description": "FineCode 内置插件开发技能与规范包",
   "skills": "./skills"
 }
 `;

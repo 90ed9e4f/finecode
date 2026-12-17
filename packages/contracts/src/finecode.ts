@@ -61,7 +61,7 @@ export const FinePluginExtensionPoint = Schema.Struct({
 export type FinePluginExtensionPoint = typeof FinePluginExtensionPoint.Type;
 
 export const FinePluginManifestSummary = Schema.Struct({
-  isFanRuanPlugin: Schema.Boolean,
+  isPluginProject: Schema.Boolean,
   pluginXmlPath: Schema.NullOr(Schema.String),
   pluginId: Schema.NullOr(Schema.String),
   name: Schema.NullOr(Schema.String),
@@ -78,7 +78,7 @@ export type FinePluginManifestSummary = typeof FinePluginManifestSummary.Type;
 export const FineHostMode = Schema.Literals(["docker", "local", "remote"]);
 export type FineHostMode = typeof FineHostMode.Type;
 
-export const FineHostLogSource = Schema.Literals(["fanruan", "finebi", "ai", "parser"]);
+export const FineHostLogSource = Schema.Literals(["app", "finebi", "ai", "parser"]);
 export type FineHostLogSource = typeof FineHostLogSource.Type;
 
 export const FineDockerConfig = Schema.Struct({

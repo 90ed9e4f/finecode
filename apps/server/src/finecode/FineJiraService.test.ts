@@ -100,7 +100,7 @@ describe("FineJiraClient helpers", () => {
     ).toBe("h2. 目标\n*重构* {{布局}} 见 [设计文档|https://kms.example.com/p/1]");
   });
 
-  it("extracts baseUrl and decoded JQL from FanRuan Jira search URLs", () => {
+  it("extracts baseUrl and decoded JQL from Jira search URLs", () => {
     const url =
       "https://jira.example.com/issues/?jql=project%20%3D%20POB%20AND%20status%20%3D%20POB-%E6%8F%92%E4%BB%B6BUG%E4%BF%AE%E5%A4%8D%20AND%20priority%20in%20(%E9%9D%9E%E5%B8%B8%E7%B4%A7%E6%80%A5%2C%20%E7%B4%A7%E6%80%A5%2C%20%E4%B8%80%E8%88%AC%E7%B4%A7%E6%80%A5)%20AND%20%E6%8F%92%E4%BB%B6ID%20~%20com.example.plugin.sample%20AND%20assignee%20in%20(currentUser())";
     const parsed = parseJiraSearchUrl(url);
@@ -518,7 +518,7 @@ describe("FineJiraService polling diff & workflow lifecycle", () => {
 
           const savedAcc = yield* svc.upsertAccount({
             id: "jira-bug",
-            name: "帆软测试 Jira",
+            name: "Test Jira",
             baseUrl: "https://jira.example.com",
             authType: "basic",
             username: "alice",
@@ -714,7 +714,7 @@ describe("FineJiraService polling diff & workflow lifecycle", () => {
           const svc = yield* FineJiraService;
           yield* svc.upsertAccount({
             id: "jira-bug",
-            name: "帆软测试 Jira",
+            name: "Test Jira",
             baseUrl: "https://jira.example.com",
             authType: "basic",
             username: "Alice",
@@ -863,7 +863,7 @@ describe("FineJiraService polling diff & workflow lifecycle", () => {
         const svc = yield* FineJiraService;
         yield* svc.upsertAccount({
           id: "jira-bug",
-          name: "帆软测试 Jira",
+          name: "Test Jira",
           baseUrl: "https://jira.example.com",
           authType: "basic",
           username: "Alice",
@@ -989,7 +989,7 @@ describe("FineJiraService polling diff & workflow lifecycle", () => {
           const svc = yield* FineJiraService;
           yield* svc.upsertAccount({
             id: "jira-bug",
-            name: "帆软测试 Jira",
+            name: "Test Jira",
             baseUrl: "https://jira.example.com",
             authType: "cookie",
             username: "",
@@ -1154,7 +1154,7 @@ describe("FineJiraService polling diff & workflow lifecycle", () => {
           const svc = yield* FineJiraService;
           yield* svc.upsertAccount({
             id: "jira-bug",
-            name: "帆软测试 Jira",
+            name: "Test Jira",
             baseUrl: "https://jira.example.com",
             authType: "basic",
             username: "Alice",
@@ -1956,7 +1956,7 @@ describe("FineJiraService polling diff & workflow lifecycle", () => {
   );
 
   it.effect(
-    "resolves default worklog accountId to legacy fineres-work account when worklog config is unset",
+    "resolves default worklog accountId to legacy *-work account when worklog config is unset",
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -2009,10 +2009,10 @@ describe("FineJiraService polling diff & workflow lifecycle", () => {
 
         yield* Effect.gen(function* () {
           const svc = yield* FineJiraService;
-          // Simulate an existing user config with legacy accountId "fineres-work" (no "jira-work") and no explicit worklog block
+          // Simulate an existing user config with legacy accountId "legacy-work" (no "jira-work") and no explicit worklog block
           yield* svc.deleteAccount({ accountId: "jira-work" });
           yield* svc.upsertAccount({
-            id: "fineres-work",
+            id: "legacy-work",
             name: "Work Jira",
             baseUrl: "https://work.example.com",
             authType: "cookie",
@@ -2020,13 +2020,13 @@ describe("FineJiraService polling diff & workflow lifecycle", () => {
             secret: "JSESSIONID=valid",
           });
           yield* svc.startRound({
-            accountId: "fineres-work",
+            accountId: "legacy-work",
             issueKey: "FEAT-401",
             workflowKind: "feature",
           });
 
           const overview = yield* svc.getOverview({});
-          expect(overview.worklog?.config.accountId).toBe("fineres-work");
+          expect(overview.worklog?.config.accountId).toBe("legacy-work");
 
           // Advance TestClock to a workday at 17:35 local time (2026-12-10 17:35+08:00 = 09:35Z)
           yield* TestClock.setTime(Date.parse("2026-12-10T09:35:00.000Z"));

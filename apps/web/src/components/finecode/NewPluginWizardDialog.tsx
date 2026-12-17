@@ -157,7 +157,7 @@ export function NewPluginWizardDialog() {
 
     toastManager.add({
       type: "success",
-      title: gt`FanRuan plugin scaffold created`,
+      title: gt`Plugin scaffold created`,
       description: outcome.value.workspaceRoot,
     });
     closeNewPluginWizard();
@@ -179,7 +179,7 @@ export function NewPluginWizardDialog() {
           <DialogTitle>
             <span className="inline-flex items-center gap-2">
               <PackagePlusIcon className="size-5 text-primary" />
-              <T>New FanRuan Plugin Project</T>
+              <T>New Plugin Project</T>
             </span>
           </DialogTitle>
           <DialogDescription>

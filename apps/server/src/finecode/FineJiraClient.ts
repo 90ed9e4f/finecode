@@ -280,11 +280,11 @@ function extractPluginIdFromFields(
       }
     }
   }
-  // Fallback heuristic: find any customfield containing a FanRuan plugin id (`com.fr.plugin.*`).
+  // Fallback heuristic: find any customfield containing a reverse-domain plugin id (`com.*.plugin.*`).
   for (const [key, value] of Object.entries(fields)) {
     if (!key.startsWith("customfield_")) continue;
     const formatted = formatCustomFieldValue(value);
-    if (formatted && /\bcom\.(?:fr|fanruan|fine)\.plugin\.[a-z0-9._-]+/i.test(formatted)) {
+    if (formatted && /\bcom\.[a-z0-9-]+\.plugin\.[a-z0-9._-]+/i.test(formatted)) {
       return formatted;
     }
   }

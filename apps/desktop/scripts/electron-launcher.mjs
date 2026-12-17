@@ -14,9 +14,10 @@ const devBundleIdSuffix = NodePath.basename(repoRoot)
   .toLowerCase()
   .replaceAll(/[^a-z0-9]+/g, "");
 const APP_DISPLAY_NAME = isDevelopment ? "FineCode (Dev)" : "FineCode";
+const BASE_APP_ID = process.env.FINECODE_APP_ID?.trim() || "com.finecode.app";
 const APP_BUNDLE_ID = isDevelopment
-  ? `com.fanruan.finecode.dev.${devBundleIdSuffix || "local"}`
-  : "com.fanruan.finecode";
+  ? `${BASE_APP_ID}.dev.${devBundleIdSuffix || "local"}`
+  : BASE_APP_ID;
 const APP_PROTOCOL_SCHEMES = isDevelopment ? ["finecode-dev"] : ["finecode"];
 const LAUNCHER_VERSION = 22;
 const developmentMacIconPngPath = NodePath.join(

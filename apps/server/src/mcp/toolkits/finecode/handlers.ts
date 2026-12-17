@@ -380,7 +380,7 @@ export const layer = McpToolAccess.toLayer(FineCodeToolkit, {
       const accountId =
         args.accountId ??
         profile?.accountId ??
-        overview.accounts.find((a) => a.id === "jira-work" || a.id === "fineres-work")?.id ??
+        overview.accounts.find((a) => a.id === "jira-work" || a.id.endsWith("-work"))?.id ??
         overview.accounts[0]?.id;
       if (!accountId) {
         return yield* new OrchestratorMcpFailure({
