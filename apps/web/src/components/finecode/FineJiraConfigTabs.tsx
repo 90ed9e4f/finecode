@@ -125,7 +125,7 @@ export function FineJiraAccountsTab({
         outcome.value.status === "connected" ? gt`Jira account connected` : gt`Jira account saved`,
       description:
         outcome.value.status === "connected"
-          ? `${outcome.value.viewerDisplayName ?? outcome.value.viewerUsername ?? ""}`
+          ? (outcome.value.viewerDisplayName ?? outcome.value.viewerUsername ?? "")
           : (outcome.value.lastError ?? undefined),
     });
   };
@@ -152,7 +152,7 @@ export function FineJiraAccountsTab({
           : gt`Connection needs attention`,
       description:
         outcome.value.status === "connected"
-          ? `${outcome.value.viewerDisplayName ?? outcome.value.viewerUsername ?? ""}`
+          ? (outcome.value.viewerDisplayName ?? outcome.value.viewerUsername ?? "")
           : (outcome.value.lastError ?? undefined),
     });
   };

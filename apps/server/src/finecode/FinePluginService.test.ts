@@ -67,6 +67,8 @@ function makeTestProjectServiceLayer() {
           }),
         delete: (input) =>
           Effect.fail(new ProjectService.ProjectNotFoundError({ projectId: input.projectId })),
+        finishClone: (input) =>
+          Effect.fail(new ProjectService.ProjectNotFoundError({ projectId: input.projectId })),
         getById: (projectId) =>
           Effect.map(Ref.get(store), (map) => Option.fromUndefinedOr(map.get(projectId))),
         getByWorkspaceRoot: (workspaceRoot) =>

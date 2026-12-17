@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off -- homedir resolves ~/.finecode/daily-workflows when no explicit homeDir is supplied.
 import * as NodeOS from "node:os";
 
 import {

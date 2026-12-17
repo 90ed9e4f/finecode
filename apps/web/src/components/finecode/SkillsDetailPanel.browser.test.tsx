@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
-import { initializeI18n } from "~/i18n/initializeI18n";
+import "~/i18n/initializeI18n";
 import { render } from "../../../test/render";
 import { SkillsAdoptDialog } from "./SkillsAdoptDialog";
 import { SkillsDetailPanel } from "./SkillsDetailPanel";
@@ -122,7 +122,6 @@ const detail: FineSkillDetailResult = {
 
 describe("Skills UI browser integration", () => {
   it("renders symlink matrix, toggles targets, and switches between preview and files tabs", async () => {
-    initializeI18n();
     const translations = await getTranslationsSnapshot("en");
     const onToggleTarget = vi.fn().mockResolvedValue(undefined);
     const onSyncAllDetected = vi.fn().mockResolvedValue(undefined);
@@ -165,7 +164,6 @@ describe("Skills UI browser integration", () => {
   });
 
   it("lets users deduplicate identical skills or pick a preferred source for conflicts", async () => {
-    initializeI18n();
     const translations = await getTranslationsSnapshot("en");
     const onAdoptAllSafe = vi.fn().mockResolvedValue(undefined);
     const onAdoptOne = vi.fn().mockResolvedValue(undefined);

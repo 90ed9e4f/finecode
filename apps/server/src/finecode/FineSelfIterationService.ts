@@ -258,9 +258,7 @@ export function computeNextScanAt(
   return formatEpochIso(effectiveAnchorMs + intervalMs);
 }
 
-export function extractFallbackProposalsJson(
-  assistantText: string,
-): {
+export function extractFallbackProposalsJson(assistantText: string): {
   readonly summary?: string;
   readonly proposals: ReadonlyArray<FineSelfIterationProposalDraft>;
 } | null {

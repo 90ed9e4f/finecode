@@ -1,10 +1,9 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { msg } from "gt-react";
+import { getMessages, msg } from "gt-react";
 import { useEffect } from "react";
 
 import { useClientSettings } from "../../hooks/useSettings";
-import { m } from "../../i18n/messages";
 import {
   localBuildCountdownSecondsAtom,
   localBuildDismissedIdAtom,
@@ -31,6 +30,7 @@ export async function triggerLocalBuildRelaunch(input: {
   } catch (error) {
     input.setRestarting(false);
     input.setDismissedBuildId(input.buildId);
+    const m = await getMessages();
     toastManager.add(
       stackedThreadToast({
         type: "error",

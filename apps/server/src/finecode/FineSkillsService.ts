@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- requires lstat/readlink/realpath for symlink & broken-link inspection and SHA-256 directory hashing.
+/* oxlint-disable effecttsgo/node-builtin-import -- requires lstat/readlink/realpath for symlink & broken-link inspection and SHA-256 directory hashing. */
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
@@ -415,9 +415,7 @@ async function safeRealpath(targetPath: string): Promise<string | null> {
   }
 }
 
-async function collectFilesRecursive(
-  rootDir: string,
-): Promise<
+async function collectFilesRecursive(rootDir: string): Promise<
   Array<{
     readonly relativePath: string;
     readonly absolutePath: string;

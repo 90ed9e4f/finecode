@@ -124,12 +124,10 @@ export type BitbucketPullRequestApiError =
   | BitbucketRepositoryUnsupportedError
   | BitbucketDiffCommitError;
 
-function isRepositoryPermissionUnavailableError(
-  error: BitbucketPullRequestApiError,
-): error is BitbucketApi.BitbucketResponseError {
+function isRepositoryPermissionUnavailableError(error: BitbucketPullRequestApiError): boolean {
   return (
-    error._tag === "BitbucketResponseError" &&
-    (error.status === 403 || error.status === 404 || error.status === 410)
+    (error._tag === "BitbucketAuthenticationError" && error.status === 403) ||
+    (error._tag === "BitbucketResponseError" && (error.status === 404 || error.status === 410))
   );
 }
 
@@ -1154,7 +1152,7 @@ export const make = Effect.gen(function* () {
             yield* bitbucket.request({
               method: "POST",
               url: `${pullRequest}/comments`,
-              // @effect-diagnostics-next-line globalJsonInEffect:off
+              // oxlint-disable-next-line effecttsgo/global-json-in-effect -- serializes a fixed literal request body from an already typed string
               body: JSON.stringify({ content: { raw: input.body } }),
             });
           }

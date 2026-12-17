@@ -42,7 +42,7 @@ import { useNowMinute } from "~/hooks/useNowMinute";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { cn } from "~/lib/utils";
 import { readLocalApi } from "~/localApi";
-import { useThreadShells } from "~/state/entities";
+import { useQuietThreadShells } from "~/state/entities";
 import { useEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { vcsEnvironment } from "~/state/vcs";
@@ -286,7 +286,7 @@ export function GitWorkspacePanel({
   const nowMinute = useNowMinute();
   const nowMs = Date.parse(`${nowMinute}:00.000Z`);
   const canWriteSourceControl = useEnvironmentScope(environmentId, AuthSourceControlWriteScope);
-  const allThreadShells = useThreadShells();
+  const allThreadShells = useQuietThreadShells(true);
 
   const loadWorkspaceOverview = useAtomCommand(vcsEnvironment.workspaceOverview, {
     reportFailure: false,
@@ -343,7 +343,7 @@ export function GitWorkspacePanel({
         (prev) => new Set([...prev].filter((item) => validBranchNames.has(item))),
       );
     } else if (!isAtomCommandInterrupted(result)) {
-      setLoadError(toBranchActionErrorMessage(squashAtomCommandFailure(result)));
+      setLoadError(toBranchActionErrorMessage(squashAtomCommandFailure(result), messages));
     }
   };
   const refreshOverviewStable = useStableCallback(refreshOverview);
@@ -491,7 +491,7 @@ export function GitWorkspacePanel({
       toastManager.add({
         type: "error",
         title: gt`Could not prune worktrees`,
-        description: toBranchActionErrorMessage(squashAtomCommandFailure(result)),
+        description: toBranchActionErrorMessage(squashAtomCommandFailure(result), messages),
       });
     }
   };
@@ -525,7 +525,7 @@ export function GitWorkspacePanel({
         toastManager.add({
           type: "error",
           title: gt`Could not remove worktree`,
-          description: toBranchActionErrorMessage(squashAtomCommandFailure(removeResult)),
+          description: toBranchActionErrorMessage(squashAtomCommandFailure(removeResult), messages),
         });
       }
       return;
@@ -540,7 +540,7 @@ export function GitWorkspacePanel({
         toastManager.add({
           type: "warning",
           title: gt`Worktree removed, branch kept`,
-          description: toBranchActionErrorMessage(squashAtomCommandFailure(branchResult)),
+          description: toBranchActionErrorMessage(squashAtomCommandFailure(branchResult), messages),
         });
       } else {
         toastManager.add({
@@ -649,7 +649,7 @@ export function GitWorkspacePanel({
       toastManager.add({
         type: "error",
         title: gt`Could not delete branch`,
-        description: toBranchActionErrorMessage(squashAtomCommandFailure(result)),
+        description: toBranchActionErrorMessage(squashAtomCommandFailure(result), messages),
       });
     }
   };

@@ -61,6 +61,7 @@ export class FineBitbucketClientError extends Schema.TaggedError<FineBitbucketCl
     ]),
     detail: Schema.String,
     statusCode: Schema.optional(Schema.Number),
+    cause: Schema.optional(Schema.Defect()),
   },
 ) {
   override get message(): string {
@@ -313,11 +314,12 @@ export function createFineBitbucketClient(
       init.body !== undefined
         ? yield* encodeJsonUnknown(init.body).pipe(
             Effect.mapError(
-              () =>
+              (cause) =>
                 new FineBitbucketClientError({
                   operation,
                   reason: "bad_request",
                   detail: `Failed to serialize Bitbucket Data Center request body (${operation}).`,
+                  cause,
                 }),
             ),
           )
@@ -412,12 +414,13 @@ export function createFineBitbucketClient(
       Effect.flatMap((res) =>
         decodeJsonUnknown(res.text).pipe(
           Effect.mapError(
-            () =>
+            (cause) =>
               new FineBitbucketClientError({
                 operation,
                 reason: "invalid_response",
                 statusCode: res.status,
                 detail: `Bitbucket Data Center returned non-JSON response for ${operation}.`,
+                cause,
               }),
           ),
         ),

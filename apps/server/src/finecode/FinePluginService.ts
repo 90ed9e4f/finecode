@@ -454,10 +454,9 @@ const make = Effect.gen(function* () {
         const store = yield* readHostStore();
         const projectConfig = store.projects[projectId];
         const storedEnvs = projectConfig?.environments ?? [];
-        const environments: FineHostEnvironment[] = [];
-        for (const item of storedEnvs) {
-          environments.push(yield* hydrateEnvironment(projectId, item, options?.manifest));
-        }
+        const environments = yield* Effect.forEach(storedEnvs, (item) =>
+          hydrateEnvironment(projectId, item, options?.manifest),
+        );
 
         const findById = (id: string | null | undefined) =>
           id ? (environments.find((env) => env.id === id) ?? null) : null;
@@ -1735,65 +1734,65 @@ const make = Effect.gen(function* () {
                 ? workspaceRoot
                 : pluginDir;
 
-          const buildRes =
-            customBuildCommand.length > 0
-              ? yield* processRunner
-                  .run({
-                    command: "/bin/sh",
-                    args: ["-lc", customBuildCommand],
-                    cwd: buildCwd,
-                    timeout: Duration.minutes(4),
-                    outputMode: "truncate",
-                    maxOutputBytes: 64_000,
-                  })
-                  .pipe(Effect.option)
-              : yield* Effect.gen(function* () {
-                  const localGradlew = path.join(pluginDir, "gradlew");
-                  const parentGradlew = path.join(workspaceRoot, "gradlew");
-                  const parent2Gradlew = path.resolve(workspaceRoot, "..", "gradlew");
-                  const gradlewCmd = hasLocalGradlew
-                    ? localGradlew
-                    : hasRootGradlew
-                      ? parentGradlew
-                      : (yield* fs.exists(parent2Gradlew).pipe(Effect.orElseSucceed(() => false)))
-                        ? parent2Gradlew
-                        : "gradle";
+          let buildRes: Option.Option<{
+            readonly stdout: string;
+            readonly stderr: string;
+            readonly code: number | null;
+          }>;
+          if (customBuildCommand.length > 0) {
+            buildRes = yield* processRunner
+              .run({
+                command: "/bin/sh",
+                args: ["-lc", customBuildCommand],
+                cwd: buildCwd,
+                timeout: Duration.minutes(4),
+                outputMode: "truncate",
+                maxOutputBytes: 64_000,
+              })
+              .pipe(Effect.option);
+          } else {
+            const localGradlew = path.join(pluginDir, "gradlew");
+            const parentGradlew = path.join(workspaceRoot, "gradlew");
+            const parent2Gradlew = path.resolve(workspaceRoot, "..", "gradlew");
+            const gradlewCmd = hasLocalGradlew
+              ? localGradlew
+              : hasRootGradlew
+                ? parentGradlew
+                : (yield* fs.exists(parent2Gradlew).pipe(Effect.orElseSucceed(() => false)))
+                  ? parent2Gradlew
+                  : "gradle";
 
-                  const gradleTexts = [
-                    rootGradleFile
-                      ? yield* fs
-                          .readFileString(rootGradleFile)
-                          .pipe(Effect.orElseSucceed(() => ""))
-                      : "",
-                    pluginGradleFile && pluginGradleFile !== rootGradleFile
-                      ? yield* fs
-                          .readFileString(pluginGradleFile)
-                          .pipe(Effect.orElseSucceed(() => ""))
-                      : "",
-                  ].join("\n");
+            const gradleTexts = [
+              rootGradleFile
+                ? yield* fs.readFileString(rootGradleFile).pipe(Effect.orElseSucceed(() => ""))
+                : "",
+              pluginGradleFile && pluginGradleFile !== rootGradleFile
+                ? yield* fs.readFileString(pluginGradleFile).pipe(Effect.orElseSucceed(() => ""))
+                : "",
+            ].join("\n");
 
-                  const defaultGradleArgs =
-                    /\btask\s+zip\b|tasks\.register\s*\(\s*['"]zip['"]|tasks\.named\s*\(\s*['"]zip['"]|task\s*\(\s*['"]zip['"]/.test(
+            const defaultGradleArgs =
+              /\btask\s+zip\b|tasks\.register\s*\(\s*['"]zip['"]|tasks\.named\s*\(\s*['"]zip['"]|task\s*\(\s*['"]zip['"]/.test(
+                gradleTexts,
+              )
+                ? ["zip"]
+                : /\btask\s+packagePlugin\b|tasks\.register\s*\(\s*['"]packagePlugin['"]/.test(
                       gradleTexts,
                     )
-                      ? ["zip"]
-                      : /\btask\s+packagePlugin\b|tasks\.register\s*\(\s*['"]packagePlugin['"]/.test(
-                            gradleTexts,
-                          )
-                        ? ["packagePlugin"]
-                        : ["build", "-x", "test"];
+                  ? ["packagePlugin"]
+                  : ["build", "-x", "test"];
 
-                  return yield* processRunner
-                    .run({
-                      command: gradlewCmd,
-                      args: defaultGradleArgs,
-                      cwd: buildCwd,
-                      timeout: Duration.minutes(4),
-                      outputMode: "truncate",
-                      maxOutputBytes: 64_000,
-                    })
-                    .pipe(Effect.option);
-                });
+            buildRes = yield* processRunner
+              .run({
+                command: gradlewCmd,
+                args: defaultGradleArgs,
+                cwd: buildCwd,
+                timeout: Duration.minutes(4),
+                outputMode: "truncate",
+                maxOutputBytes: 64_000,
+              })
+              .pipe(Effect.option);
+          }
 
           if (Option.isNone(buildRes)) {
             buildOutputTail =

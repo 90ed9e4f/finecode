@@ -1,11 +1,16 @@
+import { useAtomValue } from "@effect/atom-react";
 import {
+  ProjectId,
+  ProviderInstanceId,
   ThreadId,
   type EnvironmentId,
   type FineSelfIterationOverviewResult,
   type FineSelfIterationProposal,
   type FineSelfIterationProposalKind,
   type FineSelfIterationProposalStatus,
+  type ModelSelection,
 } from "@t3tools/contracts";
+import { createModelSelection } from "@t3tools/shared/model";
 import { useNavigate } from "@tanstack/react-router";
 import * as Option from "effect/Option";
 import { T, useGT } from "gt-react";
@@ -25,8 +30,15 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { useEnvironmentSettings } from "~/hooks/useSettings";
+import { getCustomModelOptionsByInstance, selectsPlanAgent } from "~/modelSelection";
+import { providerInstanceEntriesFor } from "~/providerInstances";
+import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "~/state/server";
 import { usePreparedConnection } from "~/state/session";
 import { buildThreadRouteParams } from "~/threadRoutes";
+import { ProviderModelPicker } from "../chat/ProviderModelPicker";
+import { TraitsPicker } from "../chat/TraitsPicker";
+import { SETTINGS_PICKER_TRIGGER_CLASSNAME } from "../settings/settingsLayout";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import {
@@ -366,6 +378,22 @@ export function SelfIterationPanel({ environmentId }: { readonly environmentId: 
               {overview.nextScanAt ? (
                 <span>
                   {gt`Next`}: {formatShortTime(overview.nextScanAt)}
+                </span>
+              ) : null}
+              {overview.config.analysisModelSelection ? (
+                <span>
+                  {gt`Analysis agent`}:{" "}
+                  <strong className="font-medium text-foreground">
+                    {overview.config.analysisModelSelection.model}
+                  </strong>
+                </span>
+              ) : null}
+              {overview.config.devModelSelection ? (
+                <span>
+                  {gt`Development agent`}:{" "}
+                  <strong className="font-medium text-foreground">
+                    {overview.config.devModelSelection.model}
+                  </strong>
                 </span>
               ) : null}
             </>
@@ -760,6 +788,7 @@ export function SelfIterationPanel({ environmentId }: { readonly environmentId: 
       {overview && configOpen ? (
         <SelfIterationConfigDialog
           open
+          environmentId={environmentId}
           overview={overview}
           onClose={() => setConfigOpen(false)}
           onSave={async (patch) => {
@@ -784,13 +813,111 @@ export function SelfIterationPanel({ environmentId }: { readonly environmentId: 
   );
 }
 
+function AgentSelectionField({
+  environmentId,
+  label,
+  selection,
+  fallbackSelection,
+  instanceEntries,
+  providers,
+  settings,
+  disabled,
+  onChange,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly label: string;
+  readonly selection: ModelSelection | null;
+  readonly fallbackSelection: ModelSelection | null;
+  readonly instanceEntries: ReturnType<typeof providerInstanceEntriesFor>;
+  readonly providers: typeof EMPTY_SERVER_PROVIDERS;
+  readonly settings: Parameters<typeof getCustomModelOptionsByInstance>[0];
+  readonly disabled: boolean;
+  readonly onChange: (next: ModelSelection | null) => void;
+}) {
+  const gt = useGT();
+  const effective =
+    selection &&
+    instanceEntries.some((entry) => entry.instanceId === selection.instanceId && entry.enabled)
+      ? selection
+      : fallbackSelection;
+  const firstInstance = instanceEntries.find((entry) => entry.enabled) ?? instanceEntries[0];
+  const activeInstanceId =
+    effective?.instanceId ?? firstInstance?.instanceId ?? ("" as ProviderInstanceId);
+  const activeModel = effective?.model ?? "";
+  const activeEntry = instanceEntries.find((entry) => entry.instanceId === activeInstanceId);
+  const modelOptionsByInstance = getCustomModelOptionsByInstance(
+    settings,
+    providers,
+    activeInstanceId,
+    activeModel,
+  );
+
+  return (
+    <div className="space-y-1.5 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-muted-foreground">{label}</span>
+        {selection !== null ? (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => onChange(null)}
+            className="text-2xs text-muted-foreground hover:text-foreground"
+          >
+            <T>Use default</T>
+          </button>
+        ) : (
+          <span className="text-2xs text-muted-foreground">
+            <T>Default</T>
+          </span>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <ProviderModelPicker
+          environmentId={environmentId}
+          disabled={disabled || instanceEntries.length === 0}
+          activeInstanceId={activeInstanceId}
+          model={activeModel}
+          lockedProvider={null}
+          instanceEntries={instanceEntries}
+          modelOptionsByInstance={modelOptionsByInstance}
+          isComposerOwned={false}
+          triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
+          onInstanceModelChange={(instanceId, model) => {
+            onChange(createModelSelection(instanceId, model));
+          }}
+        />
+        {effective && activeEntry ? (
+          <TraitsPicker
+            provider={activeEntry.driverKind}
+            models={activeEntry.models}
+            model={activeModel}
+            modelOptions={effective.options ?? []}
+            allowPromptInjectedEffort={false}
+            includePlanAgent={selectsPlanAgent(effective.options)}
+            disabled={disabled}
+            triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
+            onModelOptionsChange={(options) =>
+              onChange(createModelSelection(activeInstanceId, activeModel, options))
+            }
+          />
+        ) : null}
+      </div>
+      {instanceEntries.length === 0 ? (
+        <p className="text-2xs text-muted-foreground">{gt`No active agents available.`}</p>
+      ) : null}
+    </div>
+  );
+}
+
 function SelfIterationConfigDialog({
   open,
+  environmentId,
   overview,
   onClose,
   onSave,
 }: {
   readonly open: boolean;
+  readonly environmentId: EnvironmentId;
   readonly overview: FineSelfIterationOverviewResult;
   readonly onClose: () => void;
   readonly onSave: (patch: {
@@ -799,15 +926,43 @@ function SelfIterationConfigDialog({
     intervalHours: number;
     lookbackDays: number;
     targetProjectId: string | null;
+    analysisModelSelection: ModelSelection | null;
+    devModelSelection: ModelSelection | null;
   }) => Promise<void>;
 }) {
   const gt = useGT();
+  const providers =
+    useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
+  const settings = useEnvironmentSettings(environmentId);
+
   const [enabled, setEnabled] = useState(overview.config.enabled);
   const [dailyTime, setDailyTime] = useState(overview.config.dailyTime);
   const [intervalHours, setIntervalHours] = useState(String(overview.config.intervalHours));
   const [lookbackDays, setLookbackDays] = useState(String(overview.config.lookbackDays));
   const [targetProjectId, setTargetProjectId] = useState(overview.config.targetProjectId ?? "");
+  const [analysisModelSelection, setAnalysisModelSelection] = useState<ModelSelection | null>(
+    overview.config.analysisModelSelection,
+  );
+  const [devModelSelection, setDevModelSelection] = useState<ModelSelection | null>(
+    overview.config.devModelSelection,
+  );
   const [saving, setSaving] = useState(false);
+
+  const effectiveProjectId = targetProjectId
+    ? ProjectId.make(targetProjectId)
+    : overview.resolvedTargetProject
+      ? ProjectId.make(overview.resolvedTargetProject.id)
+      : null;
+  const instanceEntries = providerInstanceEntriesFor(providers, settings, effectiveProjectId);
+  const firstEnabledEntry =
+    instanceEntries.find((entry) => entry.enabled && entry.driverKind !== "replay") ??
+    instanceEntries.find((entry) => entry.enabled) ??
+    instanceEntries[0];
+  const fallbackModelSelection: ModelSelection | null =
+    settings.defaultModelSelection ??
+    (firstEnabledEntry && firstEnabledEntry.models[0]
+      ? createModelSelection(firstEnabledEntry.instanceId, firstEnabledEntry.models[0].slug)
+      : null);
 
   const handleSubmit = async () => {
     setSaving(true);
@@ -817,6 +972,8 @@ function SelfIterationConfigDialog({
       intervalHours: Number(intervalHours) || 24,
       lookbackDays: Number(lookbackDays) || 7,
       targetProjectId: targetProjectId.trim() || null,
+      analysisModelSelection,
+      devModelSelection,
     });
     setSaving(false);
   };
@@ -898,6 +1055,30 @@ function SelfIterationConfigDialog({
                 ))}
               </select>
             </label>
+
+            <AgentSelectionField
+              environmentId={environmentId}
+              label={gt`Analysis agent`}
+              selection={analysisModelSelection}
+              fallbackSelection={fallbackModelSelection}
+              instanceEntries={instanceEntries}
+              providers={providers}
+              settings={settings}
+              disabled={saving}
+              onChange={setAnalysisModelSelection}
+            />
+
+            <AgentSelectionField
+              environmentId={environmentId}
+              label={gt`Development agent`}
+              selection={devModelSelection}
+              fallbackSelection={fallbackModelSelection}
+              instanceEntries={instanceEntries}
+              providers={providers}
+              settings={settings}
+              disabled={saving}
+              onChange={setDevModelSelection}
+            />
           </div>
         </DialogPanel>
         <DialogFooter>

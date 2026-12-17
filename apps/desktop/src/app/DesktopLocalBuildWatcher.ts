@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Local build stamp polling uses statSync/readFileSync so recreated dist directories are always observed.
+/* oxlint-disable effecttsgo/node-builtin-import -- Local build stamp polling uses statSync/readFileSync so recreated dist directories are always observed. */
 import * as NodeFS from "node:fs";
 
 import type { DesktopLocalBuildState } from "@t3tools/contracts";

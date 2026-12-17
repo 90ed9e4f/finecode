@@ -34,7 +34,7 @@ const layerWorkflow = Layer.unwrap(
       git
         .execute({ operation: "restore-test", cwd, args, allowNonZeroExit: true })
         .pipe(Effect.map((result) => (result.exitCode === 0 ? result.stdout.trim() : null)));
-    return Layer.mock(GitWorkflowService.GitWorkflowService)({
+    return Layer.succeed(GitWorkflowService.GitWorkflowService, {
       invalidateLocalStatus: () => Effect.void,
       localStatus: ({ cwd }) =>
         succeeds(cwd, ["symbolic-ref", "--short", "--quiet", "HEAD"]).pipe(
@@ -59,7 +59,9 @@ const layerWorkflow = Layer.unwrap(
       listLocalBranchNames: (cwd) => git.listLocalBranchNames(cwd),
       pruneWorktrees: git.pruneWorktrees,
       createWorktree: git.createWorktree,
-    });
+    } satisfies Partial<
+      GitWorkflowService.GitWorkflowService["Service"]
+    > as unknown as GitWorkflowService.GitWorkflowService["Service"]);
   }),
 ).pipe(Layer.provideMerge(layerGit));
 
@@ -67,20 +69,22 @@ const workspaceRoot: { current: string } = { current: "" };
 
 const layerRestore = Layer.mergeAll(
   layerWorkflow,
-  Layer.mock(ProjectService.ProjectService)({
+  Layer.succeed(ProjectService.ProjectService, {
     getById: () =>
       Effect.succeedSome({
         id: projectId,
         workspaceRoot: workspaceRoot.current,
       } as unknown as Project),
-  }),
-  Layer.mock(TaskFolders.TaskFolders)({ find: () => Effect.succeed(null) }),
-  Layer.mock(ServerSettings.ServerSettingsService)({
+  } as unknown as ProjectService.ProjectService["Service"]),
+  Layer.succeed(TaskFolders.TaskFolders, {
+    find: () => Effect.succeed(null),
+  } as unknown as TaskFolders.TaskFolders["Service"]),
+  Layer.succeed(ServerSettings.ServerSettingsService, {
     getSettings: Effect.succeed({
       worktreesDirectory: "",
       previousWorktreesDirectories: [],
     } as never),
-  }),
+  } as unknown as ServerSettings.ServerSettingsService["Service"]),
 ).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
 
 const setupRepository = Effect.fn("restoreMissingWorktree.test.setup")(function* () {
@@ -125,7 +129,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("restoreMissingWo
   it.effect("rebuilds a removed branch from the default branch when the checkout lags", () =>
     Effect.gen(function* () {
       const { repo, worktreePath, command, revParse, removeCheckout } = yield* setupRepository();
-      const restore = yield* makeRestoreMissingWorktree;
+      const restore = yield* makeRestoreMissingWorktree(() => Effect.void);
       yield* command(repo, ["push", "origin", `${branch}:main`]);
       yield* command(repo, ["fetch", "origin"]);
       yield* removeCheckout();
@@ -139,7 +143,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("restoreMissingWo
   it.effect("falls back to the checkout's branch when the remote default has no symref", () =>
     Effect.gen(function* () {
       const { repo, worktreePath, command, revParse, removeCheckout } = yield* setupRepository();
-      const restore = yield* makeRestoreMissingWorktree;
+      const restore = yield* makeRestoreMissingWorktree(() => Effect.void);
       yield* command(repo, ["push", "origin", `${branch}:main`]);
       yield* command(repo, ["fetch", "origin"]);
       yield* command(repo, ["symbolic-ref", "--delete", "refs/remotes/origin/HEAD"]);
@@ -160,7 +164,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("restoreMissingWo
     Effect.gen(function* () {
       const { repo, worktreePath, command, revParse, removeCheckout } = yield* setupRepository();
       const fileSystem = yield* FileSystem.FileSystem;
-      const restore = yield* makeRestoreMissingWorktree;
+      const restore = yield* makeRestoreMissingWorktree(() => Effect.void);
       yield* removeCheckout();
       yield* fileSystem.writeFileString(`${repo}/tracked.txt`, "local\n");
       yield* command(repo, ["commit", "-am", "local work"]);

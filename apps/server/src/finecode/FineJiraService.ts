@@ -428,6 +428,7 @@ export class FineJiraValidationError extends Schema.TaggedError<FineJiraValidati
   {
     field: Schema.String,
     detail: Schema.String,
+    cause: Schema.optional(Schema.Defect()),
   },
 ) {
   override get message(): string {
@@ -1844,10 +1845,11 @@ export const makeFineJiraService = Effect.fn("makeFineJiraService")(function* (
 
       const fileInfo = yield* fs.stat(resolvedPath).pipe(
         Effect.mapError(
-          () =>
+          (cause) =>
             new FineJiraValidationError({
               field: "filePaths",
               detail: `Local file not found or unreadable: ${resolvedPath}`,
+              cause,
             }),
         ),
       );

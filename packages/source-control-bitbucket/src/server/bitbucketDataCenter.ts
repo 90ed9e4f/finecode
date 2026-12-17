@@ -303,6 +303,7 @@ function toBitbucketPullRequestFromDc(
     headSha: raw.fromRef.latestCommit ?? null,
     headRepositoryNameWithOwner: headRepoName,
     baseBranch: raw.toRef.displayId,
+    baseSha: raw.toRef.latestCommit ?? null,
     state: dcPullRequestState(raw.state),
     isDraft: raw.draft === true,
     mergeability: "unknown",

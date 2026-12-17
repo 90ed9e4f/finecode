@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- pure synchronous SHA-256 hashing of scanner report bodies.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- pure synchronous SHA-256 hashing of scanner report bodies.
 import * as NodeCrypto from "node:crypto";
 
 import type { FinePrReviewScanStatus, FinePrReviewSeveritySummary } from "@t3tools/contracts";

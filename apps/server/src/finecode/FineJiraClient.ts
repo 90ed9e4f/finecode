@@ -86,6 +86,7 @@ export class FineJiraClientError extends Schema.TaggedError<FineJiraClientError>
     ]),
     detail: Schema.String,
     statusCode: Schema.optional(Schema.Number),
+    cause: Schema.optional(Schema.Defect()),
   },
 ) {
   override get message(): string {
@@ -587,11 +588,12 @@ export function createFineJiraClient(fetchImpl: FetchLike = fetch) {
         ? undefined
         : yield* encodeJsonUnknown(input.body).pipe(
             Effect.mapError(
-              () =>
+              (cause) =>
                 new FineJiraClientError({
                   operation: input.operation,
                   reason: "bad_request",
                   detail: "Could not encode Jira request body as JSON.",
+                  cause,
                 }),
             ),
           );
@@ -712,11 +714,12 @@ export function createFineJiraClient(fetchImpl: FetchLike = fetch) {
     if (!rawText.trim()) return undefined as unknown;
     return yield* decodeJsonUnknown(rawText).pipe(
       Effect.mapError(
-        () =>
+        (cause) =>
           new FineJiraClientError({
             operation: input.operation,
             reason: "invalid_response",
             detail: "Jira returned invalid JSON.",
+            cause,
           }),
       ),
     );
@@ -1253,11 +1256,12 @@ export function createFineJiraClient(fetchImpl: FetchLike = fetch) {
 
     const decoded = yield* decodeJsonUnknown(rawText).pipe(
       Effect.mapError(
-        () =>
+        (cause) =>
           new FineJiraClientError({
             operation: "addAttachment",
             reason: "invalid_response",
             detail: `Jira returned invalid JSON after uploading "${input.filename}".`,
+            cause,
           }),
       ),
     );

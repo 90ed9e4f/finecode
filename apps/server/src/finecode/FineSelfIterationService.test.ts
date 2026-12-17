@@ -118,7 +118,7 @@ describe("FineSelfIterationService lifecycle", () => {
           Layer.provide(
             Layer.mergeAll(
               ServerConfig.layerTest(tmpBase, tmpBase),
-              Layer.mock(ProjectService.ProjectService)({
+              Layer.succeed(ProjectService.ProjectService, {
                 snapshot: Effect.succeed({
                   projects: [
                     {
@@ -129,16 +129,16 @@ describe("FineSelfIterationService lifecycle", () => {
                     },
                   ],
                 } as never),
-              }),
-              Layer.mock(ServerSettings.ServerSettingsService)({
+              } as unknown as ProjectService.ProjectService["Service"]),
+              Layer.succeed(ServerSettings.ServerSettingsService, {
                 getSettings: Effect.succeed({
                   defaultModelSelection: {
                     instanceId: ProviderInstanceId.make("codex"),
                     model: "gpt-5.3-codex",
                   },
                 } as never),
-              }),
-              Layer.mock(ProjectionStoreV2.ProjectionStoreV2)({
+              } as unknown as ServerSettings.ServerSettingsService["Service"]),
+              Layer.succeed(ProjectionStoreV2.ProjectionStoreV2, {
                 listActiveThreads: () =>
                   Effect.succeed([
                     {
@@ -212,8 +212,10 @@ describe("FineSelfIterationService lifecycle", () => {
                       ],
                     },
                   } as never),
-              }),
-              Layer.mock(ThreadLaunchService.ThreadLaunchService)({
+              } satisfies Partial<
+                ProjectionStoreV2.ProjectionStoreV2["Service"]
+              > as unknown as ProjectionStoreV2.ProjectionStoreV2["Service"]),
+              Layer.succeed(ThreadLaunchService.ThreadLaunchService, {
                 launch: (input) =>
                   Effect.sync(() => {
                     launchedInputs.push(input);
@@ -224,7 +226,9 @@ describe("FineSelfIterationService lifecycle", () => {
                       resumed: false,
                     };
                   }),
-              }),
+              } satisfies Partial<
+                ThreadLaunchService.ThreadLaunchService["Service"]
+              > as unknown as ThreadLaunchService.ThreadLaunchService["Service"]),
             ),
           ),
         );

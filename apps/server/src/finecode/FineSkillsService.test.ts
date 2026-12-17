@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- temp-directory symlink fixtures inspect real lstat/realpath state.
+/* oxlint-disable effecttsgo/node-builtin-import -- temp-directory symlink fixtures inspect real lstat/realpath state. */
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
