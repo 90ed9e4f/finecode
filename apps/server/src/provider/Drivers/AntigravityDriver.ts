@@ -898,18 +898,38 @@ export const AntigravityDriver: ProviderDriver<
         Effect.ignore,
         Effect.forkScoped,
       );
+      let sawAuthorizationUrl = false;
+      let unifiedSessionActive = false;
+      const isUnifiedSessionActiveLine = (line: string) =>
+        /unified Google session is active/i.test(line);
       const output = yield* child.stdout.pipe(
         Stream.decodeText(),
         Stream.splitLines,
         Stream.map((line) => line.trim()),
-        Stream.runForEach((line) =>
-          line.startsWith("https://accounts.google.com/")
-            ? input.onAuthorizationUrl(line)
-            : Effect.void,
-        ),
+        Stream.runForEach((line) => {
+          if (isUnifiedSessionActiveLine(line)) {
+            unifiedSessionActive = true;
+            return Effect.void;
+          }
+          if (line.startsWith("https://accounts.google.com/")) {
+            sawAuthorizationUrl = true;
+            return input.onAuthorizationUrl(line);
+          }
+          return Effect.void;
+        }),
         Effect.forkScoped,
       );
-      yield* Stream.runDrain(child.stderr).pipe(Effect.ignore, Effect.forkScoped);
+      const stderr = yield* child.stderr.pipe(
+        Stream.decodeText(),
+        Stream.splitLines,
+        Stream.runForEach((line) => {
+          if (isUnifiedSessionActiveLine(line)) {
+            unifiedSessionActive = true;
+          }
+          return Effect.void;
+        }),
+        Effect.forkScoped,
+      );
       return {
         submit: (response: string) => Deferred.succeed(code, response).pipe(Effect.asVoid),
         completed: Effect.gen(function* () {
@@ -919,10 +939,13 @@ export const AntigravityDriver: ProviderDriver<
               failed("Antigravity returned an invalid Google sign-in link.", cause),
             ),
           );
+          yield* Fiber.join(stderr).pipe(Effect.ignore);
           const exitCode = yield* child.exitCode.pipe(
             Effect.mapError((cause) => failed("Antigravity sign-in stopped unexpectedly.", cause)),
           );
-          if (Number(exitCode) !== 0) {
+          // agy 1.5.30 refuses `acp --login` when an OS keyring unified session is already active;
+          // proceed so ACP `authenticate` can verify and reuse that session.
+          if (Number(exitCode) !== 0 && !(unifiedSessionActive && !sawAuthorizationUrl)) {
             return yield* failed(
               "Antigravity could not finish Google sign-in. Start sign-in again.",
             );

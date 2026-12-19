@@ -25,6 +25,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
@@ -168,6 +169,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     name: string,
     options: {
       readonly loginRequired?: boolean;
+      readonly unifiedSessionActiveOnLogin?: boolean;
       /** `data` of the agent's "Internal error" response to `session/new`. */
       readonly newSessionErrorData?: unknown;
       readonly initialMode?: string;
@@ -186,6 +188,11 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
         usageStdout === undefined
           ? `if [ "$3" = "usage" ]; then echo 'Error: unexpected argument "usage".' >&2; exit 1; fi`
           : `if [ "$3" = "usage" ]; then printf '%s\\n' ${shellQuote(usageStdout)}; exit 0; fi`,
+        ...(options.unifiedSessionActiveOnLogin
+          ? [
+              `for arg in "$@"; do if [ "$arg" = "--login" ]; then printf '\\nunified Google session is active; run '\\''agy login'\\'' to sign in again\\n'; exit 1; fi; done`,
+            ]
+          : []),
         ...(options.loginRequired
           ? [`printf '%s\\n' ${shellQuote(ANTIGRAVITY_AUTH_STDOUT_PREFIX + authorizationUrl)}`]
           : []),
@@ -1464,5 +1471,31 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
       expect(usageArgs()).toEqual([["usage", "--json"]]);
       yield* h.assertClosed;
     }),
+  );
+
+  it.effect.skipIf(windowsHost)(
+    "reuses an active unified Google session when agy acp --login refuses to re-run",
+    () =>
+      Effect.gen(function* () {
+        const h = yield* makeHarness();
+        h.controls.selected = yield* h.makeExecutable("runtime unified", {
+          unifiedSessionActiveOnLogin: true,
+          agentVersion: "1.5.30",
+        });
+        yield* h.instance.auth!.start("owner-unified");
+        const finished = yield* h.instance.auth!.subscribe("owner-unified").pipe(
+          Stream.filter((state) => state.phase === "succeeded" || state.phase === "failed"),
+          Stream.runHead,
+          Effect.map(Option.getOrThrow),
+        );
+        expect(finished.phase).toBe("succeeded");
+        const snapshot = yield* h.instance.snapshot.getSnapshot;
+        expect(snapshot.auth.status).toBe("authenticated");
+        expect(snapshot.models.map((model) => model.slug)).toEqual([
+          "gemini-test-low",
+          "gemini-test-high",
+        ]);
+        yield* h.assertClosed;
+      }),
   );
 });

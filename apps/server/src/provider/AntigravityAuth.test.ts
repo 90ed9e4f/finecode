@@ -432,4 +432,25 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AntigravityAuth"
       yield* harness.auth.withProcess(Effect.void, Effect.void).pipe(Effect.scoped);
     }),
   );
+
+  it.effect("explains how to recover when verifying an active unified Google session fails", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness({ interactive: false });
+      yield* harness.auth.controller.start(owner);
+      yield* Deferred.await(harness.authenticateCalled);
+      yield* Deferred.fail(
+        harness.authenticated,
+        new AcpErrors.AcpRequestError({
+          operation: "receive-response",
+          method: "authenticate",
+          code: -32000,
+          errorMessage: "unified Google session is active; run 'agy login' to sign in again",
+          data: undefined,
+        }),
+      );
+      const failed = yield* phase(harness.auth, "failed");
+      assert.include(failed.message ?? "", "agy login");
+      yield* Deferred.await(harness.closed);
+    }),
+  );
 });

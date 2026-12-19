@@ -162,6 +162,9 @@ function safeAuthFailure(cause: Cause.Cause<unknown>, usesBrowser: boolean): str
       if (error.value.errorMessage.includes("SUBSCRIPTION_REQUIRED")) {
         return "Google requires an eligible Antigravity subscription for this account.";
       }
+      if (/unified Google session is active/i.test(error.value.errorMessage)) {
+        return "Antigravity could not verify the active Google session. Check your network connection, or run 'agy login' in your terminal and try again.";
+      }
       if (/access_denied|denied access|cancelled/i.test(error.value.errorMessage)) {
         return "Google sign-in was not approved. Start sign-in again.";
       }
