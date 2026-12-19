@@ -71,6 +71,9 @@ import {
   searchFineKmsUsers,
   toggleFineSkillTarget,
   updateFineKmsConfig,
+  updateFineSkillFromSource,
+  updateFineSkillMetadata,
+  updateFineSkillsCategories,
   updateFineSkillsConfig,
   upsertFineSkillsTarget,
   verifyAndBuildFinePlugin,
@@ -204,7 +207,11 @@ import type {
   FineSkillDetailResult,
   FineSkillDoctorFixInput,
   FineSkillDoctorFixResult,
+  FineSkillMetadataUpdateInput,
   FineSkillToggleTargetInput,
+  FineSkillUpdateFromSourceInput,
+  FineSkillUpdateFromSourceResult,
+  FineSkillsCategoriesUpdateInput,
   FineSkillsConfigUpdateInput,
   FineSkillsOverviewInput,
   FineSkillsOverviewResult,
@@ -631,6 +638,27 @@ export function callSkillsDoctorFix(
   payload: FineSkillDoctorFixInput,
 ): Promise<FineCallOutcome<FineSkillDoctorFixResult>> {
   return runFineEffect(fixFineSkillsDoctorIssues(prepared, payload));
+}
+
+export function callSkillUpdateMetadata(
+  prepared: PreparedConnection,
+  payload: FineSkillMetadataUpdateInput,
+): Promise<FineCallOutcome<FineSkillsOverviewResult>> {
+  return runFineEffect(updateFineSkillMetadata(prepared, payload));
+}
+
+export function callSkillsUpdateCategories(
+  prepared: PreparedConnection,
+  payload: FineSkillsCategoriesUpdateInput,
+): Promise<FineCallOutcome<FineSkillsOverviewResult>> {
+  return runFineEffect(updateFineSkillsCategories(prepared, payload));
+}
+
+export function callSkillUpdateFromSource(
+  prepared: PreparedConnection,
+  payload: FineSkillUpdateFromSourceInput,
+): Promise<FineCallOutcome<FineSkillUpdateFromSourceResult>> {
+  return runFineEffect(updateFineSkillFromSource(prepared, payload));
 }
 
 export function callKmsOverview(

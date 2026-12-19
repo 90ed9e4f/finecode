@@ -1,14 +1,17 @@
 /* oxlint-disable effecttsgo/node-builtin-import -- requires lstat/readlink/realpath for symlink & broken-link inspection and SHA-256 directory hashing. */
+import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
+import * as NodeUtil from "node:util";
 
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import type {
   FineSkillAdoptInput,
   FineSkillAdoptResult,
+  FineSkillCategory,
   FineSkillCustomTargetConfig,
   FineSkillDeleteInput,
   FineSkillDetailInput,
@@ -19,12 +22,18 @@ import type {
   FineSkillDuplicateGroup,
   FineSkillDuplicateInstance,
   FineSkillFileEntry,
+  FineSkillMetadataUpdateInput,
   FineSkillRecord,
   FineSkillScope,
+  FineSkillSourceInfo,
+  FineSkillSourceKind,
   FineSkillSyncMode,
   FineSkillTarget,
   FineSkillTargetBinding,
   FineSkillToggleTargetInput,
+  FineSkillUpdateFromSourceInput,
+  FineSkillUpdateFromSourceResult,
+  FineSkillsCategoriesUpdateInput,
   FineSkillsConfig,
   FineSkillsConfigUpdateInput,
   FineSkillsOverviewInput,
@@ -46,9 +55,11 @@ import * as FineHarnessService from "./FineHarnessService.ts";
 
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 const IGNORED_ENTRY_NAMES = new Set([".DS_Store", ".git", "node_modules", ".svn", "Thumbs.db"]);
+const CLAUDE_USER_CONTAINER_ENTRY_NAMES = new Set(["synced"]);
 const MAX_SKILL_MD_PREVIEW_BYTES = 512_000;
 const MAX_HASH_FILES = 2_000;
 const GIT_EXCLUDE_MARKER_PREFIX = "# FineCode managed skill:";
+const SKILLS_META_FILENAME = ".skills-meta.json";
 
 interface BuiltinTargetDefinition {
   readonly id: string;
@@ -178,6 +189,274 @@ const encodePersistedConfig = Schema.encodeEffect(
   Schema.fromJsonString(PersistedSkillsConfigSchema),
 );
 
+const PersistedSkillMetaEntrySchema = Schema.Struct({
+  displayName: Schema.optionalKey(Schema.String),
+  note: Schema.optionalKey(Schema.String),
+  categoryId: Schema.optionalKey(Schema.String),
+  sourceKind: Schema.optionalKey(Schema.Literals(["github", "local", "builtin", "agent", "other"])),
+  sourceLabel: Schema.optionalKey(Schema.String),
+  sourceUrl: Schema.optionalKey(Schema.String),
+  sourceSubpath: Schema.optionalKey(Schema.String),
+  sourceRef: Schema.optionalKey(Schema.String),
+  sourceCommit: Schema.optionalKey(Schema.String),
+  sourceUpdatedAt: Schema.optionalKey(Schema.String),
+});
+
+const PersistedSkillsMetaSchema = Schema.Struct({
+  categories: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        id: Schema.String,
+        name: Schema.String,
+      }),
+    ),
+  ),
+  skills: Schema.optionalKey(Schema.Record(Schema.String, PersistedSkillMetaEntrySchema)),
+});
+
+const decodePersistedMeta = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(PersistedSkillsMetaSchema),
+);
+const encodePersistedMeta = Schema.encodeEffect(
+  Schema.fromJsonString(PersistedSkillsMetaSchema, { space: 2 }),
+);
+
+const ExternalSkillLockEntrySchema = Schema.Struct({
+  source: Schema.optionalKey(Schema.String),
+  sourceType: Schema.optionalKey(Schema.String),
+  sourceUrl: Schema.optionalKey(Schema.String),
+  skillPath: Schema.optionalKey(Schema.String),
+  updatedAt: Schema.optionalKey(Schema.String),
+});
+
+const ExternalSkillLockSchema = Schema.Struct({
+  skills: Schema.optionalKey(Schema.Record(Schema.String, ExternalSkillLockEntrySchema)),
+});
+
+const decodeExternalSkillLock = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(ExternalSkillLockSchema),
+);
+
+interface SkillMetaEntry {
+  readonly displayName?: string;
+  readonly note?: string;
+  readonly categoryId?: string;
+  readonly sourceKind?: FineSkillSourceKind;
+  readonly sourceLabel?: string;
+  readonly sourceUrl?: string;
+  readonly sourceSubpath?: string;
+  readonly sourceRef?: string;
+  readonly sourceCommit?: string;
+  readonly sourceUpdatedAt?: string;
+}
+
+interface ResolvedSkillsMeta {
+  readonly categories: ReadonlyArray<FineSkillCategory>;
+  readonly skills: Readonly<Record<string, SkillMetaEntry>>;
+}
+
+interface ParsedGitHubSource {
+  readonly owner: string;
+  readonly repo: string;
+  readonly repoSlug: string;
+  readonly webUrl: string;
+  readonly cloneUrl: string;
+  readonly ref: string | null;
+  readonly subpath: string | null;
+}
+
+interface LockSkillOrigin {
+  readonly repoSlug: string;
+  readonly webUrl: string;
+  readonly subpath: string | null;
+  readonly updatedAt: string | null;
+}
+
+const execFileAsync = NodeUtil.promisify(NodeChildProcess.execFile);
+const GITHUB_SEGMENT_PATTERN = /^[A-Za-z0-9_.-]+$/;
+
+function normalizeSubpath(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let cleaned = raw
+    .trim()
+    .replaceAll("\\", "/")
+    .replace(/^\/+|\/+$/g, "");
+  if (cleaned === "SKILL.md") return null;
+  if (cleaned.endsWith("/SKILL.md")) {
+    cleaned = cleaned.slice(0, -"/SKILL.md".length).replace(/\/+$/g, "");
+  }
+  if (!cleaned || cleaned === "." || cleaned.split("/").some((part) => part === "..")) {
+    return null;
+  }
+  return cleaned;
+}
+
+export function parseGitHubSource(
+  rawUrl: string | null | undefined,
+  explicitSubpath?: string | null,
+  explicitRef?: string | null,
+): ParsedGitHubSource | null {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) return null;
+
+  let owner = "";
+  let repo = "";
+  let urlRef: string | null = null;
+  let urlSubpath: string | null = null;
+
+  const shorthandMatch = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)(?:\/(.+))?$/.exec(trimmed);
+  if (shorthandMatch && !trimmed.includes("://")) {
+    owner = shorthandMatch[1] ?? "";
+    repo = (shorthandMatch[2] ?? "").replace(/\.git$/i, "");
+    urlSubpath = normalizeSubpath(shorthandMatch[3]);
+  } else {
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(trimmed);
+    } catch {
+      return null;
+    }
+    if (
+      (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") ||
+      parsedUrl.hostname.toLowerCase() !== "github.com"
+    ) {
+      return null;
+    }
+    const parts = parsedUrl.pathname
+      .split("/")
+      .map((p) => p.trim())
+      .filter((p) => p.length > 0);
+    if (parts.length < 2) return null;
+    owner = parts[0] ?? "";
+    repo = (parts[1] ?? "").replace(/\.git$/i, "");
+    if ((parts[2] === "tree" || parts[2] === "blob") && parts.length >= 4) {
+      urlRef = parts[3] ?? null;
+      if (parts.length > 4) {
+        urlSubpath = normalizeSubpath(parts.slice(4).join("/"));
+      }
+    }
+  }
+
+  if (!GITHUB_SEGMENT_PATTERN.test(owner) || !GITHUB_SEGMENT_PATTERN.test(repo)) {
+    return null;
+  }
+  if (owner === "." || owner === ".." || repo === "." || repo === "..") {
+    return null;
+  }
+
+  const ref = explicitRef?.trim() || urlRef || null;
+  const subpath = normalizeSubpath(explicitSubpath) ?? urlSubpath;
+  const repoSlug = `${owner}/${repo}`;
+  return {
+    owner,
+    repo,
+    repoSlug,
+    webUrl: `https://github.com/${repoSlug}`,
+    cloneUrl: `https://github.com/${repoSlug}.git`,
+    ref,
+    subpath,
+  };
+}
+
+function hasAnyMetaField(entry: SkillMetaEntry): boolean {
+  return Boolean(
+    entry.displayName ||
+    entry.note ||
+    entry.categoryId ||
+    entry.sourceKind ||
+    entry.sourceLabel ||
+    entry.sourceUrl ||
+    entry.sourceSubpath ||
+    entry.sourceRef ||
+    entry.sourceCommit ||
+    entry.sourceUpdatedAt,
+  );
+}
+
+async function resolveSkillDirInClone(
+  cloneDir: string,
+  slug: string,
+  explicitSubpath: string | null,
+): Promise<{ readonly dir: string; readonly subpath: string | null } | null> {
+  const rootReal = NodePath.resolve(cloneDir);
+
+  if (explicitSubpath) {
+    const candidate = NodePath.resolve(rootReal, explicitSubpath);
+    const rel = NodePath.relative(rootReal, candidate);
+    if (rel && !rel.startsWith("..") && !NodePath.isAbsolute(rel)) {
+      if (await pathExists(NodePath.join(candidate, "SKILL.md"))) {
+        return { dir: candidate, subpath: explicitSubpath };
+      }
+    }
+    return null;
+  }
+
+  if (await pathExists(NodePath.join(rootReal, "SKILL.md"))) {
+    return { dir: rootReal, subpath: null };
+  }
+
+  const quickCandidates = [
+    `skills/${slug}`,
+    slug,
+    `.claude/skills/${slug}`,
+    `.agents/skills/${slug}`,
+  ];
+  for (const relCandidate of quickCandidates) {
+    const candidate = NodePath.resolve(rootReal, relCandidate);
+    if (await pathExists(NodePath.join(candidate, "SKILL.md"))) {
+      return { dir: candidate, subpath: relCandidate };
+    }
+  }
+
+  const walkFind = async (
+    dir: string,
+    relPrefix: string,
+    depth: number,
+  ): Promise<{ readonly dir: string; readonly subpath: string } | null> => {
+    if (depth > 4) return null;
+    let entries;
+    try {
+      entries = await NodeFSP.readdir(dir, { withFileTypes: true });
+    } catch {
+      return null;
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      if (!entry.isDirectory() || entry.name === ".git" || entry.name === "node_modules") continue;
+      const abs = NodePath.join(dir, entry.name);
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      if (entry.name === slug && (await pathExists(NodePath.join(abs, "SKILL.md")))) {
+        return { dir: abs, subpath: rel };
+      }
+      const nested = await walkFind(abs, rel, depth + 1);
+      if (nested) return nested;
+    }
+    return null;
+  };
+
+  return await walkFind(rootReal, "", 0);
+}
+
+async function defaultFetchGitHubRepo(
+  parsed: ParsedGitHubSource,
+  destDir: string,
+): Promise<string | null> {
+  const cloneArgs = ["clone", "--depth", "1", "--single-branch"];
+  if (parsed.ref) {
+    cloneArgs.push("--branch", parsed.ref);
+  }
+  cloneArgs.push(parsed.cloneUrl, destDir);
+  await execFileAsync("git", cloneArgs, { timeout: 60_000 });
+  try {
+    const { stdout } = await execFileAsync("git", ["-C", destDir, "rev-parse", "--short", "HEAD"], {
+      timeout: 10_000,
+    });
+    return stdout.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 export class FineSkillsValidationError extends Schema.TaggedError<FineSkillsValidationError>()(
   "FineSkillsValidationError",
   {
@@ -235,6 +514,15 @@ export class FineSkillsService extends Context.Service<
     readonly fixDoctorIssues: (
       input: FineSkillDoctorFixInput,
     ) => Effect.Effect<FineSkillDoctorFixResult, FineSkillsServiceError>;
+    readonly updateSkillMetadata: (
+      input: FineSkillMetadataUpdateInput,
+    ) => Effect.Effect<FineSkillsOverviewResult, FineSkillsServiceError>;
+    readonly updateCategories: (
+      input: FineSkillsCategoriesUpdateInput,
+    ) => Effect.Effect<FineSkillsOverviewResult, FineSkillsServiceError>;
+    readonly updateSkillFromSource: (
+      input: FineSkillUpdateFromSourceInput,
+    ) => Effect.Effect<FineSkillUpdateFromSourceResult, FineSkillsServiceError>;
   }
 >()("t3/finecode/FineSkillsService") {}
 
@@ -375,6 +663,27 @@ function slugifyTargetId(raw: string): string {
     .replace(/[^a-z0-9_-]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 48);
+}
+
+function deriveCategoryId(
+  rawId: string | undefined,
+  rawName: string,
+  usedIds: Set<string>,
+): string {
+  const baseFromId = rawId ? slugifyTargetId(rawId) : "";
+  const baseFromName = slugifyTargetId(rawName);
+  const base =
+    baseFromId ||
+    baseFromName ||
+    `cat-${NodeCrypto.createHash("sha256").update(rawName.trim()).digest("hex").slice(0, 8)}`;
+  let candidate = base;
+  let suffix = 2;
+  while (usedIds.has(candidate)) {
+    candidate = `${base}-${suffix}`;
+    suffix += 1;
+  }
+  usedIds.add(candidate);
+  return candidate;
 }
 
 function expandHomeDirectory(inputPath: string, homeDir: string): string {
@@ -521,6 +830,7 @@ async function scanSkillDirectory(dirPath: string): Promise<ScannedDirectoryStat
 
 async function inspectSkillEntriesInDirectory(
   directory: string,
+  ignoreContainerNames?: ReadonlySet<string>,
 ): Promise<ReadonlyArray<TargetEntryInspection>> {
   let entries;
   try {
@@ -596,6 +906,12 @@ async function inspectSkillEntriesInDirectory(
     }
 
     if (!lstat.isDirectory()) continue;
+    if (
+      ignoreContainerNames?.has(entry.name) &&
+      !(await pathExists(NodePath.join(entryPath, "SKILL.md")))
+    ) {
+      continue;
+    }
     const realPath = (await safeRealpath(entryPath)) ?? NodePath.resolve(entryPath);
     const stats = await scanSkillDirectory(entryPath);
     results.push({
@@ -693,6 +1009,10 @@ async function updateWorkspaceGitExclude(
 
 export interface FineSkillsServiceOptions {
   readonly homeDir?: string;
+  readonly fetchGitHubRepo?: (
+    parsed: ParsedGitHubSource,
+    destDir: string,
+  ) => Promise<string | null>;
 }
 
 export const makeFineSkillsService = Effect.fn("FineSkillsService.make")(function* (
@@ -794,6 +1114,145 @@ export const makeFineSkillsService = Effect.fn("FineSkillsService.make")(functio
         new FineSkillsOperationError({
           operation: "write-config",
           targetPath: configFilePath,
+          cause,
+        }),
+    });
+  });
+
+  const readMeta = Effect.fn("FineSkillsService.readMeta")(function* (
+    storeDir: string,
+  ): Effect.fn.Return<ResolvedSkillsMeta> {
+    const metaPath = NodePath.join(storeDir, SKILLS_META_FILENAME);
+    const raw = yield* Effect.tryPromise({
+      try: () => NodeFSP.readFile(metaPath, "utf8"),
+      catch: () => undefined,
+    }).pipe(Effect.orElseSucceed(() => undefined));
+
+    if (!raw) {
+      return { categories: [], skills: {} };
+    }
+
+    const decoded = yield* decodePersistedMeta(raw).pipe(
+      Effect.orElseSucceed(() => ({ categories: undefined, skills: undefined })),
+    );
+
+    const usedIds = new Set<string>();
+    const categories: FineSkillCategory[] = [];
+    for (const item of decoded.categories ?? []) {
+      const name = item.name.trim();
+      if (!name) continue;
+      const id = deriveCategoryId(item.id, name, usedIds);
+      categories.push({ id, name });
+    }
+    const validCategoryIds = new Set(categories.map((c) => c.id));
+
+    const skills: Record<string, SkillMetaEntry> = {};
+    for (const [slug, entry] of Object.entries(decoded.skills ?? {})) {
+      const safeSlug = sanitizeSkillSlug(slug);
+      if (!safeSlug) continue;
+      const displayName = entry.displayName?.trim() || undefined;
+      const note = entry.note?.trim() || undefined;
+      const categoryId =
+        entry.categoryId?.trim() && validCategoryIds.has(entry.categoryId.trim())
+          ? entry.categoryId.trim()
+          : undefined;
+      const sourceKind = entry.sourceKind;
+      const sourceLabel = entry.sourceLabel?.trim() || undefined;
+      const sourceUrl = entry.sourceUrl?.trim() || undefined;
+      const sourceSubpath = normalizeSubpath(entry.sourceSubpath) ?? undefined;
+      const sourceRef = entry.sourceRef?.trim() || undefined;
+      const sourceCommit = entry.sourceCommit?.trim() || undefined;
+      const sourceUpdatedAt = entry.sourceUpdatedAt?.trim() || undefined;
+      const normalized: SkillMetaEntry = {
+        ...(displayName ? { displayName } : {}),
+        ...(note ? { note } : {}),
+        ...(categoryId ? { categoryId } : {}),
+        ...(sourceKind ? { sourceKind } : {}),
+        ...(sourceLabel ? { sourceLabel } : {}),
+        ...(sourceUrl ? { sourceUrl } : {}),
+        ...(sourceSubpath ? { sourceSubpath } : {}),
+        ...(sourceRef ? { sourceRef } : {}),
+        ...(sourceCommit ? { sourceCommit } : {}),
+        ...(sourceUpdatedAt ? { sourceUpdatedAt } : {}),
+      };
+      if (hasAnyMetaField(normalized)) {
+        skills[safeSlug] = normalized;
+      }
+    }
+
+    return { categories, skills };
+  });
+
+  const readExternalSkillLocks = Effect.fn("FineSkillsService.readExternalSkillLocks")(
+    function* (): Effect.fn.Return<ReadonlyMap<string, LockSkillOrigin>> {
+      const lockPaths = [
+        NodePath.join(homeDir, ".agents", ".skill-lock.json"),
+        NodePath.join(homeDir, "skills-lock.json"),
+      ];
+      const byKey = new Map<string, LockSkillOrigin>();
+
+      for (const lockPath of lockPaths) {
+        const raw = yield* Effect.tryPromise({
+          try: () => NodeFSP.readFile(lockPath, "utf8"),
+          catch: () => undefined,
+        }).pipe(Effect.orElseSucceed(() => undefined));
+        if (!raw) continue;
+
+        const decoded = yield* decodeExternalSkillLock(raw).pipe(
+          Effect.orElseSucceed(() => ({ skills: undefined })),
+        );
+        for (const [key, entry] of Object.entries(decoded.skills ?? {})) {
+          if (entry.sourceType && entry.sourceType !== "github") continue;
+          const parsed = parseGitHubSource(entry.sourceUrl ?? entry.source, entry.skillPath);
+          if (!parsed) continue;
+          const origin: LockSkillOrigin = {
+            repoSlug: parsed.repoSlug,
+            webUrl: parsed.webUrl,
+            subpath: parsed.subpath,
+            updatedAt: entry.updatedAt?.trim() || null,
+          };
+          const normalizedKey = key.trim().toLowerCase();
+          if (normalizedKey && !byKey.has(normalizedKey)) {
+            byKey.set(normalizedKey, origin);
+          }
+          const slugifiedKey = slugifyTargetId(key);
+          if (slugifiedKey && !byKey.has(slugifiedKey)) {
+            byKey.set(slugifiedKey, origin);
+          }
+        }
+      }
+
+      return byKey;
+    },
+  );
+
+  const writeMeta = Effect.fn("FineSkillsService.writeMeta")(function* (
+    storeDir: string,
+    meta: ResolvedSkillsMeta,
+  ): Effect.fn.Return<void, FineSkillsOperationError> {
+    const metaPath = NodePath.join(storeDir, SKILLS_META_FILENAME);
+    const encoded = yield* encodePersistedMeta({
+      categories: [...meta.categories],
+      skills: { ...meta.skills },
+    }).pipe(
+      Effect.mapError(
+        (cause) =>
+          new FineSkillsOperationError({
+            operation: "write-metadata",
+            targetPath: metaPath,
+            cause,
+          }),
+      ),
+    );
+    yield* Effect.tryPromise({
+      try: async () => {
+        await NodeFSP.mkdir(storeDir, { recursive: true });
+        await NodeFSP.writeFile(metaPath, `${encoded}\n`, "utf8");
+      },
+      catch: (cause) =>
+        new FineSkillsOperationError({
+          operation: "write-metadata",
+          targetPath: metaPath,
           cause,
         }),
     });
@@ -906,6 +1365,8 @@ export const makeFineSkillsService = Effect.fn("FineSkillsService.make")(functio
     readonly workspaceRoot: string | null;
   }): Effect.fn.Return<FineSkillsOverviewResult, FineSkillsOperationError> {
     const config = yield* readConfig();
+    const meta = yield* readMeta(config.storeDir);
+    const lockOrigins = yield* readExternalSkillLocks();
     const targets = yield* resolveTargets(config, input.scope, input.workspaceRoot);
 
     return yield* Effect.tryPromise({
@@ -935,16 +1396,27 @@ export const makeFineSkillsService = Effect.fn("FineSkillsService.make")(functio
         }
 
         // Inspect each distinct target directory once to avoid redundant disk scans.
-        const inspectionsByDir = new Map<string, ReadonlyArray<TargetEntryInspection>>();
+        const inspectionsByKey = new Map<string, ReadonlyArray<TargetEntryInspection>>();
+        const targetScanKey = (target: ResolvedTargetInternal) => {
+          const ignoreContainerNames =
+            input.scope === "user" && target.id === "claude"
+              ? CLAUDE_USER_CONTAINER_ENTRY_NAMES
+              : undefined;
+          return {
+            key: `${target.resolvedDir}::${ignoreContainerNames ? "claude-user" : "default"}`,
+            ignoreContainerNames,
+          };
+        };
         for (const target of targets) {
+          const { key, ignoreContainerNames } = targetScanKey(target);
           if (input.scope === "project" && !target.projectRelativeDirNormalized) {
-            inspectionsByDir.set(target.resolvedDir, []);
+            inspectionsByKey.set(key, []);
             continue;
           }
-          if (!inspectionsByDir.has(target.resolvedDir)) {
-            inspectionsByDir.set(
-              target.resolvedDir,
-              await inspectSkillEntriesInDirectory(target.resolvedDir),
+          if (!inspectionsByKey.has(key)) {
+            inspectionsByKey.set(
+              key,
+              await inspectSkillEntriesInDirectory(target.resolvedDir, ignoreContainerNames),
             );
           }
         }
@@ -954,7 +1426,7 @@ export const makeFineSkillsService = Effect.fn("FineSkillsService.make")(functio
 
         for (const target of targets) {
           const bySlug = new Map<string, TargetEntryInspection>();
-          const entries = inspectionsByDir.get(target.resolvedDir) ?? [];
+          const entries = inspectionsByKey.get(targetScanKey(target).key) ?? [];
           for (const entry of entries) {
             bySlug.set(entry.slug, entry);
             allSlugs.add(entry.slug);
@@ -1221,10 +1693,115 @@ export const makeFineSkillsService = Effect.fn("FineSkillsService.make")(functio
             });
           }
 
+          const skillMeta = meta.skills[slug];
+          const lockMatch =
+            lockOrigins.get(slug.toLowerCase()) ??
+            (fm?.name ? lockOrigins.get(fm.name.trim().toLowerCase()) : undefined) ??
+            null;
+
+          let resolvedSource: FineSkillSourceInfo;
+          if (skillMeta?.sourceKind) {
+            const parsedGh =
+              skillMeta.sourceKind === "github"
+                ? parseGitHubSource(
+                    skillMeta.sourceUrl,
+                    skillMeta.sourceSubpath,
+                    skillMeta.sourceRef,
+                  )
+                : null;
+            resolvedSource = {
+              kind: skillMeta.sourceKind,
+              label:
+                skillMeta.sourceLabel ??
+                parsedGh?.repoSlug ??
+                (skillMeta.sourceKind === "builtin" ? "FineCode Harness" : null),
+              url: parsedGh?.webUrl ?? skillMeta.sourceUrl ?? null,
+              subpath: parsedGh?.subpath ?? skillMeta.sourceSubpath ?? null,
+              ref: parsedGh?.ref ?? skillMeta.sourceRef ?? null,
+              commit: skillMeta.sourceCommit ?? null,
+              updatedAt: skillMeta.sourceUpdatedAt ?? null,
+              detected: false,
+              canUpdate: origin !== "builtin" && parsedGh !== null,
+            };
+          } else if (origin === "builtin") {
+            resolvedSource = {
+              kind: "builtin",
+              label: "FineCode Harness",
+              url: null,
+              subpath: null,
+              ref: null,
+              commit: null,
+              updatedAt: null,
+              detected: true,
+              canUpdate: false,
+            };
+          } else if (lockMatch) {
+            resolvedSource = {
+              kind: "github",
+              label: lockMatch.repoSlug,
+              url: lockMatch.webUrl,
+              subpath: lockMatch.subpath,
+              ref: null,
+              commit: skillMeta?.sourceCommit ?? null,
+              updatedAt: skillMeta?.sourceUpdatedAt ?? lockMatch.updatedAt,
+              detected: true,
+              canUpdate: true,
+            };
+          } else {
+            const resolvedReal = firstExternalEntry?.realPath ?? "";
+            const magpiePrefix = `${NodePath.join(homeDir, ".config", "magpie")}${NodePath.sep}`;
+            if (resolvedReal.startsWith(magpiePrefix)) {
+              resolvedSource = {
+                kind: "agent",
+                label: "Magpie",
+                url: null,
+                subpath: null,
+                ref: null,
+                commit: null,
+                updatedAt: null,
+                detected: true,
+                canUpdate: false,
+              };
+            } else if (
+              firstExternalEntry?.isSymlink &&
+              resolvedReal &&
+              !resolvedReal.startsWith(`${storeDirReal}${NodePath.sep}`) &&
+              !resolvedReal.startsWith(`${builtinDirReal}${NodePath.sep}`)
+            ) {
+              resolvedSource = {
+                kind: "other",
+                label: NodePath.basename(NodePath.dirname(resolvedReal)),
+                url: null,
+                subpath: null,
+                ref: null,
+                commit: null,
+                updatedAt: null,
+                detected: true,
+                canUpdate: false,
+              };
+            } else {
+              resolvedSource = {
+                kind: "local",
+                label: null,
+                url: null,
+                subpath: null,
+                ref: null,
+                commit: null,
+                updatedAt: null,
+                detected: true,
+                canUpdate: false,
+              };
+            }
+          }
+
           skills.push({
             slug,
             name: fm?.name ?? slug,
             description: fm?.description ?? "",
+            displayName: skillMeta?.displayName ?? null,
+            note: skillMeta?.note ?? null,
+            categoryId: skillMeta?.categoryId ?? null,
+            source: resolvedSource,
             origin,
             canonicalPath: firstExternalEntry?.entryPath ?? null,
             contentHash: stats?.contentHash ?? null,
@@ -1248,6 +1825,7 @@ export const makeFineSkillsService = Effect.fn("FineSkillsService.make")(functio
           targets: targets.map(
             ({ projectRelativeDirNormalized: _ignored, ...publicTarget }) => publicTarget,
           ),
+          categories: meta.categories,
           skills,
           duplicateGroups,
           doctorIssues,
@@ -1911,6 +2489,293 @@ export const makeFineSkillsService = Effect.fn("FineSkillsService.make")(functio
     };
   });
 
+  const updateSkillMetadata = Effect.fn("FineSkillsService.updateSkillMetadata")(function* (
+    input: FineSkillMetadataUpdateInput,
+  ): Effect.fn.Return<FineSkillsOverviewResult, FineSkillsServiceError> {
+    const safeSlug = sanitizeSkillSlug(input.slug);
+    if (!safeSlug) {
+      return yield* new FineSkillsValidationError({
+        field: "slug",
+        reason: "Skill slug is invalid.",
+      });
+    }
+    const resolved = yield* resolveScopeAndWorkspace(input);
+    const config = yield* readConfig();
+    const current = yield* readMeta(config.storeDir);
+    const existing = current.skills[safeSlug] ?? {};
+    const validCategoryIds = new Set(current.categories.map((c) => c.id));
+
+    let nextCategoryId = existing.categoryId;
+    if (input.categoryId !== undefined) {
+      const cleaned = input.categoryId?.trim() ?? "";
+      if (!cleaned) {
+        nextCategoryId = undefined;
+      } else if (!validCategoryIds.has(cleaned)) {
+        return yield* new FineSkillsValidationError({
+          field: "categoryId",
+          reason: `Unknown category '${cleaned}'.`,
+        });
+      } else {
+        nextCategoryId = cleaned;
+      }
+    }
+
+    const nextDisplayName =
+      input.displayName !== undefined
+        ? input.displayName?.trim() || undefined
+        : existing.displayName;
+    const nextNote = input.note !== undefined ? input.note?.trim() || undefined : existing.note;
+
+    let nextSourceKind = existing.sourceKind;
+    let nextSourceLabel = existing.sourceLabel;
+    let nextSourceUrl = existing.sourceUrl;
+    let nextSourceSubpath = existing.sourceSubpath;
+    let nextSourceRef = existing.sourceRef;
+    let nextSourceCommit = existing.sourceCommit;
+    let nextSourceUpdatedAt = existing.sourceUpdatedAt;
+
+    if (input.sourceKind === null) {
+      nextSourceKind = undefined;
+      nextSourceLabel = undefined;
+      nextSourceUrl = undefined;
+      nextSourceSubpath = undefined;
+      nextSourceRef = undefined;
+      nextSourceCommit = undefined;
+      nextSourceUpdatedAt = undefined;
+    } else {
+      if (input.sourceKind !== undefined) {
+        nextSourceKind = input.sourceKind;
+      }
+      if (input.sourceLabel !== undefined) {
+        nextSourceLabel = input.sourceLabel?.trim() || undefined;
+      }
+      if (input.sourceUrl !== undefined) {
+        nextSourceUrl = input.sourceUrl?.trim() || undefined;
+      }
+      if (input.sourceSubpath !== undefined) {
+        nextSourceSubpath = normalizeSubpath(input.sourceSubpath) ?? undefined;
+      }
+      if (input.sourceRef !== undefined) {
+        nextSourceRef = input.sourceRef?.trim() || undefined;
+      }
+      if (nextSourceKind === "github" && nextSourceUrl) {
+        const parsedGh = parseGitHubSource(nextSourceUrl, nextSourceSubpath, nextSourceRef);
+        if (!parsedGh) {
+          return yield* new FineSkillsValidationError({
+            field: "sourceUrl",
+            reason:
+              "GitHub repository must be 'owner/repo' or a valid https://github.com/owner/repo URL.",
+          });
+        }
+        nextSourceUrl = parsedGh.webUrl;
+        nextSourceSubpath = parsedGh.subpath ?? undefined;
+        nextSourceRef = parsedGh.ref ?? undefined;
+      }
+    }
+
+    const nextEntry: SkillMetaEntry = {
+      ...(nextDisplayName ? { displayName: nextDisplayName } : {}),
+      ...(nextNote ? { note: nextNote } : {}),
+      ...(nextCategoryId ? { categoryId: nextCategoryId } : {}),
+      ...(nextSourceKind ? { sourceKind: nextSourceKind } : {}),
+      ...(nextSourceLabel ? { sourceLabel: nextSourceLabel } : {}),
+      ...(nextSourceUrl ? { sourceUrl: nextSourceUrl } : {}),
+      ...(nextSourceSubpath ? { sourceSubpath: nextSourceSubpath } : {}),
+      ...(nextSourceRef ? { sourceRef: nextSourceRef } : {}),
+      ...(nextSourceCommit ? { sourceCommit: nextSourceCommit } : {}),
+      ...(nextSourceUpdatedAt ? { sourceUpdatedAt: nextSourceUpdatedAt } : {}),
+    };
+
+    const nextSkills: Record<string, SkillMetaEntry> = { ...current.skills };
+    if (hasAnyMetaField(nextEntry)) {
+      nextSkills[safeSlug] = nextEntry;
+    } else {
+      delete nextSkills[safeSlug];
+    }
+
+    yield* writeMeta(config.storeDir, {
+      categories: current.categories,
+      skills: nextSkills,
+    });
+    return yield* buildOverview(resolved);
+  });
+
+  const updateCategories = Effect.fn("FineSkillsService.updateCategories")(function* (
+    input: FineSkillsCategoriesUpdateInput,
+  ): Effect.fn.Return<FineSkillsOverviewResult, FineSkillsServiceError> {
+    const resolved = yield* resolveScopeAndWorkspace(input);
+    const config = yield* readConfig();
+    const current = yield* readMeta(config.storeDir);
+
+    const usedIds = new Set<string>();
+    const nextCategories: FineSkillCategory[] = [];
+    for (const item of input.categories) {
+      const name = item.name.trim();
+      if (!name) continue;
+      const id = deriveCategoryId(item.id, name, usedIds);
+      nextCategories.push({ id, name });
+    }
+    const validIds = new Set(nextCategories.map((c) => c.id));
+
+    const nextSkills: Record<string, SkillMetaEntry> = {};
+    for (const [slug, entry] of Object.entries(current.skills)) {
+      const { categoryId: existingCategoryId, ...rest } = entry;
+      const categoryId =
+        existingCategoryId && validIds.has(existingCategoryId) ? existingCategoryId : undefined;
+      const nextEntry: SkillMetaEntry = {
+        ...rest,
+        ...(categoryId ? { categoryId } : {}),
+      };
+      if (hasAnyMetaField(nextEntry)) {
+        nextSkills[slug] = nextEntry;
+      }
+    }
+
+    yield* writeMeta(config.storeDir, {
+      categories: nextCategories,
+      skills: nextSkills,
+    });
+    return yield* buildOverview(resolved);
+  });
+
+  const fetchGitHubRepo = options?.fetchGitHubRepo ?? defaultFetchGitHubRepo;
+
+  const updateSkillFromSource = Effect.fn("FineSkillsService.updateSkillFromSource")(function* (
+    input: FineSkillUpdateFromSourceInput,
+  ): Effect.fn.Return<FineSkillUpdateFromSourceResult, FineSkillsServiceError> {
+    const safeSlug = sanitizeSkillSlug(input.slug);
+    if (!safeSlug) {
+      return yield* new FineSkillsValidationError({
+        field: "slug",
+        reason: "Skill slug is invalid.",
+      });
+    }
+    const resolved = yield* resolveScopeAndWorkspace(input);
+    const overview = yield* buildOverview(resolved);
+    const skill = overview.skills.find((s) => s.slug === safeSlug);
+    if (!skill) {
+      return yield* new FineSkillsValidationError({
+        field: "slug",
+        reason: `Skill '${safeSlug}' does not exist.`,
+      });
+    }
+    if (skill.origin === "builtin") {
+      return yield* new FineSkillsValidationError({
+        field: "slug",
+        reason: "Built-in FineCode Harness skills are updated via Harness sync.",
+      });
+    }
+    if (skill.source.kind !== "github") {
+      return yield* new FineSkillsValidationError({
+        field: "source",
+        reason: `Skill '${safeSlug}' is not configured with a GitHub repository source.`,
+      });
+    }
+    const parsedGh = parseGitHubSource(skill.source.url, skill.source.subpath, skill.source.ref);
+    if (!parsedGh) {
+      return yield* new FineSkillsValidationError({
+        field: "sourceUrl",
+        reason: `Skill '${safeSlug}' has an invalid GitHub source URL.`,
+      });
+    }
+
+    const storeDest = resolveChildInside(overview.config.storeDir, safeSlug);
+    if (!storeDest) {
+      return yield* new FineSkillsValidationError({
+        field: "slug",
+        reason: "Cannot resolve central store path for skill.",
+      });
+    }
+
+    const nowIso = DateTime.formatIso(yield* DateTime.now);
+    const timestampTag = nowIso.replace(/[:.]/g, "-");
+    const backupDir = NodePath.join(backupBaseDir, timestampTag);
+
+    const fetchResult = yield* Effect.tryPromise({
+      try: async () => {
+        const tmpRoot = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "fine-skill-gh-"));
+        const cloneDir = NodePath.join(tmpRoot, "repo");
+        try {
+          const commitSha = await fetchGitHubRepo(parsedGh, cloneDir);
+          const found = await resolveSkillDirInClone(cloneDir, safeSlug, parsedGh.subpath);
+          if (!found) {
+            throw new Error(
+              `Could not locate SKILL.md for '${safeSlug}' in ${parsedGh.repoSlug}. Specify the repository subpath in skill info.`,
+            );
+          }
+          const fetchedStats = await scanSkillDirectory(found.dir);
+          const previousHash = skill.contentHash;
+          const changed =
+            previousHash !== fetchedStats.contentHash || !(await pathExists(storeDest));
+
+          let backupPath: string | null = null;
+          if (changed) {
+            if (await pathExists(storeDest)) {
+              backupPath = await backupAndRemovePath(
+                storeDest,
+                backupDir,
+                `github-update--${safeSlug}`,
+              );
+            }
+            await NodeFSP.mkdir(overview.config.storeDir, { recursive: true });
+            await NodeFSP.cp(found.dir, storeDest, {
+              recursive: true,
+              force: true,
+              filter: (src) => NodePath.basename(src) !== ".git",
+            });
+          }
+
+          return {
+            updated: changed,
+            previousHash,
+            newHash: fetchedStats.contentHash,
+            commitSha,
+            discoveredSubpath: found.subpath,
+            backupPath,
+          };
+        } finally {
+          await NodeFSP.rm(tmpRoot, { recursive: true, force: true }).catch(() => undefined);
+        }
+      },
+      catch: (cause) =>
+        new FineSkillsOperationError({
+          operation: "github-update",
+          targetPath: parsedGh.webUrl,
+          cause,
+        }),
+    });
+
+    const currentMeta = yield* readMeta(overview.config.storeDir);
+    const existingMeta = currentMeta.skills[safeSlug] ?? {};
+    const nextMetaEntry: SkillMetaEntry = {
+      ...existingMeta,
+      sourceKind: "github",
+      sourceUrl: parsedGh.webUrl,
+      ...(fetchResult.discoveredSubpath ? { sourceSubpath: fetchResult.discoveredSubpath } : {}),
+      ...(parsedGh.ref ? { sourceRef: parsedGh.ref } : {}),
+      ...(fetchResult.commitSha ? { sourceCommit: fetchResult.commitSha } : {}),
+      sourceUpdatedAt: nowIso,
+    };
+    yield* writeMeta(overview.config.storeDir, {
+      categories: currentMeta.categories,
+      skills: { ...currentMeta.skills, [safeSlug]: nextMetaEntry },
+    });
+
+    if (fetchResult.updated) {
+      yield* triggerProviderRefresh();
+    }
+    const nextOverview = yield* buildOverview(resolved);
+    return {
+      slug: safeSlug,
+      updated: fetchResult.updated,
+      previousHash: fetchResult.previousHash,
+      newHash: fetchResult.newHash,
+      commitSha: fetchResult.commitSha,
+      backupPath: fetchResult.backupPath,
+      overview: nextOverview,
+    };
+  });
+
   return FineSkillsService.of({
     getOverview,
     getSkillDetail,
@@ -1921,6 +2786,9 @@ export const makeFineSkillsService = Effect.fn("FineSkillsService.make")(functio
     adoptSkills,
     deleteSkill,
     fixDoctorIssues,
+    updateSkillMetadata,
+    updateCategories,
+    updateSkillFromSource,
   });
 });
 

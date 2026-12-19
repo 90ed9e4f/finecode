@@ -240,7 +240,11 @@ import {
   FineSkillDetailResult,
   FineSkillDoctorFixInput,
   FineSkillDoctorFixResult,
+  FineSkillMetadataUpdateInput,
   FineSkillToggleTargetInput,
+  FineSkillUpdateFromSourceInput,
+  FineSkillUpdateFromSourceResult,
+  FineSkillsCategoriesUpdateInput,
   FineSkillsConfigUpdateInput,
   FineSkillsOverviewInput,
   FineSkillsOverviewResult,
@@ -1936,6 +1940,30 @@ class EnvironmentFineCodeHttpApi extends HttpApiGroup.make("finecode")
       headers: OptionalBearerHeaders,
       payload: FineSkillDoctorFixInput,
       success: FineSkillDoctorFixResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("skillUpdateMetadata", "/api/finecode/skills/metadata", {
+      headers: OptionalBearerHeaders,
+      payload: FineSkillMetadataUpdateInput,
+      success: FineSkillsOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("skillsUpdateCategories", "/api/finecode/skills/categories", {
+      headers: OptionalBearerHeaders,
+      payload: FineSkillsCategoriesUpdateInput,
+      success: FineSkillsOverviewResult,
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("skillUpdateFromSource", "/api/finecode/skills/update-source", {
+      headers: OptionalBearerHeaders,
+      payload: FineSkillUpdateFromSourceInput,
+      success: FineSkillUpdateFromSourceResult,
       error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
     }).middleware(EnvironmentAuthenticatedAuth),
   )

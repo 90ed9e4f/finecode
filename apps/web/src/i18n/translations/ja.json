@@ -17148,6 +17148,7 @@
   "111a44209dc6e701": "削除",
   "daafb41c2b3c066f": "ワークスペースファイルに記載",
   "2c5c798252f91fdc": "追加",
+  "59ef40b6fcad541c": "Save categories",
   "7e4d1ce9725c2327": "このプロジェクトのマシン上の任意の場所にあるリポジトリまたはフォルダーを追跡します。",
   "477d4252dc7c3df4": "フォルダーのパス",
   "d00aa47a947923ee": "フォルダーを読み込んでいます…",
@@ -23930,9 +23931,44 @@
       "v": "v"
     }
   ],
+  "077fc7d2a88ad283": ["Remove category ", ["name"]],
+  "73700053c3e59c1f": "New category name (e.g. Video production, Life)...",
+  "fc22b147148cb527": "Skill categories",
+  "b9b6dec982f4903d": "Organize skills logically without moving folders or breaking symlinks. Stored inside your central store metadata file.",
+  "c8c4a6e0e5823fd1": "No categories yet. Add one below (for example: Coding, Video, Writing, Life).",
+  "121a086b662fe8db": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " skills"
+  ],
   "4fbb689c034d1c7a": "compatible root",
   "39a4a8353437f584": "Delete skill",
+  "12eb29f434404887": "One-line note about what this skill does...",
+  "7193fcc3143eef1a": "owner/repo or https://github.com/owner/repo",
+  "6943de9b9ee56848": "e.g. CrommaCode, Magpie, internal repo",
+  "e0074c10e2ea1b0a": "e.g. skills/my-skill (leave empty to auto-find)",
+  "35aeafc51ae40ad1": "Default branch",
   "e804172d8713b54e": ["Toggle ", ["skill"], " for ", ["target"]],
+  "bcdd01c7ee60d7f1": "Built-in source",
+  "d81d2bad714d5ae9": [
+    "Agent · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "20e5e0218596231c": "Agent bundled",
+  "40c613835973cbb7": "Local authored",
+  "b84a7b1170658bd3": [
+    "Source · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "37e2d7288c11cce0": "Other source",
   "c6382bbdf70334a8": "Symlinked",
   "4004644bed7e2de1": "External symlink",
   "1ee67f30fc6884b0": [
@@ -23952,8 +23988,23 @@
   "5f619a5bdc3f823d": "Conflict",
   "28806cb6dfe60837": "No description specified in SKILL.md frontmatter.",
   "25eabf431cb0ff87": "Link all detected tools",
+  "213658fb8399ea17": "Update from GitHub",
+  "c101ea7cdb22c3db": "Edit info & source",
+  "7f0f51b6153559c6": "Uncategorized",
   "79d7fadcae6982d6": "Open SKILL.md",
   "6d9005cd66f9fbf1": "Confirm delete",
+  "a461a73f9432761f": "Custom display name (optional)",
+  "eb603c2adea4260c": "Short summary / note (optional)",
+  "0385dae245ba2811": "Skill source",
+  "2451662802c8712b": "Auto-detect",
+  "0ba9b02e2286c39b": "GitHub repository (updatable)",
+  "6bc93020c5145aad": "Local / self-authored",
+  "6033781452e2e736": "Agent / tool bundled",
+  "0305bba269c60d23": "GitHub repository",
+  "84a3063faedbe1d8": "Source name (optional)",
+  "24817a7b33053930": "Repository subpath (optional)",
+  "822c022698d5986d": "Branch or tag (optional)",
+  "014ceb5117cc4449": "Source URL (optional)",
   "1a0a7393b3d126e1": [
     "Source: ",
     {
@@ -24030,9 +24081,18 @@
   "c550b7dee1fb301d": ["Added target ", ["label"]],
   "b30cc36a7ce68aa3": "Failed to remove target",
   "fc35d9399205e191": "Removed custom target",
+  "13501ef11a7868d2": "Failed to update skill info",
+  "970620f71fc6306a": "Skill info updated",
+  "061e7291e21c5281": "GitHub update failed",
+  "fcfd0b3803fa5556": ["Updated from GitHub (", ["commit"], ")"],
+  "986ce235d3b526ba": "Updated from GitHub",
+  "106e8fbaa451262d": "Skill is already up to date",
+  "7045ded7b9c2118d": "Failed to save categories",
+  "518d9ff9bb1ecac6": "Skill categories saved",
   "540c2c0fd2b07eec": "Select project workspace",
   "8754f848a7e12c63": "Refresh skills",
   "fc75768f0d601392": "Search skills by name or description...",
+  "5a3a93ef5cfb5b15": "Manage categories",
   "57cc4cd019f680e1": "Local skills",
   "3d7551200865285f": "Connect to a local FineCode environment to manage local skills.",
   "57239c761a083b8c": "Global (User)",
@@ -24088,6 +24148,24 @@
   "339c207ad4021a9b": "Change directory",
   "8ed783c9a9610cb6": "Open store",
   "0cde38ca0162a6d6": "Managed",
+  "5276b66f2b278a79": "Issues",
+  "ab8063cbecd65130": [
+    "All categories (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "cc2167ced41e0cc2": [
+    "Uncategorized (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "3b23e39a43de1d91": "Categories",
   "d6b045b5f2fbab5e": "Scanning local skills...",
   "f1828ce1920c2af3": "No skills match the current filter.",
   "2cd7f16e6135312a": [
@@ -24204,6 +24282,49 @@
   "d3eac5774fffa138": "Project relative directory (optional)",
   "bbb0216999401b18": "Supports symlinks",
   "c756ce94a49cf46a": "Add target",
+  "a862c1d756472d00": "Broken symlink",
+  "8f6cc5dfe6adadc4": "Duplicate copy",
+  "1125f9fa7b36211a": "Drifted copy",
+  "e9a560d343f94ee1": "Invalid SKILL.md",
+  "10f68f7273a113cd": "Shadowed duplicate",
+  "bd2b2b3eec346b8b": "Target tool",
+  "e572933ad2bb2594": [["target"], " contains a broken symlink pointing to ", ["linkTarget"], "."],
+  "6b7ba791a713c7f8": [["target"], " contains a broken symlink."],
+  "1e0ffe2a321ca537": [
+    ["target"],
+    " holds a duplicated directory copy of '",
+    ["slug"],
+    "' instead of a symlink."
+  ],
+  "16f61cf85a1ca206": [
+    ["target"],
+    " has a local copy of '",
+    ["slug"],
+    "' that drifted from the central store."
+  ],
+  "b04beb8d1fef8a33": [
+    ["target"],
+    " already sees '",
+    ["slug"],
+    "' via ",
+    ["source"],
+    "; having a separate link in ",
+    ["target"],
+    " may cause duplicate entries."
+  ],
+  "dc0620e6ab15d700": [
+    ["target"],
+    " already sees '",
+    ["slug"],
+    "' via a compatible root; having a separate link may cause duplicate entries."
+  ],
+  "f84490540eaff791": "Missing SKILL.md file.",
+  "96a560d5a617604a": "Unable to read SKILL.md.",
+  "3189e40c7b101d3d": "Missing YAML frontmatter block (--- ... ---).",
+  "98e3e346a0a7bc0b": "Malformed YAML frontmatter.",
+  "46cbf54043f48d95": "YAML frontmatter must be a mapping object.",
+  "77527c4547e1c9f8": "Frontmatter is missing required 'name' field.",
+  "6a90d93aa577690a": "Invalid SKILL.md frontmatter.",
   "89e9131de7da42a5": "Docker Compose (FineBI / Dora stack)",
   "300818c3e39a1443": "Local instance (webroot + app log)",
   "8d64189df7cd0a9a": "Remote test server (SSO HTTP API)",

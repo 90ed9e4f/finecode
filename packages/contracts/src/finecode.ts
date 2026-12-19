@@ -1286,10 +1286,42 @@ export const FineSkillTargetBinding = Schema.Struct({
 });
 export type FineSkillTargetBinding = typeof FineSkillTargetBinding.Type;
 
+export const FineSkillCategory = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+});
+export type FineSkillCategory = typeof FineSkillCategory.Type;
+
+export const FineSkillSourceKind = Schema.Literals([
+  "github",
+  "local",
+  "builtin",
+  "agent",
+  "other",
+]);
+export type FineSkillSourceKind = typeof FineSkillSourceKind.Type;
+
+export const FineSkillSourceInfo = Schema.Struct({
+  kind: FineSkillSourceKind,
+  label: Schema.NullOr(Schema.String),
+  url: Schema.NullOr(Schema.String),
+  subpath: Schema.NullOr(Schema.String),
+  ref: Schema.NullOr(Schema.String),
+  commit: Schema.NullOr(Schema.String),
+  updatedAt: Schema.NullOr(Schema.String),
+  detected: Schema.Boolean,
+  canUpdate: Schema.Boolean,
+});
+export type FineSkillSourceInfo = typeof FineSkillSourceInfo.Type;
+
 export const FineSkillRecord = Schema.Struct({
   slug: Schema.String,
   name: Schema.String,
   description: Schema.String,
+  displayName: Schema.NullOr(Schema.String),
+  note: Schema.NullOr(Schema.String),
+  categoryId: Schema.NullOr(Schema.String),
+  source: FineSkillSourceInfo,
   origin: FineSkillOrigin,
   canonicalPath: Schema.NullOr(Schema.String),
   contentHash: Schema.NullOr(Schema.String),
@@ -1357,6 +1389,7 @@ export const FineSkillsOverviewResult = Schema.Struct({
   config: FineSkillsConfig,
   builtinHarnessDir: Schema.String,
   targets: Schema.Array(FineSkillTarget),
+  categories: Schema.Array(FineSkillCategory),
   skills: Schema.Array(FineSkillRecord),
   duplicateGroups: Schema.Array(FineSkillDuplicateGroup),
   doctorIssues: Schema.Array(FineSkillDoctorIssue),
@@ -1468,6 +1501,51 @@ export const FineSkillDoctorFixResult = Schema.Struct({
   overview: FineSkillsOverviewResult,
 });
 export type FineSkillDoctorFixResult = typeof FineSkillDoctorFixResult.Type;
+
+export const FineSkillMetadataUpdateInput = Schema.Struct({
+  slug: TrimmedNonEmptyString,
+  displayName: Schema.optionalKey(Schema.NullOr(TrimmedString)),
+  note: Schema.optionalKey(Schema.NullOr(TrimmedString)),
+  categoryId: Schema.optionalKey(Schema.NullOr(TrimmedString)),
+  sourceKind: Schema.optionalKey(Schema.NullOr(FineSkillSourceKind)),
+  sourceLabel: Schema.optionalKey(Schema.NullOr(TrimmedString)),
+  sourceUrl: Schema.optionalKey(Schema.NullOr(TrimmedString)),
+  sourceSubpath: Schema.optionalKey(Schema.NullOr(TrimmedString)),
+  sourceRef: Schema.optionalKey(Schema.NullOr(TrimmedString)),
+  scope: Schema.optionalKey(FineSkillScope),
+  workspaceRoot: Schema.optionalKey(TrimmedString),
+});
+export type FineSkillMetadataUpdateInput = typeof FineSkillMetadataUpdateInput.Type;
+
+export const FineSkillUpdateFromSourceInput = Schema.Struct({
+  slug: TrimmedNonEmptyString,
+  scope: Schema.optionalKey(FineSkillScope),
+  workspaceRoot: Schema.optionalKey(TrimmedString),
+});
+export type FineSkillUpdateFromSourceInput = typeof FineSkillUpdateFromSourceInput.Type;
+
+export const FineSkillUpdateFromSourceResult = Schema.Struct({
+  slug: Schema.String,
+  updated: Schema.Boolean,
+  previousHash: Schema.NullOr(Schema.String),
+  newHash: Schema.String,
+  commitSha: Schema.NullOr(Schema.String),
+  backupPath: Schema.NullOr(Schema.String),
+  overview: FineSkillsOverviewResult,
+});
+export type FineSkillUpdateFromSourceResult = typeof FineSkillUpdateFromSourceResult.Type;
+
+export const FineSkillsCategoriesUpdateInput = Schema.Struct({
+  categories: Schema.Array(
+    Schema.Struct({
+      id: Schema.optionalKey(TrimmedNonEmptyString),
+      name: TrimmedNonEmptyString,
+    }),
+  ),
+  scope: Schema.optionalKey(FineSkillScope),
+  workspaceRoot: Schema.optionalKey(TrimmedString),
+});
+export type FineSkillsCategoriesUpdateInput = typeof FineSkillsCategoriesUpdateInput.Type;
 
 export const FineKmsConnectionStatus = Schema.Literals([
   "unconfigured",

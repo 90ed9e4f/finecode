@@ -70,7 +70,10 @@ import type {
   FineSkillDeleteInput,
   FineSkillDetailInput,
   FineSkillDoctorFixInput,
+  FineSkillMetadataUpdateInput,
   FineSkillToggleTargetInput,
+  FineSkillUpdateFromSourceInput,
+  FineSkillsCategoriesUpdateInput,
   FineSkillsConfigUpdateInput,
   FineSkillsOverviewInput,
   FineSkillsTargetDeleteInput,
@@ -719,6 +722,40 @@ export const fixFineSkillsDoctorIssues = (
     timeoutMs: 60_000,
     path: (urls) => urls.skillsDoctorFix(),
     run: ({ client, headers }) => client.skillsDoctorFix({ headers, payload }),
+  });
+
+export const updateFineSkillMetadata = (
+  prepared: PreparedConnection,
+  payload: FineSkillMetadataUpdateInput,
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    path: (urls) => urls.skillUpdateMetadata(),
+    run: ({ client, headers }) => client.skillUpdateMetadata({ headers, payload }),
+  });
+
+export const updateFineSkillsCategories = (
+  prepared: PreparedConnection,
+  payload: FineSkillsCategoriesUpdateInput,
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    path: (urls) => urls.skillsUpdateCategories(),
+    run: ({ client, headers }) => client.skillsUpdateCategories({ headers, payload }),
+  });
+
+export const updateFineSkillFromSource = (
+  prepared: PreparedConnection,
+  payload: FineSkillUpdateFromSourceInput,
+) =>
+  finecodeRequest({
+    prepared,
+    method: "POST",
+    timeoutMs: 90_000,
+    path: (urls) => urls.skillUpdateFromSource(),
+    run: ({ client, headers }) => client.skillUpdateFromSource({ headers, payload }),
   });
 
 export const getFineKmsOverview = (prepared: PreparedConnection, payload: FineKmsOverviewInput) =>

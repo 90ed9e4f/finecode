@@ -4,12 +4,13 @@ import type {
   FineSkillOrigin,
   FineSkillRecord,
   FineSkillScope,
+  FineSkillSourceKind,
   FineSkillSyncMode,
   FineSkillsOverviewResult,
 } from "@t3tools/contracts";
 import { useSearch } from "@tanstack/react-router";
 import * as Option from "effect/Option";
-import { T, useGT, Var } from "gt-react";
+import { T, useGT, useMessages, Var } from "gt-react";
 import {
   AlertTriangleIcon,
   BlocksIcon,
@@ -21,6 +22,7 @@ import {
   SearchIcon,
   Settings2Icon,
   ShieldAlertIcon,
+  TagIcon,
   WrenchIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -42,13 +44,18 @@ import {
   callSkillDelete,
   callSkillDetail,
   callSkillToggleTarget,
+  callSkillUpdateFromSource,
+  callSkillUpdateMetadata,
   callSkillsDeleteTarget,
   callSkillsDoctorFix,
   callSkillsOverview,
+  callSkillsUpdateCategories,
   callSkillsUpdateConfig,
   callSkillsUpsertTarget,
 } from "./finecodeClient";
+import { formatDoctorIssueKind, formatDoctorIssueMessage } from "./skillDoctorCopy";
 import { SkillsAdoptDialog } from "./SkillsAdoptDialog";
+import { SkillsCategoriesDialog } from "./SkillsCategoriesDialog";
 import { SkillsDetailPanel } from "./SkillsDetailPanel";
 import { SkillsSettingsDialog } from "./SkillsSettingsDialog";
 
@@ -103,6 +110,7 @@ function SkillsPageContent({
   readonly initialOpenAdopt: boolean;
 }) {
   const gt = useGT();
+  const resolveMessage = useMessages();
   const prepared = Option.getOrNull(usePreparedConnection(environmentId));
   const { environments } = useEnvironments();
   const environment = environments.find((env) => env.environmentId === environmentId);
@@ -126,6 +134,7 @@ function SkillsPageContent({
 
   const [rightView, setRightView] = useState<"skills" | "doctor">(initialView);
   const [originFilter, setOriginFilter] = useState<OriginFilter>("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [detailState, setDetailState] = useState<{
@@ -135,6 +144,7 @@ function SkillsPageContent({
 
   const [adoptOpen, setAdoptOpen] = useState(initialOpenAdopt);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
 
   const effectiveWorkspaceRoot =
     scope === "project" ? selectedProjectCwd || projects[0]?.workspaceRoot || "" : undefined;
@@ -485,7 +495,116 @@ function SkillsPageContent({
     toastManager.add({ type: "success", title: gt`Removed custom target` });
   };
 
+  const handleUpdateSkillMetadata = async (input: {
+    readonly displayName?: string | null;
+    readonly note?: string | null;
+    readonly categoryId?: string | null;
+    readonly sourceKind?: FineSkillSourceKind | null;
+    readonly sourceLabel?: string | null;
+    readonly sourceUrl?: string | null;
+    readonly sourceSubpath?: string | null;
+    readonly sourceRef?: string | null;
+  }) => {
+    if (!prepared || !selectedSkill) return;
+    setBusy(true);
+    const outcome = await callSkillUpdateMetadata(prepared, {
+      slug: selectedSkill.slug,
+      ...input,
+      scope,
+      ...(effectiveWorkspaceRoot ? { workspaceRoot: effectiveWorkspaceRoot } : {}),
+    });
+    setBusy(false);
+    if (!outcome.ok) {
+      toastManager.add({
+        type: "error",
+        title: gt`Failed to update skill info`,
+        description: outcome.error,
+      });
+      return;
+    }
+    applyOverview(outcome.value);
+    toastManager.add({ type: "success", title: gt`Skill info updated` });
+  };
+
+  const handleUpdateSkillFromSource = async () => {
+    if (!prepared || !selectedSkill) return;
+    setBusy(true);
+    const outcome = await callSkillUpdateFromSource(prepared, {
+      slug: selectedSkill.slug,
+      scope,
+      ...(effectiveWorkspaceRoot ? { workspaceRoot: effectiveWorkspaceRoot } : {}),
+    });
+    setBusy(false);
+    if (!outcome.ok) {
+      toastManager.add({
+        type: "error",
+        title: gt`GitHub update failed`,
+        description: outcome.error,
+      });
+      return;
+    }
+    applyOverview(outcome.value.overview);
+    if (outcome.value.updated) {
+      toastManager.add({
+        type: "success",
+        title: outcome.value.commitSha
+          ? gt`Updated from GitHub (${{ commit: outcome.value.commitSha }})`
+          : gt`Updated from GitHub`,
+        ...(outcome.value.backupPath
+          ? { description: gt`Backup saved to ${{ path: outcome.value.backupPath }}` }
+          : {}),
+      });
+    } else {
+      toastManager.add({
+        type: "info",
+        title: gt`Skill is already up to date`,
+      });
+    }
+  };
+
+  const handleSaveCategories = async (
+    nextCategories: ReadonlyArray<{ readonly id?: string; readonly name: string }>,
+  ): Promise<boolean> => {
+    if (!prepared) return false;
+    setBusy(true);
+    const outcome = await callSkillsUpdateCategories(prepared, {
+      categories: nextCategories,
+      scope,
+      ...(effectiveWorkspaceRoot ? { workspaceRoot: effectiveWorkspaceRoot } : {}),
+    });
+    setBusy(false);
+    if (!outcome.ok) {
+      toastManager.add({
+        type: "error",
+        title: gt`Failed to save categories`,
+        description: outcome.error,
+      });
+      return false;
+    }
+    applyOverview(outcome.value);
+    if (
+      categoryFilter !== "all" &&
+      categoryFilter !== "uncategorized" &&
+      !outcome.value.categories.some((c) => c.id === categoryFilter)
+    ) {
+      setCategoryFilter("all");
+    }
+    toastManager.add({ type: "success", title: gt`Skill categories saved` });
+    return true;
+  };
+
   const allSkills = overview?.skills ?? [];
+  const categories = overview?.categories ?? [];
+  const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
+  const countByCategoryId = new Map<string, number>();
+  let uncategorizedCount = 0;
+  for (const skill of allSkills) {
+    if (skill.categoryId && categoryNameById.has(skill.categoryId)) {
+      countByCategoryId.set(skill.categoryId, (countByCategoryId.get(skill.categoryId) ?? 0) + 1);
+    } else {
+      uncategorizedCount += 1;
+    }
+  }
   const doctorIssues = overview?.doctorIssues ?? [];
   const duplicateGroups = overview?.duplicateGroups ?? [];
   const fixableIssueCount = doctorIssues.filter((issue) => issue.fixable).length;
@@ -508,11 +627,23 @@ function SkillsPageContent({
     } else if (originFilter !== "all" && skill.origin !== originFilter) {
       return false;
     }
+    if (categoryFilter === "uncategorized") {
+      if (skill.categoryId && categoryNameById.has(skill.categoryId)) {
+        return false;
+      }
+    } else if (categoryFilter !== "all" && skill.categoryId !== categoryFilter) {
+      return false;
+    }
     if (!normalizedQuery) return true;
     return (
       skill.name.toLowerCase().includes(normalizedQuery) ||
       skill.slug.toLowerCase().includes(normalizedQuery) ||
-      skill.description.toLowerCase().includes(normalizedQuery)
+      skill.description.toLowerCase().includes(normalizedQuery) ||
+      (skill.displayName?.toLowerCase().includes(normalizedQuery) ?? false) ||
+      (skill.note?.toLowerCase().includes(normalizedQuery) ?? false) ||
+      (skill.source.label?.toLowerCase().includes(normalizedQuery) ?? false) ||
+      (skill.source.url?.toLowerCase().includes(normalizedQuery) ?? false) ||
+      skill.source.kind.toLowerCase().includes(normalizedQuery)
     );
   });
 
@@ -749,7 +880,61 @@ function SkillsPageContent({
                 size="micro"
                 variant={originFilter === "issues" ? "secondary" : "ghost"}
               >
-                <T>Issues</T>
+                <T context="skills health check filter">Issues</T>
+              </Button>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="min-w-0 flex-1">
+                <Select
+                  onValueChange={(value) => {
+                    if (typeof value === "string") setCategoryFilter(value);
+                  }}
+                  value={categoryFilter}
+                >
+                  <SelectTrigger size="sm">
+                    <SelectValue>
+                      {categoryFilter === "all" ? (
+                        <T>
+                          All categories (<Var>{allSkills.length}</Var>)
+                        </T>
+                      ) : categoryFilter === "uncategorized" ? (
+                        <T>
+                          Uncategorized (<Var>{uncategorizedCount}</Var>)
+                        </T>
+                      ) : (
+                        `${categoryNameById.get(categoryFilter) ?? categoryFilter} (${countByCategoryId.get(categoryFilter) ?? 0})`
+                      )}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectPopup>
+                    <SelectItem value="all">
+                      <T>
+                        All categories (<Var>{allSkills.length}</Var>)
+                      </T>
+                    </SelectItem>
+                    {categories.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.id}>
+                        {cat.name} ({countByCategoryId.get(cat.id) ?? 0})
+                      </SelectItem>
+                    ))}
+                    <SelectItem value="uncategorized">
+                      <T>
+                        Uncategorized (<Var>{uncategorizedCount}</Var>)
+                      </T>
+                    </SelectItem>
+                  </SelectPopup>
+                </Select>
+              </div>
+              <Button
+                aria-label={gt`Manage categories`}
+                onClick={() => setCategoriesOpen(true)}
+                size="xs"
+                variant="outline"
+              >
+                <TagIcon />
+                <span>
+                  <T>Categories</T>
+                </span>
               </Button>
             </div>
           </div>
@@ -800,7 +985,7 @@ function SkillsPageContent({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-sm font-medium text-foreground">
-                        {skill.name}
+                        {skill.displayName ?? skill.name}
                       </span>
                       <div className="flex shrink-0 items-center gap-1">
                         {skillIssueCount > 0 || skill.hasConflict ? (
@@ -825,13 +1010,25 @@ function SkillsPageContent({
                         ) : null}
                       </div>
                     </div>
-                    {skill.description ? (
+                    {skill.note || skill.description ? (
                       <div className="mt-1 line-clamp-2 text-2xs leading-snug text-muted-foreground">
-                        {skill.description}
+                        {skill.note ?? skill.description}
                       </div>
                     ) : null}
-                    <div className="mt-1.5 flex items-center justify-between text-2xs text-muted-foreground">
-                      <span className="truncate font-mono">${skill.slug}</span>
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-2xs text-muted-foreground">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate font-mono">${skill.slug}</span>
+                        {skill.categoryId && categoryNameById.has(skill.categoryId) ? (
+                          <span className="shrink-0 rounded bg-muted px-1 py-0.5 text-2xs text-muted-foreground">
+                            {categoryNameById.get(skill.categoryId)}
+                          </span>
+                        ) : null}
+                        {skill.source.kind === "github" ? (
+                          <span className="shrink-0 rounded bg-info/15 px-1 py-0.5 text-2xs text-info-foreground">
+                            GitHub
+                          </span>
+                        ) : null}
+                      </span>
                       <span className="shrink-0">
                         {linkedCount > 0 ? (
                           <T>
@@ -910,10 +1107,16 @@ function SkillsPageContent({
                             size="sm"
                             variant={issue.severity === "error" ? "error" : "warning"}
                           >
-                            {issue.kind}
+                            {formatDoctorIssueKind(issue.kind, resolveMessage)}
                           </Badge>
                           <span className="font-mono text-muted-foreground">${issue.slug}</span>
-                          <span className="font-medium text-foreground">{issue.message}</span>
+                          <span className="font-medium text-foreground">
+                            {formatDoctorIssueMessage(
+                              issue,
+                              overview?.targets ?? [],
+                              resolveMessage,
+                            )}
+                          </span>
                         </div>
                         <div className="truncate font-mono text-2xs text-muted-foreground">
                           {issue.path}
@@ -953,6 +1156,7 @@ function SkillsPageContent({
           ) : selectedSkill && overview ? (
             <SkillsDetailPanel
               busy={busy}
+              categories={categories}
               detail={detail}
               detailLoading={detailLoading}
               issues={selectedSkillIssues}
@@ -962,6 +1166,8 @@ function SkillsPageContent({
               onOpenPath={handleOpenPath}
               onSyncAllDetected={handleSyncAllDetected}
               onToggleTarget={handleToggleTarget}
+              onUpdateFromSource={handleUpdateSkillFromSource}
+              onUpdateMetadata={handleUpdateSkillMetadata}
               scope={scope}
               skill={selectedSkill}
               targets={overview.targets}
@@ -1016,6 +1222,14 @@ function SkillsPageContent({
             onSaveConfig={handleSaveConfig}
             open={settingsOpen}
             targets={overview.targets}
+          />
+          <SkillsCategoriesDialog
+            busy={busy}
+            categories={categories}
+            countByCategoryId={countByCategoryId}
+            onOpenChange={setCategoriesOpen}
+            onSave={handleSaveCategories}
+            open={categoriesOpen}
           />
         </>
       ) : null}

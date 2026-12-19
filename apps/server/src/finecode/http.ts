@@ -829,6 +829,39 @@ export const layer = HttpApiBuilder.group(
         }),
       )
       .handle(
+        "skillUpdateMetadata",
+        Effect.fn("environment.finecode.skillUpdateMetadata")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthSettingsWriteScope);
+          return yield* skillsService.updateSkillMetadata(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineSkillsError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "skillsUpdateCategories",
+        Effect.fn("environment.finecode.skillsUpdateCategories")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthSettingsWriteScope);
+          return yield* skillsService.updateCategories(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineSkillsError(cause)),
+          );
+        }),
+      )
+      .handle(
+        "skillUpdateFromSource",
+        Effect.fn("environment.finecode.skillUpdateFromSource")(function* (args) {
+          yield* annotateEnvironmentRequest(args.endpoint.name);
+          yield* requireEnvironmentScope(AuthOrchestrationOperateScope);
+          return yield* skillsService.updateSkillFromSource(args.payload).pipe(
+            traceLocalHandlerWork,
+            Effect.catch((cause) => failFineSkillsError(cause)),
+          );
+        }),
+      )
+      .handle(
         "kmsOverview",
         Effect.fn("environment.finecode.kmsOverview")(function* (args) {
           yield* annotateEnvironmentRequest(args.endpoint.name);
