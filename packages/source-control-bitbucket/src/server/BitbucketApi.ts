@@ -182,6 +182,7 @@ export class BitbucketResponseError extends Schema.TaggedError<BitbucketResponse
     responseBodyLength: NonNegativeInt,
     retryAt: Schema.optional(Schema.Number),
     userFacingDetail: Schema.optional(Schema.String),
+    credentialed: Schema.optional(Schema.Boolean),
   },
 ) {
   get detail(): string {
@@ -575,12 +576,11 @@ function defaultChangeRequestTargetBranch(input: {
     return repositoryMainBranch;
   }
 
-  const developmentBranch = trimAsciiWhitespace(development.branch?.name ?? development.name ?? "");
-  if (developmentBranch.length === 0 || developmentBranch === "null") {
-    return repositoryMainBranch;
-  }
+  const concreteBranch = trimAsciiWhitespace(development.branch?.name ?? "");
+  if (concreteBranch.length > 0) return concreteBranch;
 
-  return developmentBranch;
+  const fallbackName = trimAsciiWhitespace(development.name ?? "");
+  return fallbackName.length === 0 || fallbackName === "null" ? repositoryMainBranch : fallbackName;
 }
 
 function shouldPreferSshRemote(originRemoteUrl: string | null): boolean {
@@ -761,6 +761,7 @@ const responseError = Effect.fn("BitbucketApi.responseError")(function* (
     status: response.status,
     responseBodyLength: collected.text.length,
     retryAt,
+    credentialed,
   });
 });
 
