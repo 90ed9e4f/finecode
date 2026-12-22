@@ -84,7 +84,7 @@ const layerDesktopLifecycle = ({ relaunchReason }: MenuServices) =>
   Layer.succeed(DesktopLifecycle.DesktopLifecycle, {
     relaunch: (reason) =>
       relaunchReason ? Deferred.succeed(relaunchReason, reason).pipe(Effect.asVoid) : Effect.void,
-    register: Effect.void,
+    register: () => Effect.void,
   });
 
 const layerElectronDialog = ({ shownMessageBox }: MenuServices) =>

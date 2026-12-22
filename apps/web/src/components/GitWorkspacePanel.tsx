@@ -8,6 +8,7 @@ import {
   type VcsWorkspaceWorktreeEntry,
 } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -47,7 +48,6 @@ import { useEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { vcsEnvironment } from "~/state/vcs";
 import { buildThreadRouteParams } from "~/threadRoutes";
-import { formatRelativeTimeLabel } from "~/timestampFormat";
 import { toBranchActionErrorMessage } from "./BranchToolbar.logic";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -741,7 +741,7 @@ export function GitWorkspacePanel({
     const shortSha = branch?.headSha ?? wt?.headSha ?? null;
     const ageLabel =
       branch?.committerDateIso != null
-        ? formatRelativeTimeLabel(branch.committerDateIso, nowMs, messages)
+        ? formatRelativeTimeLabel(branch.committerDateIso, messages, nowMs)
         : null;
 
     const derivedPill =

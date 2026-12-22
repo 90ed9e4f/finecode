@@ -31,9 +31,11 @@ const DC_PROJECT_CHANGE_REQUEST_PATH =
   /^\/projects\/([^/]+)\/repos\/([^/]+)\/pull-requests\/(\d+)(?:\/|$)/u;
 const DC_USER_CHANGE_REQUEST_PATH =
   /^\/users\/([^/]+)\/repos\/([^/]+)\/pull-requests\/(\d+)(?:\/|$)/u;
-const COMMIT_PATH = /^\/([^/]+\/[^/]+)\/commits\/([0-9a-f]+)\/?$/iu;
-const DC_PROJECT_COMMIT_PATH = /^\/projects\/([^/]+)\/repos\/([^/]+)\/commits\/([0-9a-f]+)\/?$/iu;
-const DC_USER_COMMIT_PATH = /^\/users\/([^/]+)\/repos\/([^/]+)\/commits\/([0-9a-f]+)\/?$/iu;
+const COMMIT_PATH = /^\/([^/]+\/[^/]+)\/(?:commits|pull-requests\/\d+\/commits)\/([0-9a-f]+)\/?$/iu;
+const DC_PROJECT_COMMIT_PATH =
+  /^\/projects\/([^/]+)\/repos\/([^/]+)\/(?:commits|pull-requests\/\d+\/commits)\/([0-9a-f]+)\/?$/iu;
+const DC_USER_COMMIT_PATH =
+  /^\/users\/([^/]+)\/repos\/([^/]+)\/(?:commits|pull-requests\/\d+\/commits)\/([0-9a-f]+)\/?$/iu;
 const REPOSITORY_PAGE_PATH = /^\/([^/]+\/[^/]+)\/(?:src|pull-requests|commits)\/[^/]/u;
 const DC_REPOSITORY_PAGE_PATH = /^\/(?:projects|users)\/([^/]+)\/repos\/([^/]+)(?:\/|$)/u;
 const DC_SCM_REMOTE_PATH = /^\/scm\/([^/]+\/[^/]+?)(?:\.git)?\/?$/iu;
